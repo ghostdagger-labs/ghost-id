@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "rootDir": ".",
+    "paths": {
+      "@ghostid/signaling-protocol": ["packages/signaling-protocol/dist/index.d.ts"]
+    },
+    "types": ["bun"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

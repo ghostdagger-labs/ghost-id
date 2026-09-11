@@ -1,0 +1,14 @@
+**
+!package.json
+!bun.lock
+!tsconfig.base.json
+!packages/
+!packages/signaling-protocol/
+!packages/signaling-protocol/**
+!services/
+!services/signaling/
+!services/signaling/**
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.log

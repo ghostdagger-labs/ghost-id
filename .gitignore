@@ -1,0 +1,24 @@
+.DS_Store
+node_modules/
+dist/
+coverage/
+artifacts/
+.cache/
+.turbo/
+.vite/
+playwright-report/
+test-results/
+*.log
+.env
+.env.*
+!.env.example
+
+# Tauri / Rust
+target/
+examples/tauri-vue/src-tauri/target/
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

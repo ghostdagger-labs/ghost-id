@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:8787 ws://127.0.0.1:8787; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:"
+    />
+    <title>GhostID live pairing harness</title>
+  </head>
+  <body>
+    <main>
+      <h1>GhostID live pairing harness</h1>
+      <output id="pairing-harness-status" aria-live="polite">loading</output>
+    </main>
+    <script type="module" src="/src/pairing-harness.ts"></script>
+  </body>
+</html>

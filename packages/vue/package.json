@@ -1,0 +1,48 @@
+{
+  "name": "@ghostid/vue",
+  "version": "0.1.0",
+  "description": "Headless Vue bindings and accessible flow components for GhostID",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "bun run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ghostid/core": "workspace:*",
+    "@scure/bip39": "2.4.0"
+  },
+  "peerDependencies": {
+    "vue": ">=3.5.0 <4"
+  },
+  "devDependencies": {
+    "@vue/test-utils": "2.4.6",
+    "happy-dom": "20.14.3",
+    "typescript": "5.9.2",
+    "vitest": "5.0.0",
+    "vue": "3.5.21"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "bun": ">=1.4.2",
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

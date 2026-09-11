@@ -1,0 +1,3 @@
+# The Rusty Kaspa release artifact is intentionally vendored byte-for-byte.
+# Its generated declarations and upstream README contain upstream whitespace.
+packages/kaspa/vendor/** whitespace=-trailing-space

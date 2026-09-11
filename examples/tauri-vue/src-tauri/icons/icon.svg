@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GhostID workbench">
+  <rect width="512" height="512" rx="112" fill="#12171a"/>
+  <path d="M256 96c-88.4 0-160 71.6-160 160v130c0 16.6 19 26 32.2 15.9l31.8-24.3 31.8 24.3a20 20 0 0 0 24.4 0l39.8-30.4 39.8 30.4a20 20 0 0 0 24.4 0l31.8-24.3 31.8 24.3C397 412 416 402.6 416 386V256c0-88.4-71.6-160-160-160Z" fill="#f2eee6"/>
+  <circle cx="204" cy="244" r="24" fill="#0e5a50"/>
+  <circle cx="308" cy="244" r="24" fill="#0e5a50"/>
+  <path d="M200 310c30 28 82 28 112 0" fill="none" stroke="#b08442" stroke-width="20" stroke-linecap="round"/>
+</svg>

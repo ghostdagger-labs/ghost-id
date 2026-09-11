@@ -1,0 +1,34 @@
+{
+  "name": "@ghostid/example-tauri-vue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build -- --locked"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.8.0",
+    "@ghostid/core": "workspace:*",
+    "@ghostid/kaspa": "workspace:*",
+    "@ghostid/signaling-protocol": "workspace:*",
+    "@ghostid/theme-reference": "workspace:*",
+    "@ghostid/vue": "workspace:*",
+    "vue": "3.5.21"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.8.4",
+    "@vue/test-utils": "2.4.6",
+    "@vitejs/plugin-vue": "6.0.8",
+    "happy-dom": "20.14.3",
+    "typescript": "5.9.2",
+    "vite": "8.3.0",
+    "vitest": "5.0.0",
+    "vue-tsc": "3.3.11"
+  },
+  "license": "UNLICENSED"
+}

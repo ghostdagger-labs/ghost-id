@@ -1,0 +1,79 @@
+name: ghostid-local
+
+services:
+  coturn:
+    image: coturn/coturn:4.18.0-r0-alpine@sha256:c29135c08565810d37053f384584392b7c24b69570fc81a721b878d6fe63e04e
+    command:
+      - --no-tls
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${GHOSTID_LOCAL_TURN_SECRET:-ghostid-local-turn-rest-secret-change-before-use-2026}
+      - --realm=ghostid.local
+      - --listening-ip=0.0.0.0
+      - --relay-ip=0.0.0.0
+      # Keep the Docker relay address as the advertised candidate. Mapping it to
+      # 127.0.0.1 makes coturn reject same-host peer permissions before relaying.
+      - --allow-loopback-peers
+      - --min-port=49160
+      - --max-port=49200
+      - --log-file=stdout
+      - --simple-log
+      - --pidfile=/tmp/turnserver.pid
+    ports:
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lib/coturn
+    cap_drop:
+      - ALL
+    # The pinned image marks turnserver with cap_net_bind_service. Keeping that
+    # single capability in the bounding set is required for Linux to exec it.
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "turnutils_stunclient 127.0.0.1 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"
+
+  signaling:
+    build:
+      context: ../..
+      dockerfile: services/signaling/Dockerfile
+    depends_on:
+      coturn:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8787"
+      GHOSTID_ALLOWED_ORIGINS: ${GHOSTID_LOCAL_ALLOWED_ORIGINS:-http://localhost:1420,http://127.0.0.1:1420,http://tauri.localhost,https://tauri.localhost,tauri://localhost}
+      GHOSTID_ALLOW_MISSING_ORIGIN: "false"
+      GHOSTID_STUN_URLS: stun:127.0.0.1:3478
+      GHOSTID_TURN_URLS: turn:127.0.0.1:3478?transport=udp,turn:127.0.0.1:3478?transport=tcp
+      GHOSTID_TURN_SECRET: ${GHOSTID_LOCAL_TURN_SECRET:-ghostid-local-turn-rest-secret-change-before-use-2026}
+      GHOSTID_TURN_CREDENTIAL_TTL_SECONDS: "300"
+      GHOSTID_ICE_TRANSPORT_POLICY: all
+    ports:
+      - "127.0.0.1:8787:8787"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"

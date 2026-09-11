@@ -1,0 +1,812 @@
+import { createHash } from "node:crypto";
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { runTauriNativeAcceptance } from "./tauri-acceptance-runner.js";
+
+interface PackageExpectation {
+  readonly archive: string;
+  readonly required: readonly string[];
+  readonly exportKeys: readonly string[];
+  readonly manifestFiles: readonly string[];
+  readonly publicSurfaceFiles: readonly string[];
+  readonly sideEffects?: boolean | readonly string[];
+  readonly forbiddenPaths?: readonly RegExp[];
+  readonly forbiddenPublicSurface: readonly RegExp[];
+}
+
+interface PackageManifest {
+  readonly name?: string;
+  readonly version?: string;
+  readonly license?: string;
+  readonly private?: boolean;
+  readonly type?: string;
+  readonly files?: readonly string[];
+  readonly main?: string;
+  readonly types?: string;
+  readonly style?: string;
+  readonly sideEffects?: boolean | readonly string[];
+  readonly exports?: unknown;
+  readonly scripts?: Readonly<Record<string, string>>;
+  readonly dependencies?: Readonly<Record<string, string>>;
+  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly engines?: Readonly<Record<string, string>>;
+  readonly publishConfig?: {
+    readonly access?: string;
+    readonly provenance?: boolean;
+  };
+}
+
+const RELEASE_VERSION = "0.1.0";
+const EXACT_VERSION =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
+const root = fileURLToPath(new URL("..", import.meta.url));
+const artifacts = join(root, "artifacts", "packages");
+const tauriExample = join(root, "examples", "tauri-vue");
+
+const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze({
+  "@ghostid/core": {
+    archive: `ghostid-core-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/crypto/argon2.worker.js",
+      "package/dist/crypto/argon2.worker.d.ts"
+    ],
+    exportKeys: [".", "./argon2-worker"],
+    manifestFiles: ["dist", "README.md"],
+    publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
+    forbiddenPublicSurface: [
+      /decryptKeystoreV1/u,
+      /encryptKeystoreV1/u,
+      /entropyFromMnemonic/u,
+      /mnemonicFromEntropy/u,
+      /privateKey\s*:/u
+    ]
+  },
+  "@ghostid/kaspa": {
+    archive: `ghostid-kaspa-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/vendor/kaspa.js",
+      "package/vendor/kaspa.d.ts",
+      "package/vendor/kaspa_bg.wasm",
+      "package/vendor/kaspa_bg.wasm.d.ts",
+      "package/vendor/LICENSE",
+      "package/vendor/README.md",
+      "package/PROVENANCE.md"
+    ],
+    exportKeys: [".", "./wasm"],
+    manifestFiles: ["dist", "vendor", "PROVENANCE.md", "README.md"],
+    publicSurfaceFiles: ["package/dist/index.d.ts"],
+    forbiddenPublicSurface: [/privateKey\s*:/u]
+  },
+  "@ghostid/signaling-protocol": {
+    archive: `ghostid-signaling-protocol-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts"
+    ],
+    exportKeys: ["."],
+    manifestFiles: ["dist", "README.md"],
+    publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
+    forbiddenPublicSurface: []
+  },
+  "@ghostid/vue": {
+    archive: `ghostid-vue-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts"
+    ],
+    exportKeys: ["."],
+    manifestFiles: ["dist", "README.md"],
+    publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
+    forbiddenPaths: [/\.css$/u],
+    forbiddenPublicSurface: []
+  },
+  "@ghostid/theme-reference": {
+    archive: `ghostid-theme-reference-${RELEASE_VERSION}.tgz`,
+    required: ["package/package.json", "package/README.md", "package/dist/theme.css"],
+    exportKeys: [".", "./theme.css"],
+    manifestFiles: ["dist", "README.md"],
+    publicSurfaceFiles: ["package/dist/theme.css"],
+    sideEffects: ["**/*.css"],
+    forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
+  }
+});
+
+const archives = (await readdir(artifacts))
+  .filter((entry) => entry.endsWith(".tgz"))
+  .map((entry) => join(artifacts, entry));
+
+if (archives.length !== Object.keys(expectations).length) {
+  throw new Error(
+    `Expected ${Object.keys(expectations).length} package archives, found ${archives.length}.`
+  );
+}
+
+const archivesByPackage = new Map<string, string>();
+const manifestsByPackage = new Map<string, PackageManifest>();
+
+for (const [packageName, expectation] of Object.entries(expectations)) {
+  const archive = join(artifacts, expectation.archive);
+  if (!archives.includes(archive)) throw new Error(`Missing archive ${expectation.archive}.`);
+
+  const listing = (await runTar(["-tzf", archive])).trim().split("\n");
+  const manifest = JSON.parse(
+    await runTar(["-xOzf", archive, "package/package.json"])
+  ) as PackageManifest;
+
+  verifyArchive(packageName, expectation, archive, listing, manifest);
+  await verifyExactArchiveListing(packageName, listing);
+  await verifyPublicSurface(expectation, archive);
+  if (packageName === "@ghostid/kaspa") await verifyKaspaProvenance(archive);
+
+  archivesByPackage.set(packageName, archive);
+  manifestsByPackage.set(packageName, manifest);
+}
+
+await verifyTauriPublicImports(manifestsByPackage);
+await verifyCleanConsumers(archivesByPackage);
+
+console.log(
+  `Verified ${archives.length} GhostID npm tarballs, clean Bun/TypeScript execution, and the clean Tauri/Vite consumer${process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1" ? " including its native host" : ""}.`
+);
+
+function verifyArchive(
+  packageName: string,
+  expectation: PackageExpectation,
+  archive: string,
+  listing: readonly string[],
+  manifest: PackageManifest
+): void {
+  for (const required of expectation.required) {
+    if (!listing.includes(required))
+      throw new Error(`${basename(archive)} is missing ${required}.`);
+  }
+
+  for (const forbiddenPath of expectation.forbiddenPaths ?? []) {
+    if (listing.some((entry) => forbiddenPath.test(entry))) {
+      throw new Error(`${basename(archive)} contains forbidden path matching ${forbiddenPath}.`);
+    }
+  }
+
+  if (
+    listing.some((entry) =>
+      /(?:^|\/)(?:test|tests|src|node_modules|\.env|tsconfig(?:\.[^/]+)?\.json)(?:\/|$)/u.test(
+        entry
+      )
+    )
+  ) {
+    throw new Error(
+      `${basename(archive)} contains source, tests, dependencies, environment files, or build configuration.`
+    );
+  }
+
+  if (
+    manifest.name !== packageName ||
+    manifest.version !== RELEASE_VERSION ||
+    manifest.license !== "UNLICENSED"
+  ) {
+    throw new Error(`${basename(archive)} has unexpected package identity or license metadata.`);
+  }
+  if (manifest.private === true || manifest.type !== "module") {
+    throw new Error(`${basename(archive)} is private or is not strict ESM.`);
+  }
+  if (
+    manifest.engines?.bun !== ">=1.4.2" ||
+    manifest.engines.node !== ">=20.19" ||
+    manifest.publishConfig?.access !== "public" ||
+    manifest.publishConfig.provenance !== true
+  ) {
+    throw new Error(`${basename(archive)} has incomplete engine or publish metadata.`);
+  }
+  if (!manifest.scripts?.prepack) {
+    throw new Error(`${basename(archive)} does not define a prepack build gate.`);
+  }
+
+  if (
+    expectation.sideEffects !== undefined &&
+    JSON.stringify(manifest.sideEffects) !== JSON.stringify(expectation.sideEffects)
+  ) {
+    throw new Error(
+      `${basename(archive)} sideEffects must be exactly ${JSON.stringify(expectation.sideEffects)}; received ${JSON.stringify(manifest.sideEffects)}.`
+    );
+  }
+
+  const declaredFiles = [...(manifest.files ?? [])].sort();
+  const expectedFiles = [...expectation.manifestFiles].sort();
+  if (JSON.stringify(declaredFiles) !== JSON.stringify(expectedFiles)) {
+    throw new Error(
+      `${basename(archive)} files must be exactly ${expectedFiles.join(", ")}; received ${declaredFiles.join(", ")}.`
+    );
+  }
+
+  verifyExactDependencies(packageName, manifest);
+  verifyExports(packageName, expectation, listing, manifest);
+}
+
+async function verifyExactArchiveListing(
+  packageName: string,
+  listing: readonly string[]
+): Promise<void> {
+  const allowed = new Set(["package/package.json", "package/README.md"]);
+  if (packageName === "@ghostid/theme-reference") {
+    allowed.add("package/dist/theme.css");
+  } else {
+    const directory = packageName.slice("@ghostid/".length);
+    const sourceRoot = join(root, "packages", directory, "src");
+    for (const source of await walkFiles(sourceRoot)) {
+      if (!source.endsWith(".ts") || source.endsWith(".d.ts")) continue;
+      const stem = relative(sourceRoot, source).slice(0, -3);
+      for (const suffix of [".js", ".js.map", ".d.ts", ".d.ts.map"]) {
+        allowed.add(`package/dist/${stem}${suffix}`);
+      }
+    }
+  }
+  if (packageName === "@ghostid/kaspa") {
+    for (const path of [
+      "package/PROVENANCE.md",
+      "package/vendor/kaspa.js",
+      "package/vendor/kaspa.d.ts",
+      "package/vendor/kaspa_bg.wasm",
+      "package/vendor/kaspa_bg.wasm.d.ts",
+      "package/vendor/README.md",
+      "package/vendor/LICENSE"
+    ]) {
+      allowed.add(path);
+    }
+  }
+
+  const actual = [...listing].sort();
+  const expected = [...allowed].sort();
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    const unexpected = actual.filter((path) => !allowed.has(path));
+    const missing = expected.filter((path) => !listing.includes(path));
+    throw new Error(
+      `${packageName} archive listing differs from build outputs` +
+        `${unexpected.length ? `; unexpected: ${unexpected.join(", ")}` : ""}` +
+        `${missing.length ? `; missing: ${missing.join(", ")}` : ""}.`
+    );
+  }
+}
+
+function verifyExactDependencies(packageName: string, manifest: PackageManifest): void {
+  for (const field of ["dependencies", "devDependencies", "optionalDependencies"] as const) {
+    for (const [dependency, version] of Object.entries(manifest[field] ?? {})) {
+      if (!EXACT_VERSION.test(version)) {
+        throw new Error(
+          `${packageName} ${field} must pin ${dependency} exactly; received ${JSON.stringify(version)}.`
+        );
+      }
+    }
+  }
+}
+
+function verifyExports(
+  packageName: string,
+  expectation: PackageExpectation,
+  listing: readonly string[],
+  manifest: PackageManifest
+): void {
+  if (
+    !manifest.exports ||
+    typeof manifest.exports !== "object" ||
+    Array.isArray(manifest.exports)
+  ) {
+    throw new Error(`${packageName} must declare an explicit exports map.`);
+  }
+
+  const exportsMap = manifest.exports as Readonly<Record<string, unknown>>;
+  const actualKeys = Object.keys(exportsMap).sort();
+  const expectedKeys = [...expectation.exportKeys].sort();
+  if (JSON.stringify(actualKeys) !== JSON.stringify(expectedKeys)) {
+    throw new Error(
+      `${packageName} exports changed: expected ${expectedKeys.join(", ")}, received ${actualKeys.join(", ")}.`
+    );
+  }
+
+  const targets = [
+    ...collectExportTargets(manifest.exports),
+    ...[manifest.main, manifest.types, manifest.style].filter(
+      (target): target is string => typeof target === "string"
+    )
+  ];
+  for (const target of new Set(targets)) {
+    if (!target.startsWith("./") || target.includes("*")) {
+      throw new Error(`${packageName} has a non-explicit package target ${target}.`);
+    }
+    const archivedTarget = `package/${target.slice(2)}`;
+    if (!listing.includes(archivedTarget)) {
+      throw new Error(`${packageName} target ${target} is missing from its archive.`);
+    }
+  }
+
+  if (packageName !== "@ghostid/theme-reference" && (!manifest.main || !manifest.types)) {
+    throw new Error(`${packageName} must expose both ESM main and declaration entry points.`);
+  }
+  if (packageName === "@ghostid/theme-reference" && manifest.style !== "./dist/theme.css") {
+    throw new Error("@ghostid/theme-reference must expose its reference stylesheet through style.");
+  }
+}
+
+function collectExportTargets(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(collectExportTargets);
+  if (value && typeof value === "object") {
+    return Object.values(value as Readonly<Record<string, unknown>>).flatMap(collectExportTargets);
+  }
+  throw new Error("Package exports may contain only strings, arrays, and condition objects.");
+}
+
+async function verifyPublicSurface(
+  expectation: PackageExpectation,
+  archive: string
+): Promise<void> {
+  const combined = (
+    await Promise.all(
+      expectation.publicSurfaceFiles.map((entry) => runTar(["-xOzf", archive, entry]))
+    )
+  ).join("\n");
+  for (const forbidden of expectation.forbiddenPublicSurface) {
+    if (forbidden.test(combined)) {
+      throw new Error(`${basename(archive)} exposes forbidden content matching ${forbidden}.`);
+    }
+  }
+}
+
+async function verifyKaspaProvenance(archive: string): Promise<void> {
+  const provenance = await runTar(["-xOzf", archive, "package/PROVENANCE.md"]);
+  const expectedReleaseDigest = "7eaffac9cd920ef2fdf540c6e10f2a2b7761170ebc62ec57dfa0f71c64567a71";
+  const vendoredDigests = Object.freeze({
+    "kaspa.js": "82202df28a83b6da08a4fa4a9184b9ad4ef0185d9d9df333544cf7c17013daca",
+    "kaspa.d.ts": "79bdaf74a3b30ae6ba26e4a9ac48acdcab22cc4a8ad4a18351b0ab7c20557f9a",
+    "kaspa_bg.wasm": "5f90736c80721027ecea1a51509005ebb37a434857fb4882ff03b20b24b923a9",
+    "kaspa_bg.wasm.d.ts": "69ea09e735bcde7357caaffa34317a22f23f447630853e6f36a396f6c333cfb6",
+    LICENSE: "fb06b99a835c4cdade7f2f180fd87c0198d552cf1e0cd14c34716411b009a92f",
+    "README.md": "1de8298e80ff6ac1e3b1549f6e5e01534ad624722f273c0ce6302ee5b20db7fd"
+  });
+  if (!provenance.includes(expectedReleaseDigest)) {
+    throw new Error("Kaspa provenance does not bind the upstream release archive.");
+  }
+  for (const [file, expectedDigest] of Object.entries(vendoredDigests)) {
+    const bytes = await runTarBytes(["-xOzf", archive, `package/vendor/${file}`]);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (digest !== expectedDigest) throw new Error(`Kaspa ${file} digest mismatch: ${digest}.`);
+    if (!provenance.includes(expectedDigest)) {
+      throw new Error(`Kaspa provenance does not bind vendor/${file}.`);
+    }
+  }
+}
+
+async function verifyTauriPublicImports(
+  manifests: ReadonlyMap<string, PackageManifest>
+): Promise<void> {
+  const sourceFiles = await walkFiles(join(tauriExample, "src"));
+  sourceFiles.push(join(tauriExample, "vite.config.ts"));
+  const imports = new Set<string>();
+  const importPattern =
+    /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])(@ghostid\/[a-z0-9-]+(?:\/[^"'\\\s)]+)?)\1/gu;
+
+  for (const file of sourceFiles) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(importPattern)) {
+      const specifier = match[2];
+      if (specifier) imports.add(specifier);
+    }
+  }
+
+  if (imports.size === 0) throw new Error("The Tauri example does not exercise GhostID packages.");
+
+  for (const specifier of imports) {
+    const parsed = /^(@ghostid\/[^/]+)(\/.*)?$/u.exec(specifier);
+    if (!parsed?.[1]) throw new Error(`Unable to parse GhostID import ${specifier}.`);
+    const packageName = parsed[1];
+    const subpath = parsed[2] ? `.${parsed[2]}` : ".";
+    const manifest = manifests.get(packageName);
+    if (!manifest) throw new Error(`The Tauri example imports non-release package ${packageName}.`);
+    const exportsMap = manifest.exports as Readonly<Record<string, unknown>>;
+    if (!Object.hasOwn(exportsMap, subpath)) {
+      throw new Error(
+        `The Tauri example imports undeclared entry ${specifier}; ${packageName} does not export ${subpath}.`
+      );
+    }
+  }
+
+  console.log(`Validated ${imports.size} declared GhostID imports in the Tauri example.`);
+}
+
+async function verifyCleanConsumers(archivesByPackage: ReadonlyMap<string, string>): Promise<void> {
+  const temporaryRoot = await mkdtemp(join(tmpdir(), "ghostid-package-check-"));
+  try {
+    await verifyBunConsumer(join(temporaryRoot, "bun-consumer"), archivesByPackage);
+    await verifyViteTauriConsumer(join(temporaryRoot, "vite-tauri-consumer"), archivesByPackage);
+  } finally {
+    if (process.env.GHOSTID_KEEP_PACKAGE_FIXTURES === "1") {
+      console.log(`Kept package fixtures at ${temporaryRoot}.`);
+    } else {
+      await rm(temporaryRoot, { recursive: true, force: true });
+    }
+  }
+}
+
+async function verifyBunConsumer(
+  fixture: string,
+  archivesByPackage: ReadonlyMap<string, string>
+): Promise<void> {
+  await mkdir(fixture, { recursive: true });
+  await writeJson(join(fixture, "package.json"), {
+    name: "ghostid-clean-bun-consumer",
+    private: true,
+    type: "module",
+    scripts: {
+      smoke: "bun ./smoke.mjs",
+      "check:types": "tsc -p tsconfig.json"
+    },
+    dependencies: fixtureDependencies(archivesByPackage),
+    overrides: fixtureOverrides(archivesByPackage),
+    devDependencies: {
+      typescript: "5.9.3"
+    }
+  });
+  await writeJson(join(fixture, "tsconfig.json"), {
+    compilerOptions: {
+      target: "ES2022",
+      module: "ESNext",
+      moduleResolution: "Bundler",
+      lib: ["ES2022", "DOM", "DOM.Iterable"],
+      strict: true,
+      noUncheckedIndexedAccess: true,
+      exactOptionalPropertyTypes: true,
+      verbatimModuleSyntax: true,
+      skipLibCheck: false,
+      noEmit: true,
+      types: []
+    },
+    include: ["consumer.ts"]
+  });
+  await writeFile(
+    join(fixture, "smoke.mjs"),
+    `import {
+  GHOST_ID_ERROR_CODES,
+  MemoryIdentityStore,
+  createDefaultArgon2idDeriver,
+  createGhostId,
+  deriveIdentityMaterial
+} from "@ghostid/core";
+import { KASPA_MAINNET, KaspaAdapter, initializeKaspa } from "@ghostid/kaspa";
+import {
+  PairingLinkPayloadSchema,
+  decodePairingLink,
+  encodePairingLink
+} from "@ghostid/signaling-protocol";
+import { GhostIdProvider, resolveGhostIdUiConfig } from "@ghostid/vue";
+
+const identity = deriveIdentityMaterial(
+  "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+);
+if (!identity.id.startsWith("identity_") || identity.id.length !== 73) {
+  throw new Error("Core identity derivation failed from the installed tarball.");
+}
+
+// Execute the packaged Argon2 implementation, including its module-worker
+// entry when the consumer runtime provides Worker.
+const password = new TextEncoder().encode("package-consumer-password");
+const salt = Uint8Array.from({ length: 16 }, (_, index) => index);
+const derivedKey = await createDefaultArgon2idDeriver().deriveKey(password, salt, {
+  memKiB: 19_456,
+  iterations: 2,
+  parallelism: 1
+});
+const derivedKeyHex = Array.from(derivedKey, (byte) => byte.toString(16).padStart(2, "0")).join("");
+if (derivedKeyHex !== "8be48fbc0a47a3f531b73a33b0f43ce5b737d5486fa5fe26771d1050d711b5f6") {
+  throw new Error("Packaged Argon2 failed its clean-consumer KAT.");
+}
+password.fill(0);
+salt.fill(0);
+derivedKey.fill(0);
+
+// Load the exact packaged WASM asset, then exercise the public Kaspa adapter
+// against the published all-zero-entropy KAT.
+const kaspaWasmUrl = import.meta.resolve("@ghostid/kaspa/wasm");
+const kaspaWasm = await Bun.file(new URL(kaspaWasmUrl)).arrayBuffer();
+await initializeKaspa({ wasmModule: kaspaWasm });
+const entropy = new Uint8Array(16);
+const secret = { bytes: entropy, dispose: () => entropy.fill(0) };
+const address = await new KaspaAdapter(KASPA_MAINNET).deriveAddress(secret);
+secret.dispose();
+if (address !== "kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sphy67gwwd0vdaumzdt4tc9s3qt0lqeh") {
+  throw new Error(\`Packaged Kaspa WASM returned an unexpected KAT address: \${address}\`);
+}
+
+const runtimeExports = [
+  GHOST_ID_ERROR_CODES,
+  MemoryIdentityStore,
+  createGhostId,
+  KASPA_MAINNET,
+  KaspaAdapter,
+  initializeKaspa,
+  PairingLinkPayloadSchema,
+  decodePairingLink,
+  encodePairingLink,
+  GhostIdProvider,
+  resolveGhostIdUiConfig
+];
+if (runtimeExports.some((value) => value === undefined)) {
+  throw new Error("A documented runtime export is missing.");
+}
+
+for (const specifier of [
+  "@ghostid/core/argon2-worker",
+  "@ghostid/kaspa/wasm",
+  "@ghostid/theme-reference",
+  "@ghostid/theme-reference/theme.css"
+]) {
+  const resolved = import.meta.resolve(specifier);
+  const file = resolved.startsWith("file:") ? new URL(resolved) : resolved;
+  if (!resolved || !(await Bun.file(file).exists())) {
+    throw new Error(\`Unable to resolve packaged asset \${specifier}.\`);
+  }
+}
+
+console.log("Clean Bun ESM smoke passed.");
+`,
+    "utf8"
+  );
+  await writeFile(
+    join(fixture, "consumer.ts"),
+    `import {
+  MemoryIdentityStore,
+  createGhostId,
+  deriveIdentityMaterial,
+  type BlockchainAdapter,
+  type GhostIdConfig,
+  type GhostIdErrorCode,
+  type SecretInput
+} from "@ghostid/core";
+import type * as Argon2WorkerEntry from "@ghostid/core/argon2-worker";
+import {
+  KASPA_MAINNET,
+  KaspaAdapter,
+  initializeKaspa,
+  type KaspaChainId
+} from "@ghostid/kaspa";
+import {
+  PairingLinkPayloadSchema,
+  encodePairingLink,
+  type PairingLinkPayload
+} from "@ghostid/signaling-protocol";
+import {
+  GhostIdProvider,
+  resolveGhostIdUiConfig,
+  type GhostIdUiConfig
+} from "@ghostid/vue";
+
+const adapter: BlockchainAdapter = new KaspaAdapter(KASPA_MAINNET);
+const chain: KaspaChainId = KASPA_MAINNET;
+const config = {
+  appId: "com.example.package-check",
+  adapters: [adapter],
+  defaultChainId: chain,
+  profilePaths: []
+} satisfies GhostIdConfig;
+const ui = {} satisfies GhostIdUiConfig;
+const parsed: PairingLinkPayload = PairingLinkPayloadSchema.parse({});
+const code: GhostIdErrorCode = "UNLOCK_FAILED";
+const consumeSecret = (secret: SecretInput): Uint8Array => secret.bytes;
+type WorkerEntry = typeof Argon2WorkerEntry;
+
+void [
+  MemoryIdentityStore,
+  createGhostId(config),
+  deriveIdentityMaterial,
+  initializeKaspa,
+  encodePairingLink,
+  GhostIdProvider,
+  resolveGhostIdUiConfig(ui),
+  parsed,
+  code,
+  consumeSecret,
+  {} as WorkerEntry
+];
+`,
+    "utf8"
+  );
+
+  await run([process.execPath, "install", "--ignore-scripts"], fixture);
+  await run([process.execPath, "run", "smoke"], fixture);
+  await run([process.execPath, "run", "check:types"], fixture);
+}
+
+async function verifyViteTauriConsumer(
+  fixture: string,
+  archivesByPackage: ReadonlyMap<string, string>
+): Promise<void> {
+  await mkdir(fixture, { recursive: true });
+  await cp(join(tauriExample, "src"), join(fixture, "src"), { recursive: true });
+  await Promise.all(
+    ["index.html", "pairing-harness.html", "tsconfig.json", "vite.config.ts"].map((file) =>
+      cp(join(tauriExample, file), join(fixture, file))
+    )
+  );
+  await copyTauriHost(join(tauriExample, "src-tauri"), join(fixture, "src-tauri"));
+  await writeJson(join(fixture, "package.json"), {
+    name: "ghostid-clean-vite-tauri-consumer",
+    private: true,
+    type: "module",
+    scripts: {
+      build: "vue-tsc --noEmit && vite build",
+      "tauri:build": "tauri build -- --locked"
+    },
+    dependencies: fixtureDependencies(archivesByPackage),
+    overrides: fixtureOverrides(archivesByPackage),
+    devDependencies: {
+      "@tauri-apps/cli": "2.8.4",
+      "@vitejs/plugin-vue": "6.0.8",
+      typescript: "5.9.2",
+      vite: "8.3.0",
+      "vue-tsc": "3.3.11"
+    }
+  });
+
+  await run([process.execPath, "install", "--ignore-scripts"], fixture);
+  await run([process.execPath, "run", "build"], fixture);
+
+  const outputFiles = await walkFiles(join(fixture, "dist"));
+  const relativeOutput = outputFiles.map((file) => relative(join(fixture, "dist"), file));
+  for (const extension of [".html", ".js", ".css", ".wasm"]) {
+    if (!relativeOutput.some((file) => file.endsWith(extension))) {
+      throw new Error(`The clean Tauri/Vite build did not emit a ${extension} artifact.`);
+    }
+  }
+
+  const inspectable = outputFiles.filter((file) => /\.(?:html|js|css|map)$/u.test(file));
+  const combined = (await Promise.all(inspectable.map((file) => readFile(file, "utf8")))).join(
+    "\n"
+  );
+  if (!combined.includes("[data-ghostid-theme]") || !combined.includes("--ghostid-ink")) {
+    throw new Error(
+      "The clean Tauri/Vite build did not retain the installed reference-theme stylesheet."
+    );
+  }
+  if (
+    /workspace:|\/packages\/(?:core|kaspa|vue|theme-reference|signaling-protocol)\/src\//u.test(
+      combined
+    )
+  ) {
+    throw new Error(
+      "The clean Tauri/Vite build retains a workspace or source-tree package reference."
+    );
+  }
+
+  await verifyCopiedTauriHost(join(fixture, "src-tauri"));
+  if (process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1") {
+    if (process.platform !== "darwin") {
+      throw new Error(
+        "GHOSTID_VERIFY_NATIVE_TAURI=1 is supported only on the macOS acceptance runner."
+      );
+    }
+    await run([process.execPath, "run", "tauri:build"], fixture);
+    await runTauriNativeAcceptance(fixture, "Clean packed Tauri consumer");
+  }
+}
+
+async function copyTauriHost(source: string, destination: string): Promise<void> {
+  await mkdir(destination, { recursive: true });
+  await Promise.all(
+    ["Cargo.toml", "Cargo.lock", "build.rs", "tauri.conf.json", "Info.plist"].map((file) =>
+      cp(join(source, file), join(destination, file))
+    )
+  );
+  await Promise.all(
+    ["capabilities", "icons", "src"].map((directory) =>
+      cp(join(source, directory), join(destination, directory), { recursive: true })
+    )
+  );
+}
+
+async function verifyCopiedTauriHost(tauriRoot: string): Promise<void> {
+  const manifest = await readFile(join(tauriRoot, "Cargo.toml"), "utf8");
+  const capability = JSON.parse(
+    await readFile(join(tauriRoot, "capabilities", "default.json"), "utf8")
+  ) as { readonly permissions?: readonly string[] };
+  const config = JSON.parse(await readFile(join(tauriRoot, "tauri.conf.json"), "utf8")) as {
+    readonly identifier?: string;
+    readonly app?: {
+      readonly withGlobalTauri?: boolean;
+      readonly windows?: readonly { readonly incognito?: boolean }[];
+      readonly security?: { readonly csp?: string };
+    };
+  };
+  if (/tauri-plugin-/u.test(manifest)) {
+    throw new Error("The clean Tauri consumer unexpectedly includes a privileged Tauri plugin.");
+  }
+  if (capability.permissions?.length !== 1 || capability.permissions[0] !== "core:default") {
+    throw new Error("The clean Tauri consumer does not retain the narrow core-only capability.");
+  }
+  const csp = config.app?.security?.csp ?? "";
+  if (
+    config.identifier !== "dev.ghostid.workbench" ||
+    config.app?.withGlobalTauri !== false ||
+    config.app.windows?.[0]?.incognito !== false ||
+    !csp.includes("wasm-unsafe-eval") ||
+    !csp.includes("worker-src") ||
+    !csp.includes("turn://127.0.0.1:3478") ||
+    /(?:^|\s)(?:stun|stuns|turn|turns):(?:\s|;)/u.test(csp)
+  ) {
+    throw new Error("The clean Tauri consumer lost its stable-origin or narrow webview policy.");
+  }
+}
+
+function fixtureDependencies(
+  archivesByPackage: ReadonlyMap<string, string>
+): Readonly<Record<string, string>> {
+  return Object.fromEntries([
+    ...[...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`]),
+    ["@tauri-apps/api", "2.8.0"],
+    ["vue", "3.5.21"]
+  ]);
+}
+
+function fixtureOverrides(
+  archivesByPackage: ReadonlyMap<string, string>
+): Readonly<Record<string, string>> {
+  // Before publication, force transitive @ghostid/*@0.1.0 edges to these exact archives instead
+  // of letting the package manager consult the registry for versions that do not exist there yet.
+  return Object.fromEntries(
+    [...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`])
+  );
+}
+
+async function writeJson(path: string, value: unknown): Promise<void> {
+  await writeFile(path, `${JSON.stringify(value, undefined, 2)}\n`, "utf8");
+}
+
+async function walkFiles(directory: string): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...(await walkFiles(path)));
+    else if (entry.isFile()) files.push(path);
+  }
+  return files;
+}
+
+async function run(command: readonly string[], cwd: string): Promise<void> {
+  const child = Bun.spawn([...command], {
+    cwd,
+    stdout: "inherit",
+    stderr: "inherit"
+  });
+  const exitCode = await child.exited;
+  if (exitCode !== 0) {
+    throw new Error(`${command.join(" ")} failed with exit code ${exitCode} in ${cwd}.`);
+  }
+}
+
+async function runTar(arguments_: readonly string[]): Promise<string> {
+  return new TextDecoder().decode(await runTarBytes(arguments_));
+}
+
+async function runTarBytes(arguments_: readonly string[]): Promise<Uint8Array> {
+  const child = Bun.spawn(["tar", ...arguments_], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).arrayBuffer(),
+    new Response(child.stderr).text(),
+    child.exited
+  ]);
+  if (exitCode !== 0) throw new Error(`tar ${arguments_.join(" ")} failed: ${stderr}`);
+  return new Uint8Array(stdout);
+}

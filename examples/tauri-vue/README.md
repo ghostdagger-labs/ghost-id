@@ -1,0 +1,11 @@
+# GhostID Tauri + Vue workbench
+
+This private example is a deliberately thin Tauri 2 shell around the public GhostID packages. Gallery mode jumps to every documented screen with published BIP-39 fixtures. Live mode initializes the real IndexedDB vault, Kaspa WASM adapter, Argon2 worker, and core flow controllers for create, restore, unlock, share, join, and management.
+
+The macOS acceptance command launches the compiled app twice with an opt-in, fixed-vocabulary test channel. GhostID still runs entirely in the packaged TypeScript/browser layer: the first launch creates a real identity, and the second proves stable-origin IndexedDB persistence, real Argon2 unlock and same-seed restore, Kaspa WASM profile integrity, management writes, provider remounting, WebRTC DataChannel support, camera-denial mapping without microphone access, the permanent paste path, and secret-safe UI diagnostics. A renderer guard and the host runner scan known acceptance canaries across console arguments, stdout, and stderr before success is accepted. The Rust host only selects a stage and prints sanitized pass/fail check names.
+
+Run the browser workbench with `bun run --filter @ghostid/example-tauri-vue dev`, or the native macOS workbench with `bun run --filter @ghostid/example-tauri-vue tauri:dev`. Start the local signaling/coturn stack before testing device linking.
+
+The endpoint control includes Local direct (`iceTransportPolicy: "all"`), Local forced TURN (`"relay"`), and Custom presets. The two local presets intentionally use the same loopback URL; the forced-TURN choice describes the policy expected from the relay started with the forced-relay Compose overlay. The production CSP permits only bundled resources plus the exact loopback relay and ICE hosts; it contains no scheme-wide STUN/TURN grant. To test a remote relay, add its exact HTTPS/WSS and STUN/TURN source expressions to `src-tauri/tauri.conf.json` before building. TURN credentials are obtained per authorized session from the relay ICE endpoint; no static TURN password belongs in client configuration.
+
+QR scanning uses only web-standard camera and `BarcodeDetector` APIs, requests no microphone, and stops tracks on success, failure, cancellation, or teardown. Pasting the identical `ghostid://` value is always available.

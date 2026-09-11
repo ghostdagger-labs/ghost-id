@@ -1,0 +1,5 @@
+{
+  "sessionEndpoint": "http://127.0.0.1:8787/v1/sessions",
+  "websocketEndpoint": "ws://127.0.0.1:8787/v1/ws",
+  "iceTransportPolicy": "relay"
+}

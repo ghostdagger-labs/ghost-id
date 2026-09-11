@@ -1,0 +1,378 @@
+import { defineComponent, h, ref, useId, watch, type PropType } from "vue";
+import { formatGhostIdCopy } from "./config.js";
+import { useGhostId } from "./context.js";
+import { GhostIdButton } from "./primitives.js";
+import type { SeedRevealVariant, VerificationVariant } from "./types.js";
+
+export const SeedWords = defineComponent({
+  name: "GhostIdSeedWords",
+  props: {
+    words: { type: Array as PropType<readonly string[]>, required: true },
+    revealed: Boolean,
+    variant: { type: String as PropType<SeedRevealVariant>, default: "grid" },
+    activeIndex: { type: Number, default: 0 }
+  },
+  setup(props, { slots }) {
+    const { config } = useGhostId();
+    return () => {
+      if (!props.revealed) {
+        return h(
+          "div",
+          { "data-ghostid-part": "seed-concealed", "aria-hidden": "true" },
+          slots.concealed?.() ?? config.copy.strings.seedConcealed
+        );
+      }
+      const visibleWords =
+        props.variant === "one-at-a-time"
+          ? props.words.slice(props.activeIndex, props.activeIndex + 1)
+          : props.words;
+      const list = h(
+        "ol",
+        {
+          "data-ghostid-part": "seed-grid",
+          "data-variant": props.variant,
+          "aria-label": config.copy.strings.seedWordsLabel
+        },
+        visibleWords.map((word, localIndex) => {
+          const index = props.variant === "one-at-a-time" ? props.activeIndex : localIndex;
+          return h(
+            "li",
+            {
+              key: index,
+              "data-ghostid-part": "seed-word",
+              "data-sheet-row": props.variant === "sheet" ? "true" : undefined,
+              "data-index": String(index + 1)
+            },
+            slots.word?.({ word, index }) ?? [
+              h(
+                "span",
+                { "aria-hidden": "true", "data-ghostid-part": "seed-word-number" },
+                `${index + 1}.`
+              ),
+              h("span", { "data-ghostid-part": "seed-word-value" }, word)
+            ]
+          );
+        })
+      );
+      if (props.variant !== "sheet") return list;
+      return h(
+        "section",
+        {
+          "data-ghostid-part": "seed-sheet",
+          "data-word-count": String(props.words.length),
+          "aria-label": config.copy.strings.seedSheetLabel
+        },
+        [
+          h(
+            "p",
+            { "data-ghostid-part": "seed-sheet-heading" },
+            formatGhostIdCopy(config.copy.strings.seedSheetHeading, config.terminology, {
+              count: props.words.length
+            })
+          ),
+          list,
+          h(
+            "p",
+            { "data-ghostid-part": "seed-sheet-order-note" },
+            config.copy.strings.seedSheetOrderNote
+          )
+        ]
+      );
+    };
+  }
+});
+
+/** Button-based reconstruction used by the `verification: "place"` behavior. */
+export const SeedPlacement = defineComponent({
+  name: "GhostIdSeedPlacement",
+  props: {
+    words: { type: Array as PropType<readonly string[]>, required: true },
+    modelValue: { type: Array as PropType<readonly string[]>, required: true },
+    wordCount: { type: Number as PropType<12 | 24>, default: 12 },
+    matches: { type: Array as PropType<readonly (boolean | "unknown")[]>, default: () => [] }
+  },
+  emits: {
+    "update:modelValue": (value: readonly string[]) => Array.isArray(value)
+  },
+  setup(props, { emit, slots }) {
+    const { config } = useGhostId();
+    const labelId = useId();
+    const selected = ref<readonly number[]>([]);
+
+    const restoreSelection = (): void => {
+      const used = new Set<number>();
+      const next: number[] = [];
+      for (const rawWord of props.modelValue.slice(0, props.wordCount)) {
+        const word = rawWord.normalize("NFC").trim().toLowerCase();
+        if (!word) continue;
+        const index = props.words.findIndex(
+          (candidate, candidateIndex) =>
+            !used.has(candidateIndex) && candidate.normalize("NFC").trim().toLowerCase() === word
+        );
+        if (index === -1) break;
+        used.add(index);
+        next.push(index);
+      }
+      selected.value = next;
+    };
+    watch([() => props.words, () => props.modelValue, () => props.wordCount], restoreSelection, {
+      immediate: true,
+      deep: true
+    });
+
+    const publish = (indices: readonly number[]): void => {
+      selected.value = indices;
+      emit(
+        "update:modelValue",
+        Array.from({ length: props.wordCount }, (_, index) => {
+          const sourceIndex = indices[index];
+          return sourceIndex === undefined ? "" : (props.words[sourceIndex] ?? "");
+        })
+      );
+    };
+    const place = (sourceIndex: number): void => {
+      if (selected.value.includes(sourceIndex) || selected.value.length >= props.wordCount) return;
+      publish([...selected.value, sourceIndex]);
+    };
+    const remove = (position: number): void => {
+      if (position >= selected.value.length) return;
+      publish(selected.value.filter((_, index) => index !== position));
+    };
+
+    return () => {
+      const selectedSet = new Set(selected.value);
+      return h("fieldset", { "data-ghostid-part": "seed-placement" }, [
+        h(
+          "legend",
+          { "data-ghostid-part": "field-label" },
+          config.copy.strings.seedPlacementLegend
+        ),
+        h(
+          "ol",
+          {
+            "data-ghostid-part": "placement-slots",
+            "aria-label": config.copy.strings.seedPositionsLabel
+          },
+          Array.from({ length: props.wordCount }, (_, position) => {
+            const sourceIndex = selected.value[position];
+            const word = sourceIndex === undefined ? undefined : props.words[sourceIndex];
+            return h("li", { key: position }, [
+              h(
+                "button",
+                {
+                  type: "button",
+                  disabled: word === undefined,
+                  "data-ghostid-part": "placement-slot",
+                  "data-index": String(position + 1),
+                  "data-filled": String(word !== undefined),
+                  "data-match": String(props.matches[position] ?? "unknown"),
+                  "aria-label":
+                    word === undefined
+                      ? formatGhostIdCopy(
+                          config.copy.strings.seedEmptyPosition,
+                          config.terminology,
+                          { position: position + 1 }
+                        )
+                      : formatGhostIdCopy(
+                          config.copy.strings.seedFilledPositionRemove,
+                          config.terminology,
+                          { position: position + 1, word }
+                        ),
+                  onClick: () => remove(position)
+                },
+                slots.slot?.({ word, position }) ??
+                  `${position + 1}. ${word ?? config.copy.strings.seedEmptySlot}`
+              )
+            ]);
+          })
+        ),
+        h("section", { "data-ghostid-part": "word-bank", "aria-labelledby": labelId }, [
+          h(
+            "h3",
+            { id: labelId, "data-ghostid-part": "word-bank-label" },
+            config.copy.strings.seedWordBankInstruction
+          ),
+          h(
+            "div",
+            { "data-ghostid-part": "word-tiles" },
+            props.words.slice(0, props.wordCount).map((word, sourceIndex) =>
+              h(
+                "button",
+                {
+                  key: sourceIndex,
+                  type: "button",
+                  disabled: selectedSet.has(sourceIndex),
+                  "aria-pressed": String(selectedSet.has(sourceIndex)),
+                  "data-ghostid-part": "word-tile",
+                  "data-source-index": String(sourceIndex),
+                  onClick: () => place(sourceIndex)
+                },
+                slots.word?.({ word, sourceIndex }) ?? word
+              )
+            )
+          )
+        ])
+      ]);
+    };
+  }
+});
+
+export const SeedEntry = defineComponent({
+  name: "GhostIdSeedEntry",
+  props: {
+    modelValue: { type: Array as PropType<readonly string[]>, required: true },
+    wordCount: { type: Number as PropType<12 | 24>, default: 12 },
+    revealed: Boolean,
+    validateWord: { type: Function as PropType<(word: string) => boolean>, default: () => true },
+    matches: { type: Array as PropType<readonly (boolean | "unknown")[]>, default: () => [] },
+    autocompleteWords: { type: Array as PropType<readonly string[]>, default: () => [] }
+  },
+  emits: {
+    "update:modelValue": (value: readonly string[]) => Array.isArray(value),
+    pastePhrase: (words: readonly string[]) => Array.isArray(words)
+  },
+  setup(props, { emit, slots }) {
+    const { config } = useGhostId();
+    const baseId = useId();
+    const normalize = (value: string) => value.normalize("NFC").trim().toLowerCase();
+    const update = (index: number, value: string) => {
+      const words = Array.from(
+        { length: props.wordCount },
+        (_, wordIndex) => props.modelValue[wordIndex] ?? ""
+      );
+      words[index] = normalize(value);
+      emit("update:modelValue", words);
+    };
+    const paste = (event: ClipboardEvent, index: number) => {
+      const phrase = event.clipboardData?.getData("text") ?? "";
+      const pastedWords = phrase.trim().toLowerCase().split(/\s+/u).filter(Boolean);
+      if (pastedWords.length <= 1) return;
+      event.preventDefault();
+      const words = Array.from(
+        { length: props.wordCount },
+        (_, wordIndex) => props.modelValue[wordIndex] ?? ""
+      );
+      pastedWords.slice(0, props.wordCount - index).forEach((word, offset) => {
+        words[index + offset] = normalize(word);
+      });
+      emit("pastePhrase", pastedWords);
+      emit("update:modelValue", words);
+    };
+    return () =>
+      h(
+        "fieldset",
+        { "data-ghostid-part": "seed-entry", "data-revealed": String(props.revealed) },
+        [
+          h(
+            "legend",
+            { "data-ghostid-part": "field-label" },
+            slots.legend?.() ?? config.copy.strings.seedPhraseLabel
+          ),
+          h(
+            "div",
+            { "data-ghostid-part": "seed-input-grid" },
+            Array.from({ length: props.wordCount }, (_, index) => {
+              const word = props.modelValue[index] ?? "";
+              const valid = word.length === 0 || props.validateWord(word);
+              const inputId = `${baseId}-${index}`;
+              const listId = `${inputId}-words`;
+              const match = props.matches[index] ?? "unknown";
+              return h(
+                "div",
+                {
+                  key: index,
+                  "data-ghostid-part": "seed-input-item",
+                  "data-invalid": valid ? undefined : "true",
+                  "data-match": String(match)
+                },
+                [
+                  h("label", { for: inputId }, `${index + 1}`),
+                  h("input", {
+                    id: inputId,
+                    type: props.revealed ? "text" : "password",
+                    value: word,
+                    list: props.autocompleteWords.length ? listId : undefined,
+                    inputmode: "text",
+                    autocomplete: "off",
+                    autocapitalize: "none",
+                    spellcheck: false,
+                    "aria-label": formatGhostIdCopy(
+                      config.copy.strings.seedWordLabel,
+                      config.terminology,
+                      { position: index + 1 }
+                    ),
+                    "aria-invalid": valid ? undefined : "true",
+                    "data-ghostid-part": "seed-word-input",
+                    onInput: (event: Event) =>
+                      update(index, (event.target as HTMLInputElement).value),
+                    onPaste: (event: ClipboardEvent) => paste(event, index)
+                  }),
+                  props.autocompleteWords.length
+                    ? h(
+                        "datalist",
+                        { id: listId },
+                        props.autocompleteWords.map((candidate) =>
+                          h("option", { value: candidate })
+                        )
+                      )
+                    : undefined
+                ]
+              );
+            })
+          )
+        ]
+      );
+  }
+});
+
+export const SeedRevealControl = defineComponent({
+  name: "GhostIdSeedRevealControl",
+  props: { modelValue: Boolean },
+  emits: { "update:modelValue": (value: boolean) => typeof value === "boolean" },
+  setup(props, { emit, slots }) {
+    const { config } = useGhostId();
+    return () =>
+      h(
+        GhostIdButton,
+        {
+          part: "reveal-toggle",
+          "aria-pressed": props.modelValue,
+          onClick: () => emit("update:modelValue", !props.modelValue)
+        },
+        {
+          default: () =>
+            slots.default?.({ revealed: props.modelValue }) ??
+            (props.modelValue ? config.copy.strings.hideWords : config.copy.strings.revealWords)
+        }
+      );
+  }
+});
+
+export const SeedVerificationStatus = defineComponent({
+  name: "GhostIdSeedVerificationStatus",
+  props: {
+    variant: { type: String as PropType<VerificationVariant>, default: "type" },
+    submitted: Boolean,
+    valid: { type: Boolean as PropType<boolean | undefined>, default: undefined }
+  },
+  setup(props, { slots }) {
+    const { config } = useGhostId();
+    return () =>
+      h(
+        "p",
+        {
+          role: props.submitted ? "status" : undefined,
+          "aria-live": "polite",
+          "data-ghostid-part": "verification-status",
+          "data-state": !props.submitted ? "idle" : props.valid ? "success" : "error",
+          "data-variant": props.variant
+        },
+        slots.default?.({ submitted: props.submitted, valid: props.valid }) ??
+          (!props.submitted
+            ? config.copy.strings.verificationIdle
+            : props.valid
+              ? config.copy.strings.verificationSuccess
+              : config.copy.strings.verificationFailure)
+      );
+  }
+});

@@ -1,0 +1,4 @@
+services:
+  signaling:
+    environment:
+      GHOSTID_ICE_TRANSPORT_POLICY: relay

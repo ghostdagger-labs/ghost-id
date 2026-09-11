@@ -1,0 +1,9 @@
+bun.lock
+artifacts/
+coverage/
+dist/
+node_modules/
+target/
+examples/tauri-vue/src-tauri/gen/
+docs/design/UI/support.js
+packages/kaspa/vendor/
