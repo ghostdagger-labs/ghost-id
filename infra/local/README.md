@@ -4,6 +4,20 @@ This stack runs the untrusted Bun introduction relay and a coturn 4.18.0 image p
 multi-platform manifest digest on loopback. The
 committed shared value is development-only and never belongs in client code or a deployed environment.
 
+For a complete interactive native session from the repository root, use:
+
+```sh
+bun run dev:stack
+```
+
+The launcher builds and starts this stack, waits for both services to become healthy, opens the Tauri
+workbench, and runs `docker compose down` when Tauri exits or the launcher receives `SIGINT`/`SIGTERM`.
+It refuses to replace an existing `ghostid-local` Compose project so it cannot remove containers that
+were started separately. The workbench opens in Gallery mode; switch to Live mode and choose Local
+direct. Use `bun run dev:stack:forced-turn` and choose Local forced TURN for the relay-only path.
+
+To manage the infrastructure separately, run:
+
 ```sh
 docker compose -f infra/local/docker-compose.yml up --build
 ```
