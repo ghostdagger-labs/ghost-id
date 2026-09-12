@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import {
+  ChooseAction,
   GhostIdProvider,
+  Welcome,
+  type AutoLockOption,
+  type AutoLockPolicyLike,
   type GhostIdClientLike,
   type GhostIdFlowFactories,
   type GhostIdUiConfig
 } from "@ghostid/vue";
-import { computed, markRaw, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { KeyRound, Keyboard, Smartphone } from "@lucide/vue";
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { createCameraScanner } from "./camera.js";
 import { probeCapabilities } from "./capabilities.js";
 import { formatSanitizedEvent } from "./event-log.js";
@@ -14,6 +19,7 @@ import {
   galleryScreens,
   identityFixture,
   secondIdentityFixture,
+  thirdIdentityFixture,
   VALID_24_WORDS,
   VALID_WORDS
 } from "./gallery.js";
@@ -24,12 +30,113 @@ import {
   type EndpointPresetId,
   type LiveSettings
 } from "./live.js";
-import LivePanel from "./LivePanel.vue";
+import LivePanel, { type LiveIntent, type LiveIntentName } from "./LivePanel.vue";
+import { PrototypeIcon } from "./prototype-icons.js";
+import { workbenchQrAdapter } from "./qr.js";
 
-type Mode = "gallery" | "live";
+type Mode = "live" | "pairing" | "gallery";
 type Preview = "desktop" | "mobile";
 
-const mode = ref<Mode>("gallery");
+interface GalleryRailGroup {
+  readonly title: string;
+  readonly items: readonly { readonly screen: string; readonly label: string }[];
+}
+
+const galleryRail: readonly GalleryRailGroup[] = Object.freeze([
+  {
+    title: "Start",
+    items: [
+      { screen: "Boot", label: "Boot" },
+      { screen: "Welcome", label: "Welcome" },
+      { screen: "ChooseAction", label: "Three ways in" }
+    ]
+  },
+  {
+    title: "Create",
+    items: [
+      { screen: "GenerateSeed", label: "Seed phrase" },
+      { screen: "BackupPrompt", label: "Backup check" },
+      { screen: "VerifySeed", label: "Verify" },
+      { screen: "NameIdentity", label: "Name it" },
+      { screen: "CreatePassword", label: "Password" },
+      { screen: "SetupComplete", label: "Complete" }
+    ]
+  },
+  {
+    title: "Restore · Login",
+    items: [
+      { screen: "RestoreSeed", label: "Type a seed phrase" },
+      { screen: "EnterPassword", label: "Unlock last used" },
+      { screen: "SelectIdentity", label: "Choose an identity" }
+    ]
+  },
+  {
+    title: "Link · sharing device",
+    items: [
+      { screen: "ShareStart", label: "Cost of linking" },
+      { screen: "ShareCode", label: "Show code" },
+      { screen: "AwaitingDevice", label: "Awaiting device" },
+      { screen: "ReviewDevice", label: "Review + approve" },
+      { screen: "Transferring", label: "Transferring" },
+      { screen: "ShareResult", label: "Sent" }
+    ]
+  },
+  {
+    title: "Link · new device",
+    items: [
+      { screen: "JoinEnterKey", label: "Scan or paste link" },
+      { screen: "JoinConnecting", label: "Connecting" },
+      { screen: "JoinCompareWords", label: "Compare words" },
+      { screen: "JoinReceiving", label: "Receiving" },
+      { screen: "JoinUnlock", label: "Unlock imported" },
+      { screen: "JoinResult", label: "Result" }
+    ]
+  },
+  {
+    title: "Manage",
+    items: [
+      { screen: "IdentityHome", label: "Identity home" },
+      { screen: "RenameIdentity", label: "Rename" },
+      { screen: "ChangePassword", label: "Change password" },
+      { screen: "RevealSeedGate", label: "Reveal seed · gate" },
+      { screen: "RevealSeedShown", label: "Reveal seed · shown" },
+      { screen: "AutoLockSettings", label: "Auto-lock" }
+    ]
+  },
+  {
+    title: "Edges",
+    items: [
+      { screen: "CorruptKeystore", label: "Corrupt keystore" },
+      { screen: "LinkTimeout", label: "Link timed out" }
+    ]
+  }
+]);
+
+const prototypeAutoLockOptions: readonly AutoLockOption[] = Object.freeze([
+  Object.freeze({
+    label: "After 5 minutes",
+    description: "Tightest. Good on a shared or portable machine.",
+    policy: Object.freeze({ mode: "duration", durationMs: 300_000, resetOnActivity: true })
+  }),
+  Object.freeze({
+    label: "After 15 minutes",
+    description: "A balance most people are happy with.",
+    policy: Object.freeze({ mode: "duration", durationMs: 900_000, resetOnActivity: true })
+  }),
+  Object.freeze({
+    label: "After 30 minutes",
+    description: "Fewer interruptions during long sessions.",
+    policy: Object.freeze({ mode: "duration", durationMs: 1_800_000, resetOnActivity: true })
+  }),
+  Object.freeze({
+    label: "Never, until I quit",
+    description: "Only sensible on a machine nobody else touches.",
+    policy: Object.freeze({ mode: "never" })
+  })
+]);
+
+const mode = ref<Mode>("live");
+const appRoute = ref<"root" | "experience">("root");
 const screenName = ref("Welcome");
 const visualState = ref<"normal" | "busy" | "error" | "success">("normal");
 const preview = ref<Preview>("desktop");
@@ -38,7 +145,7 @@ const verification = ref<"type" | "place">("type");
 const unlock = ref<"card" | "split" | "focus">("card");
 const terminology = ref<"identity" | "wallet" | "profile">("identity");
 const theme = ref<"light" | "dark">("light");
-const accent = ref<"spruce" | "blue" | "violet" | "rust">("spruce");
+const accent = ref<"spruce" | "teal" | "indigo" | "plum">("spruce");
 const network = ref<"kaspa:mainnet" | "kaspa:testnet-10">("kaspa:testnet-10");
 const wordCount = ref<12 | 24>(12);
 const autoLock = ref<"5" | "15" | "30" | "never">("15");
@@ -52,33 +159,66 @@ const liveError = ref("");
 const livePending = ref(false);
 const liveClient = shallowRef<GhostIdClientLike>();
 const liveFlowFactories = shallowRef<GhostIdFlowFactories>({});
+const companionClient = shallowRef<GhostIdClientLike>();
+const companionFlowFactories = shallowRef<GhostIdFlowFactories>({});
 const galleryClient = shallowRef(createGalleryClient());
 const phraseInput = ref<readonly string[]>(VALID_WORDS);
-const nameInput = ref("Main identity");
+const nameInput = ref("Main Identity");
 const password = ref("");
 const confirmation = ref("");
 const currentPassword = ref("");
 const linkValue = ref("ghostid://link/v1/ZXhhbXBsZS1wdWJsaWMtZ2FsbGVyeS12YWx1ZQ");
+const transferredLink = ref("");
 const autoLockValue = ref<
   { mode: "duration"; durationMs: number; resetOnActivity: true } | { mode: "never" } | null
 >(null);
+const primaryIntent = shallowRef<LiveIntent>();
+const companionIntent = shallowRef<LiveIntent>();
+let intentSequence = 0;
 
 const capabilities = probeCapabilities();
 const scanner = createCameraScanner();
 const liveRuntime = new LiveRuntimeCoordinator();
+const companionRuntime = new LiveRuntimeCoordinator();
 const selectedEndpoint = computed(() => ENDPOINT_PRESETS[endpointPreset.value]);
-const fixtureWords = computed(() => (wordCount.value === 24 ? VALID_24_WORDS : VALID_WORDS));
-const activeClient = computed(() =>
-  mode.value === "live" ? liveClient.value : galleryClient.value
+const effectiveAutoLockPolicy = computed<AutoLockPolicyLike>(() =>
+  autoLock.value === "never"
+    ? { mode: "never" }
+    : {
+        mode: "duration",
+        durationMs: Number(autoLock.value) * 60_000,
+        resetOnActivity: true
+      }
 );
+const fixtureWords = computed(() => (wordCount.value === 24 ? VALID_24_WORDS : VALID_WORDS));
 const selectedComponent = computed(() =>
   markRaw(galleryScreens[screenName.value] ?? galleryScreens.Welcome!)
 );
+const galleryProgress = Object.freeze({
+  GenerateSeed: { step: 1, totalSteps: 5 },
+  BackupPrompt: { step: 2, totalSteps: 5 },
+  VerifySeed: { step: 3, totalSteps: 5 },
+  NameIdentity: { step: 4, totalSteps: 5 },
+  CreatePassword: { step: 5, totalSteps: 5 },
+  ShareStart: { step: 1, totalSteps: 4 },
+  ShareCode: { step: 2, totalSteps: 4 },
+  ReviewDevice: { step: 3, totalSteps: 4 },
+  JoinEnterKey: { step: 1, totalSteps: 4 },
+  JoinCompareWords: { step: 2, totalSteps: 4 },
+  JoinUnlock: { step: 4, totalSteps: 4 }
+} satisfies Readonly<Record<string, { readonly step: number; readonly totalSteps: number }>>);
 const uiConfig = computed<GhostIdUiConfig>(() => ({
   seedReveal: seedReveal.value,
   verification: verification.value,
   unlock: unlock.value,
   terminology: { identity: terminology.value, identities: `${terminology.value}s` },
+  copy: {
+    welcomeTitle: "An identity that nobody can take, freeze, or reset.",
+    welcomeDescription:
+      "GhostID keeps your identity on this device, encrypted, and on the Kaspa network under your own keys. There is no account, no company in the middle, and no password reset — which is exactly why it is yours."
+  },
+  autoLockOptions: prototypeAutoLockOptions,
+  qr: workbenchQrAdapter,
   scanner
 }));
 
@@ -89,8 +229,7 @@ const galleryProps = computed<Record<string, unknown>>(() => {
       visualState.value === "error"
         ? "A controlled gallery error. Choose another state to continue."
         : undefined,
-    step: 2,
-    totalSteps: 4
+    ...(galleryProgress[screenName.value as keyof typeof galleryProgress] ?? {})
   };
   switch (screenName.value) {
     case "GenerateSeed":
@@ -115,39 +254,53 @@ const galleryProps = computed<Record<string, unknown>>(() => {
     case "NameIdentity":
       return { ...common, modelValue: nameInput.value };
     case "CreatePassword":
+      return { ...common, password: password.value, confirmation: confirmation.value };
+    case "SelectIdentity":
       return {
         ...common,
-        password: password.value,
-        confirmation: confirmation.value
+        identities: [identityFixture, secondIdentityFixture, thirdIdentityFixture]
       };
-    case "SelectIdentity":
-      return { ...common, identities: [identityFixture, secondIdentityFixture] };
     case "EnterPassword":
       return { ...common, identity: identityFixture, modelValue: password.value };
     case "SetupComplete":
       return { ...common, identity: identityFixture };
     case "ShareCode":
-      return { ...common, value: linkValue.value, expiresAt: "2026-09-11T18:05:00.000Z" };
+      return { ...common, value: linkValue.value, remainingSeconds: 272 };
+    case "AwaitingDevice":
+      return { ...common, remainingSeconds: 272 };
     case "ReviewDevice":
       return {
         ...common,
         words: ["valley", "harbor", "cactus", "orbit"],
         peer: {
-          name: "Chris's MacBook",
-          app: "GhostID workbench",
-          context: "dev.ghostid.example.tauri"
-        }
+          name: "Maria's iPhone 15",
+          app: "Ledger Desk 0.4.2"
+        },
+        receives: `${identityFixture.label} — full copy`
       };
-    case "ShareResult":
+    case "Transferring":
+      return { ...common, progress: 64, status: "Sending encrypted bytes…" };
+    case "JoinReceiving":
+      return { ...common, progress: 64, status: "Sending encrypted bytes…" };
+    case "ShareResult": {
+      const success = visualState.value !== "error";
+      return {
+        ...common,
+        success,
+        state: success ? "success" : "error",
+        deviceName: "Maria's iPhone 15",
+        identityLabel: identityFixture.label
+      };
+    }
     case "JoinResult":
       return {
         ...common,
         success: visualState.value === "success",
-        message:
-          visualState.value === "success"
-            ? "Durable import acknowledged."
-            : "The session ended without importing an identity."
+        state: visualState.value === "success" ? "success" : "denied",
+        identityLabel: identityFixture.label
       };
+    case "LinkTimeout":
+      return { ...common, success: false, state: "timeout" };
     case "JoinEnterKey":
       return { ...common, modelValue: linkValue.value };
     case "JoinCompareWords":
@@ -165,14 +318,24 @@ const galleryProps = computed<Record<string, unknown>>(() => {
         nextPassword: password.value,
         confirmation: confirmation.value
       };
-    case "RevealSeed":
+    case "RevealSeedGate":
       return {
         ...common,
         password: password.value,
-        words: visualState.value === "success" ? fixtureWords.value : []
+        words: []
+      };
+    case "RevealSeedShown":
+      return {
+        ...common,
+        password: "",
+        words: fixtureWords.value
       };
     case "AutoLockSettings":
-      return { ...common, modelValue: autoLockValue.value };
+      return {
+        ...common,
+        modelValue: autoLockValue.value,
+        effectivePolicy: effectiveAutoLockPolicy.value
+      };
     default:
       return common;
   }
@@ -183,8 +346,14 @@ const galleryListeners: Record<string, (...args: unknown[]) => void> = {
     if (Array.isArray(value))
       phraseInput.value = [...value, ...Array.from({ length: 24 - value.length }, () => "")];
     else if (typeof value === "string") {
-      if (screenName.value.includes("Join")) linkValue.value = value;
+      if (screenName.value === "JoinEnterKey") linkValue.value = value;
+      else if (["EnterPassword", "JoinUnlock"].includes(screenName.value)) password.value = value;
       else nameInput.value = value;
+    } else if (
+      screenName.value === "AutoLockSettings" &&
+      (value === null || typeof value === "object")
+    ) {
+      autoLockValue.value = value as typeof autoLockValue.value;
     }
   },
   "update:password": (value) => {
@@ -242,14 +411,16 @@ function record(name: string, payload?: unknown) {
   eventLog.value = [formatSanitizedEvent(name, payload), ...eventLog.value].slice(0, 12);
 }
 
-function currentLiveSettings(): LiveSettings {
+function currentLiveSettings(storageScope?: string, deviceName?: string): LiveSettings {
   return {
     network: network.value,
     wordCount: wordCount.value,
     autoLockMs: autoLock.value === "never" ? null : Number(autoLock.value) * 60_000,
     relayBaseUrl: relayBaseUrl.value,
     account: account.value,
-    index: addressIndex.value
+    index: addressIndex.value,
+    ...(storageScope ? { storageScope } : {}),
+    ...(deviceName ? { deviceName } : {})
   };
 }
 
@@ -262,39 +433,101 @@ function markCustomEndpoint() {
   endpointPreset.value = "custom";
 }
 
+function requestFlow(target: "primary" | "companion", name: LiveIntentName) {
+  const intent = { sequence: ++intentSequence, name } as const;
+  if (target === "primary") primaryIntent.value = intent;
+  else companionIntent.value = intent;
+}
+
+function captureShareLink(value: string) {
+  transferredLink.value = value;
+  record("pairing-link-ready");
+}
+
+async function launchExperience() {
+  appRoute.value = "experience";
+  await remount();
+}
+
+async function returnToRoot() {
+  generation.value += 1;
+  appRoute.value = "root";
+  transferredLink.value = "";
+  primaryIntent.value = undefined;
+  companionIntent.value = undefined;
+  livePending.value = false;
+  liveError.value = "";
+  liveClient.value = undefined;
+  companionClient.value = undefined;
+  liveFlowFactories.value = {};
+  companionFlowFactories.value = {};
+  await Promise.all([liveRuntime.clear(), companionRuntime.clear()]);
+}
+
+function handlePreferencesShortcut(event: KeyboardEvent) {
+  if (appRoute.value !== "experience" || (!event.metaKey && !event.ctrlKey) || event.key !== ",")
+    return;
+  event.preventDefault();
+  void returnToRoot();
+}
+
 async function remount() {
   generation.value += 1;
   const requestedGeneration = generation.value;
   eventLog.value = [];
+  transferredLink.value = "";
   phraseInput.value = fixtureWords.value;
   password.value = "";
   confirmation.value = "";
   currentPassword.value = "";
   liveClient.value = undefined;
   liveFlowFactories.value = {};
+  companionClient.value = undefined;
+  companionFlowFactories.value = {};
   liveError.value = "";
-  if (mode.value === "gallery") {
-    livePending.value = false;
-    try {
-      await liveRuntime.clear();
-    } catch (reason) {
-      if (requestedGeneration === generation.value && mode.value === "gallery") {
-        liveError.value = reason instanceof Error ? reason.message : String(reason);
-      }
+  livePending.value = true;
+
+  try {
+    if (mode.value === "gallery") {
+      await Promise.all([liveRuntime.clear(), companionRuntime.clear()]);
+      if (requestedGeneration !== generation.value || mode.value !== "gallery") return;
+      galleryClient.value = createGalleryClient();
       return;
     }
-    if (requestedGeneration !== generation.value || mode.value !== "gallery") return;
-    galleryClient.value = createGalleryClient();
-    return;
-  }
-  livePending.value = true;
-  try {
-    const live = await liveRuntime.replace(() => createLiveClient(currentLiveSettings()));
-    if (!live || requestedGeneration !== generation.value || mode.value !== "live") return;
-    liveClient.value = live.client;
-    liveFlowFactories.value = live.flowFactories;
+
+    if (mode.value === "live") {
+      await companionRuntime.clear();
+      const live = await liveRuntime.replace(() => createLiveClient(currentLiveSettings()));
+      if (!live || requestedGeneration !== generation.value || mode.value !== "live") return;
+      liveClient.value = live.client;
+      liveFlowFactories.value = live.flowFactories;
+      return;
+    }
+
+    const [primary, companion] = await Promise.all([
+      liveRuntime.replace(() =>
+        createLiveClient(currentLiveSettings("device-a", "Workbench device A"))
+      ),
+      companionRuntime.replace(() =>
+        createLiveClient(currentLiveSettings("device-b", "Workbench device B"))
+      )
+    ]);
+    if (
+      !primary ||
+      !companion ||
+      requestedGeneration !== generation.value ||
+      mode.value !== "pairing"
+    )
+      return;
+    liveClient.value = primary.client;
+    liveFlowFactories.value = primary.flowFactories;
+    companionClient.value = companion.client;
+    companionFlowFactories.value = companion.flowFactories;
   } catch (reason) {
-    if (requestedGeneration === generation.value && mode.value === "live") {
+    if (requestedGeneration === generation.value) {
+      await Promise.allSettled([liveRuntime.clear(), companionRuntime.clear()]);
+    }
+    if (requestedGeneration === generation.value) {
       liveError.value = reason instanceof Error ? reason.message : String(reason);
     }
   } finally {
@@ -305,133 +538,208 @@ async function remount() {
 watch(wordCount, () => {
   phraseInput.value = fixtureWords.value;
 });
-watch(
-  [
-    seedReveal,
-    verification,
-    unlock,
-    terminology,
-    network,
-    wordCount,
-    autoLock,
-    account,
-    addressIndex,
-    endpointPreset,
-    relayBaseUrl
-  ],
-  () => void remount()
-);
-watch(mode, () => void remount(), { immediate: true });
+onMounted(() => window.addEventListener("keydown", handlePreferencesShortcut));
 onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handlePreferencesShortcut);
   generation.value += 1;
   liveClient.value = undefined;
-  liveFlowFactories.value = {};
-  void liveRuntime.dispose().catch(() => undefined);
+  companionClient.value = undefined;
+  void Promise.all([liveRuntime.dispose(), companionRuntime.dispose()]).catch(() => undefined);
 });
 </script>
 
 <template>
-  <div class="workbench-shell">
+  <div
+    class="workbench-shell"
+    :data-shell-theme="theme"
+    :data-shell-accent="accent"
+    :data-route="appRoute"
+  >
     <aside class="workbench-controls" aria-label="Workbench configuration">
-      <header>
-        <p class="eyebrow">GhostID</p>
-        <h1>Tauri + Vue workbench</h1>
-        <p>Headless behavior and package integration, without app-specific identity logic.</p>
+      <header class="workbench-brand">
+        <span class="workbench-brand__mark" aria-hidden="true">G</span>
+        <div class="workbench-brand__copy">
+          <p>GhostID package workbench</p>
+          <h1>Configure Ledger Desk</h1>
+          <span>Exercise the real packages under the conditions your app will use.</span>
+        </div>
+        <span class="workbench-brand__tag">Workbench</span>
       </header>
 
-      <fieldset>
-        <legend>Mode</legend>
-        <label><input v-model="mode" type="radio" value="gallery" /> Gallery</label>
-        <label><input v-model="mode" type="radio" value="live" /> Live packages</label>
+      <fieldset class="segment-group segment-group--workspace">
+        <legend>Experience</legend>
+        <div class="segmented">
+          <label
+            ><input v-model="mode" type="radio" value="live" /><span>Live packages</span></label
+          >
+          <label
+            ><input v-model="mode" type="radio" value="pairing" /><span>Pairing lab</span></label
+          >
+          <label><input v-model="mode" type="radio" value="gallery" /><span>Gallery</span></label>
+        </div>
       </fieldset>
 
+      <fieldset class="segment-group">
+        <legend>Appearance</legend>
+        <div class="segmented">
+          <label><input v-model="theme" type="radio" value="light" /><span>Light</span></label>
+          <label><input v-model="theme" type="radio" value="dark" /><span>Dark</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
+        <legend>Accent</legend>
+        <div class="segmented segmented--four">
+          <label><input v-model="accent" type="radio" value="spruce" /><span>Spruce</span></label>
+          <label><input v-model="accent" type="radio" value="teal" /><span>Teal</span></label>
+          <label><input v-model="accent" type="radio" value="indigo" /><span>Indigo</span></label>
+          <label><input v-model="accent" type="radio" value="plum" /><span>Plum</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
+        <legend>Window</legend>
+        <div class="segmented">
+          <label
+            ><input v-model="preview" type="radio" value="desktop" /><span>Desktop</span></label
+          >
+          <label><input v-model="preview" type="radio" value="mobile" /><span>Mobile</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
+        <legend>Seed reveal</legend>
+        <div class="segmented">
+          <label><input v-model="seedReveal" type="radio" value="grid" /><span>Grid</span></label>
+          <label><input v-model="seedReveal" type="radio" value="sheet" /><span>Sheet</span></label>
+          <label
+            ><input v-model="seedReveal" type="radio" value="one-at-a-time" /><span
+              >One word</span
+            ></label
+          >
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
+        <legend>Verification</legend>
+        <div class="segmented">
+          <label><input v-model="verification" type="radio" value="type" /><span>Type</span></label>
+          <label
+            ><input v-model="verification" type="radio" value="place" /><span>Place</span></label
+          >
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
+        <legend>Unlock landing</legend>
+        <div class="segmented">
+          <label><input v-model="unlock" type="radio" value="card" /><span>Card</span></label>
+          <label><input v-model="unlock" type="radio" value="split" /><span>Split</span></label>
+          <label><input v-model="unlock" type="radio" value="focus" /><span>Focus</span></label>
+        </div>
+      </fieldset>
+
+      <div class="workbench-divider"></div>
+
       <template v-if="mode === 'gallery'">
-        <label
-          >Screen<select v-model="screenName" data-workbench-part="gallery-screen">
+        <label class="gallery-select">
+          Screen
+          <select v-model="screenName" data-workbench-part="gallery-screen">
             <option v-for="(_, name) in galleryScreens" :key="name" :value="name">
               {{ name }}
             </option>
-          </select></label
-        >
-        <label
-          >State<select v-model="visualState">
+          </select>
+        </label>
+        <label class="gallery-select">
+          State
+          <select v-model="visualState" data-workbench-part="gallery-state">
             <option value="normal">Normal</option>
             <option value="busy">Busy</option>
             <option value="error">Error</option>
             <option value="success">Success</option>
-          </select></label
-        >
+          </select>
+        </label>
+        <nav class="screen-rail" aria-label="Component gallery screens">
+          <section v-for="group in galleryRail" :key="group.title">
+            <h2>{{ group.title }}</h2>
+            <button
+              v-for="(item, index) in group.items"
+              :key="item.screen"
+              type="button"
+              :aria-current="screenName === item.screen ? 'page' : undefined"
+              @click="screenName = item.screen"
+            >
+              <span>{{ index + 1 }}</span
+              >{{ item.label }}
+            </button>
+          </section>
+        </nav>
       </template>
 
-      <label
-        >Seed reveal<select v-model="seedReveal">
-          <option value="grid">Grid</option>
-          <option value="sheet">Sheet</option>
-          <option value="one-at-a-time">One at a time</option>
-        </select></label
-      >
-      <label
-        >Verification<select v-model="verification">
-          <option value="type">Type</option>
-          <option value="place">Place</option>
-        </select></label
-      >
-      <label
-        >Unlock layout<select v-model="unlock">
-          <option value="card">Card</option>
-          <option value="split">Split</option>
-          <option value="focus">Focus</option>
-        </select></label
-      >
-      <label
-        >Terminology<select v-model="terminology">
-          <option value="identity">Identity</option>
-          <option value="wallet">Wallet</option>
-          <option value="profile">Profile</option>
-        </select></label
-      >
-      <label
-        >Preview<select v-model="preview">
-          <option value="desktop">Desktop</option>
-          <option value="mobile">Mobile</option>
-        </select></label
-      >
-      <label
-        >Theme<select v-model="theme">
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select></label
-      >
-      <label
-        >Accent<select v-model="accent">
-          <option value="spruce">Spruce</option>
-          <option value="blue">Blue</option>
-          <option value="violet">Violet</option>
-          <option value="rust">Rust</option>
-        </select></label
-      >
-      <label
-        >Network<select v-model="network">
-          <option value="kaspa:testnet-10">Kaspa testnet 10</option>
-          <option value="kaspa:mainnet">Kaspa mainnet</option>
-        </select></label
-      >
-      <label
-        >Words<select v-model="wordCount" data-workbench-part="word-count">
-          <option :value="12">12</option>
-          <option :value="24">24</option>
-        </select></label
-      >
-      <label
-        >Auto-lock<select v-model="autoLock">
-          <option value="5">5 minutes</option>
-          <option value="15">15 minutes</option>
-          <option value="30">30 minutes</option>
-          <option value="never">Never</option>
-        </select></label
-      >
-      <details>
-        <summary>Paths and endpoints</summary>
+      <nav v-else class="screen-rail" aria-label="Real package flows">
+        <section>
+          <h2>{{ mode === "pairing" ? "Device A · sharing" : "Application" }}</h2>
+          <button type="button" @click="requestFlow('primary', 'home')">
+            <span>1</span>App home
+          </button>
+          <button type="button" @click="requestFlow('primary', 'create')">
+            <span>2</span>Create identity
+          </button>
+          <button type="button" @click="requestFlow('primary', 'restore')">
+            <span>3</span>Restore identity
+          </button>
+          <button type="button" @click="requestFlow('primary', 'identities')">
+            <span>4</span>Switch identity
+          </button>
+          <button type="button" @click="requestFlow('primary', 'share')">
+            <span>5</span>Share identity
+          </button>
+          <button type="button" @click="requestFlow('primary', 'management')">
+            <span>6</span>Manage identity
+          </button>
+        </section>
+        <section v-if="mode === 'pairing'">
+          <h2>Device B · joining</h2>
+          <button type="button" @click="requestFlow('companion', 'home')">
+            <span>1</span>App home
+          </button>
+          <button type="button" @click="requestFlow('companion', 'join')">
+            <span>2</span>Receive identity
+          </button>
+          <p class="pairing-link-status" :data-ready="Boolean(transferredLink)">
+            {{
+              transferredLink
+                ? "Share link is ready and prefilled on device B."
+                : "Copy the link on device A to hand it to device B."
+            }}
+          </p>
+        </section>
+      </nav>
+
+      <details class="workbench-details">
+        <summary>App configuration</summary>
+        <label
+          >Terminology<select v-model="terminology">
+            <option value="identity">Identity</option>
+            <option value="wallet">Wallet</option>
+            <option value="profile">Profile</option>
+          </select></label
+        >
+        <label
+          >Network<select v-model="network">
+            <option value="kaspa:testnet-10">Kaspa testnet 10</option>
+            <option value="kaspa:mainnet">Kaspa mainnet</option>
+          </select></label
+        >
+        <label
+          >Words<select v-model="wordCount" data-workbench-part="word-count">
+            <option :value="12">12</option>
+            <option :value="24">24</option>
+          </select></label
+        >
+        <label
+          >Auto-lock<select v-model="autoLock">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="never">Never</option>
+          </select></label
+        >
         <label>Account<input v-model.number="account" type="number" min="0" /></label>
         <label>Address index<input v-model.number="addressIndex" type="number" min="0" /></label>
         <label
@@ -458,20 +766,22 @@ onBeforeUnmount(() => {
           >.
           {{ selectedEndpoint.detail }}
         </p>
-        <p>
-          Ephemeral TURN credentials are requested from the authenticated relay ICE endpoint; no
-          TURN secret is stored in this app.
-        </p>
         <p v-if="endpointPreset === 'custom'" data-workbench-part="custom-endpoint-policy">
-          Custom endpoints work in the browser workbench. A native build must explicitly add the
-          relay's exact HTTPS/WSS origins to its CSP before compilation.
+          Native builds must add the relay's exact HTTPS/WSS origins to CSP before compilation.
         </p>
       </details>
-      <button data-workbench-part="apply-configuration" type="button" @click="remount">
-        Apply configuration and remount
+
+      <button data-workbench-part="apply-configuration" type="button" @click="launchExperience">
+        {{
+          mode === "live"
+            ? "Open Ledger Desk"
+            : mode === "pairing"
+              ? "Open pairing lab"
+              : "Open gallery"
+        }}
       </button>
 
-      <details>
+      <details class="workbench-details">
         <summary>Capability diagnostics</summary>
         <ul class="capabilities">
           <li
@@ -484,38 +794,215 @@ onBeforeUnmount(() => {
           </li>
         </ul>
       </details>
-    </aside>
 
-    <main class="workbench-stage" :data-preview="preview">
-      <div
-        class="preview-frame"
-        :data-ghostid-theme="theme"
-        :data-accent="accent === 'spruce' ? undefined : accent"
-      >
-        <p v-if="livePending" role="status">Initializing real GhostID and Kaspa packages…</p>
-        <p v-else-if="liveError" role="alert">{{ liveError }}</p>
-        <GhostIdProvider
-          v-else-if="activeClient"
-          :key="generation"
-          :client="activeClient"
-          :config="uiConfig"
-          :dispose-on-unmount="mode !== 'live'"
-          :flow-factories="mode === 'live' ? liveFlowFactories : {}"
-        >
-          <LivePanel v-if="mode === 'live'" @event="record" />
-          <component :is="selectedComponent" v-else v-bind="galleryProps" v-on="galleryListeners" />
-        </GhostIdProvider>
-      </div>
-      <section class="event-log" aria-live="polite">
-        <h2>Sanitized event log</h2>
-        <p v-if="!eventLog.length">
-          Interactions appear here; secret-bearing payloads are never shown.
-        </p>
+      <details class="workbench-details event-log" :open="Boolean(eventLog.length)">
+        <summary>Sanitized event log</summary>
+        <p v-if="!eventLog.length">Interactions appear here; secret payloads are never shown.</p>
         <ol v-else>
           <li v-for="entry in eventLog" :key="entry">
             <code>{{ entry }}</code>
           </li>
         </ol>
+      </details>
+    </aside>
+
+    <main class="workbench-stage" :data-preview="preview" :data-mode="mode">
+      <p v-if="livePending" class="runtime-status" role="status">
+        Initializing real GhostID, Argon2, and Kaspa packages…
+      </p>
+      <p v-else-if="liveError" class="runtime-status runtime-status--error" role="alert">
+        {{ liveError }}
+      </p>
+
+      <div
+        v-else-if="mode !== 'pairing'"
+        class="preview-frame"
+        :data-ghostid-theme="theme"
+        :data-accent="accent === 'spruce' ? undefined : accent"
+      >
+        <div class="preview-viewport">
+          <GhostIdProvider
+            v-if="mode === 'live' && liveClient"
+            :key="generation"
+            :client="liveClient"
+            :config="uiConfig"
+            :dispose-on-unmount="false"
+            :flow-factories="liveFlowFactories"
+          >
+            <LivePanel
+              :intent="primaryIntent"
+              :word-count="wordCount"
+              device-label="This device"
+              @event="record"
+              @preferences="returnToRoot"
+              @share-link="captureShareLink"
+            />
+          </GhostIdProvider>
+          <GhostIdProvider
+            v-else-if="mode === 'gallery'"
+            :key="generation"
+            :client="galleryClient"
+            :config="uiConfig"
+          >
+            <Welcome v-if="screenName === 'Welcome'" v-bind="galleryProps">
+              <template #actions>
+                <button
+                  type="button"
+                  data-ghostid-part="continue-button"
+                  data-intent="primary"
+                  @click="screenName = 'ChooseAction'"
+                >
+                  I understand — get started
+                </button>
+                <button
+                  type="button"
+                  data-ghostid-part="link-existing-button"
+                  data-intent="quiet"
+                  @click="screenName = 'JoinEnterKey'"
+                >
+                  I already have an identity on another device
+                </button>
+              </template>
+            </Welcome>
+            <ChooseAction
+              v-else-if="screenName === 'ChooseAction'"
+              v-bind="galleryProps"
+              v-on="galleryListeners"
+            >
+              <template #createIcon><KeyRound /></template>
+              <template #restoreIcon><Keyboard /></template>
+              <template #linkIcon><Smartphone /></template>
+            </ChooseAction>
+            <component :is="selectedComponent" v-else v-bind="galleryProps" v-on="galleryListeners">
+              <template #resultIcon="scope">
+                <PrototypeIcon
+                  :name="
+                    scope?.state === 'timeout'
+                      ? 'timer'
+                      : scope?.success === false
+                        ? 'warning'
+                        : 'success'
+                  "
+                  :size="22"
+                  data-ghostid-part="result-icon"
+                />
+              </template>
+              <template #lossIcon>
+                <PrototypeIcon name="warning" data-ghostid-part="notice-icon" />
+              </template>
+              <template #exposureIcon>
+                <PrototypeIcon name="hide" data-ghostid-part="notice-icon" />
+              </template>
+              <template #passwordIcon>
+                <PrototypeIcon name="key" data-ghostid-part="notice-icon" />
+              </template>
+              <template #identityChevron>
+                <PrototypeIcon name="chevron" data-ghostid-part="identity-chevron" />
+              </template>
+              <template #localIcon>
+                <PrototypeIcon name="lock" :size="13" data-ghostid-part="local-icon" />
+              </template>
+              <template #unlockIcon="scope">
+                <PrototypeIcon
+                  v-if="scope?.variant === 'focus'"
+                  name="arrow"
+                  data-ghostid-part="unlock-icon"
+                />
+              </template>
+              <template #scanIcon="scope">
+                <PrototypeIcon
+                  name="scan"
+                  :size="30"
+                  data-ghostid-part="scan-icon"
+                  :data-state="scope?.scanning ? 'active' : 'idle'"
+                />
+              </template>
+              <template #renameIcon>
+                <PrototypeIcon name="rename" data-ghostid-part="rename-icon" />
+              </template>
+              <template #changePasswordIcon>
+                <PrototypeIcon name="key" data-ghostid-part="change-password-icon" />
+              </template>
+              <template #autoLockIcon>
+                <PrototypeIcon name="timer" data-ghostid-part="auto-lock-icon" />
+              </template>
+              <template #revealSeedIcon>
+                <PrototypeIcon name="reveal" data-ghostid-part="reveal-seed-icon" />
+              </template>
+              <template #actionChevron>
+                <PrototypeIcon name="chevron" data-ghostid-part="action-chevron" />
+              </template>
+              <template #deleteIcon>
+                <PrototypeIcon name="trash" data-ghostid-part="delete-icon" />
+              </template>
+              <template #overviewIcon>
+                <PrototypeIcon name="shield" data-ghostid-part="overview-icon" />
+              </template>
+              <template #lockIcon>
+                <PrototypeIcon name="lock" data-ghostid-part="lock-icon" />
+              </template>
+              <template #revealIcon="scope">
+                <PrototypeIcon
+                  :name="scope?.revealed ? 'hide' : 'reveal'"
+                  data-ghostid-part="reveal-icon"
+                />
+              </template>
+              <template #hideIcon>
+                <PrototypeIcon name="hide" :size="14" data-ghostid-part="hide-icon" />
+              </template>
+            </component>
+          </GhostIdProvider>
+        </div>
+      </div>
+
+      <section v-else class="pairing-stage" aria-label="Two isolated real devices">
+        <article
+          v-for="device in ['primary', 'companion'] as const"
+          :key="device"
+          class="device-preview"
+          :data-ghostid-theme="theme"
+          :data-accent="accent === 'spruce' ? undefined : accent"
+        >
+          <header>{{ device === "primary" ? "Device A · sharing" : "Device B · joining" }}</header>
+          <div class="preview-frame preview-frame--device">
+            <div class="preview-viewport">
+              <GhostIdProvider
+                v-if="device === 'primary' && liveClient"
+                :key="`a:${generation}`"
+                :client="liveClient"
+                :config="uiConfig"
+                :dispose-on-unmount="false"
+                :flow-factories="liveFlowFactories"
+              >
+                <LivePanel
+                  :intent="primaryIntent"
+                  :word-count="wordCount"
+                  device-label="Device A"
+                  @event="record"
+                  @preferences="returnToRoot"
+                  @share-link="captureShareLink"
+                />
+              </GhostIdProvider>
+              <GhostIdProvider
+                v-else-if="device === 'companion' && companionClient"
+                :key="`b:${generation}`"
+                :client="companionClient"
+                :config="uiConfig"
+                :dispose-on-unmount="false"
+                :flow-factories="companionFlowFactories"
+              >
+                <LivePanel
+                  :intent="companionIntent"
+                  :word-count="wordCount"
+                  device-label="Device B"
+                  :prefill-link="transferredLink"
+                  @event="record"
+                  @preferences="returnToRoot"
+                />
+              </GhostIdProvider>
+            </div>
+          </div>
+        </article>
       </section>
     </main>
   </div>

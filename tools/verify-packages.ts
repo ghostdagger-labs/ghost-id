@@ -635,6 +635,9 @@ async function verifyViteTauriConsumer(
   archivesByPackage: ReadonlyMap<string, string>
 ): Promise<void> {
   await mkdir(fixture, { recursive: true });
+  const exampleManifest = JSON.parse(
+    await readFile(join(tauriExample, "package.json"), "utf8")
+  ) as PackageManifest;
   await cp(join(tauriExample, "src"), join(fixture, "src"), { recursive: true });
   await Promise.all(
     ["index.html", "pairing-harness.html", "tsconfig.json", "vite.config.ts"].map((file) =>
@@ -650,7 +653,10 @@ async function verifyViteTauriConsumer(
       build: "vue-tsc --noEmit && vite build",
       "tauri:build": "tauri build -- --locked"
     },
-    dependencies: fixtureDependencies(archivesByPackage),
+    dependencies: {
+      ...exampleManifest.dependencies,
+      ...fixtureDependencies(archivesByPackage)
+    },
     overrides: fixtureOverrides(archivesByPackage),
     devDependencies: {
       "@tauri-apps/cli": "2.8.4",

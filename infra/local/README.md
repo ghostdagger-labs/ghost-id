@@ -13,8 +13,9 @@ bun run dev:stack
 The launcher builds and starts this stack, waits for both services to become healthy, opens the Tauri
 workbench, and runs `docker compose down` when Tauri exits or the launcher receives `SIGINT`/`SIGTERM`.
 It refuses to replace an existing `ghostid-local` Compose project so it cannot remove containers that
-were started separately. The workbench opens in Gallery mode; switch to Live mode and choose Local
-direct. Use `bun run dev:stack:forced-turn` and choose Local forced TURN for the relay-only path.
+were started separately. The workbench opens with Live packages selected; choose Local direct before
+opening Ledger Desk. Use `bun run dev:stack:forced-turn` and choose Local forced TURN for the relay-only
+path.
 
 To manage the infrastructure separately, run:
 

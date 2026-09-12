@@ -1,11 +1,13 @@
 import {
   AutoLockSettings,
+  AwaitingDevice,
   BackupPrompt,
   ChangePassword,
   ChooseAction,
   CreatePassword,
   EnterPassword,
   GenerateSeed,
+  GhostIdButton,
   IdentityHome,
   JoinCompareWords,
   JoinConnecting,
@@ -23,6 +25,7 @@ import {
   ShareCode,
   ShareResult,
   ShareStart,
+  ScreenFrame,
   Transferring,
   VerifySeed,
   Welcome,
@@ -30,7 +33,130 @@ import {
   type IdentitySummaryLike
 } from "@ghostid/vue";
 import { deriveIdentityMaterial } from "@ghostid/core";
-import type { Component } from "vue";
+import { defineComponent, h, type Component } from "vue";
+
+export const GalleryBoot = defineComponent({
+  name: "GhostIdGalleryBoot",
+  setup() {
+    return () =>
+      h(
+        "section",
+        {
+          "data-ghostid-screen": "boot",
+          "data-ghostid-part": "boot",
+          "data-state": "active",
+          "aria-live": "polite"
+        },
+        [
+          h("div", { "data-ghostid-part": "boot-mark", "aria-hidden": "true" }, "G"),
+          h("p", { role: "status" }, "Reading identities stored on this device…")
+        ]
+      );
+  }
+});
+
+export const GalleryCorruptKeystore = defineComponent({
+  name: "GhostIdGalleryCorruptKeystore",
+  emits: ["restore", "all-identities"],
+  setup(_props, { emit, slots }) {
+    return () =>
+      h(
+        ScreenFrame,
+        {
+          part: "keystore-malformed",
+          title: "This identity file couldn't be read.",
+          description:
+            "The stored header is structurally malformed, so GhostID rejected it before trying your password. Browser storage for this app may have been damaged or partially cleared. Nothing here can repair the file.",
+          state: "error"
+        },
+        {
+          before: () =>
+            h(
+              "div",
+              {
+                "data-ghostid-part": "result-indicator",
+                "data-state": "error",
+                "data-terminal-state": "error",
+                "aria-hidden": "true"
+              },
+              h(
+                "span",
+                { "data-ghostid-part": "result-symbol" },
+                h(
+                  "span",
+                  { "data-ghostid-part": "result-icon" },
+                  slots.resultIcon?.({ success: false, state: "error" })
+                )
+              )
+            ),
+          default: () => [
+            h("p", { role: "note", "data-ghostid-part": "keystore-recovery" }, [
+              h("strong", "Your identity is not lost"),
+              " — it lives in your seed phrase, not in this file. Restore it here and you'll be back exactly where you were."
+            ]),
+            h(
+              "code",
+              { "data-ghostid-part": "keystore-error-code" },
+              "KEYSTORE_MALFORMED · identity_B690…B511 · v1"
+            )
+          ],
+          actions: () => [
+            h(
+              GhostIdButton,
+              {
+                part: "restore-button",
+                intent: "primary",
+                onClick: () => emit("restore")
+              },
+              () => "Restore from my seed phrase"
+            ),
+            h(
+              GhostIdButton,
+              {
+                part: "all-identities-button",
+                intent: "secondary",
+                onClick: () => emit("all-identities")
+              },
+              () => "All identities"
+            )
+          ]
+        }
+      );
+  }
+});
+
+export const GalleryLinkTimeout = defineComponent({
+  name: "GhostIdGalleryLinkTimeout",
+  inheritAttrs: false,
+  emits: ["retry", "back"],
+  setup(_props, { emit, slots }) {
+    return () =>
+      h(
+        ShareResult,
+        { success: false, state: "timeout" },
+        {
+          resultIcon: (scope: unknown) => slots.resultIcon?.(scope as never),
+          default: () =>
+            h("p", { role: "note", "data-ghostid-part": "timeout-guidance" }, [
+              h("strong", "Most common cause:"),
+              " both devices weren't online at once. Have the other device ready on the “Link a device” screen, then generate a new code."
+            ]),
+          actions: () => [
+            h(
+              GhostIdButton,
+              { part: "retry-button", intent: "primary", onClick: () => emit("retry") },
+              () => "New code"
+            ),
+            h(
+              GhostIdButton,
+              { part: "back-button", intent: "secondary", onClick: () => emit("back") },
+              () => "Back"
+            )
+          ]
+        }
+      );
+  }
+});
 
 // Published BIP-39 vector #1; unlike the old prototype fixture, this has a valid checksum.
 export const VALID_MNEMONIC =
@@ -42,9 +168,13 @@ export const VALID_24_MNEMONIC =
 export const VALID_24_WORDS = Object.freeze(VALID_24_MNEMONIC.split(" "));
 const SECOND_VALID_MNEMONIC =
   "legal winner thank year wave sausage worth useful legal winner thank yellow";
+const THIRD_VALID_MNEMONIC =
+  "letter advice cage absurd amount doctor acoustic avoid letter advice cage above";
 
 const identityMaterial = deriveIdentityMaterial(VALID_MNEMONIC);
 const secondIdentityMaterial = deriveIdentityMaterial(SECOND_VALID_MNEMONIC);
+const thirdIdentityMaterial = deriveIdentityMaterial(THIRD_VALID_MNEMONIC);
+const galleryNow = Date.now();
 
 if (
   identityMaterial.id !==
@@ -60,12 +190,12 @@ if (
 
 export const identityFixture: IdentitySummaryLike = Object.freeze({
   id: identityMaterial.id,
-  label: "Main identity",
+  label: "Main Identity",
   fingerprint: identityMaterial.fingerprint,
   publicKey: identityMaterial.publicKey,
   metadata: {},
   createdAt: "2026-01-15T12:00:00.000Z",
-  lastAccess: "2026-09-11T12:00:00.000Z",
+  lastAccess: new Date(galleryNow - 4 * 60_000).toISOString(),
   locked: true,
   publicProfile: {
     addresses: [
@@ -83,16 +213,52 @@ export const identityFixture: IdentitySummaryLike = Object.freeze({
 
 export const secondIdentityFixture: IdentitySummaryLike = Object.freeze({
   id: secondIdentityMaterial.id,
-  label: "Trips",
+  label: "Cold Storage",
   fingerprint: secondIdentityMaterial.fingerprint,
   publicKey: secondIdentityMaterial.publicKey,
   metadata: {},
   createdAt: "2026-02-20T12:00:00.000Z",
-  lastAccess: "2026-08-01T12:00:00.000Z",
-  locked: true
+  lastAccess: new Date(galleryNow - 12 * 86_400_000).toISOString(),
+  locked: true,
+  publicProfile: {
+    addresses: [
+      {
+        chainId: "kaspa:mainnet",
+        address: "kaspa:qzyppkvjrluc4cdfy4md8pssacw4yfz75usesqzzmcsym8ueyrm22qe2ete6x"
+      },
+      {
+        chainId: "kaspa:testnet-10",
+        address: "kaspatest:qzyppkvjrluc4cdfy4md8pssacw4yfz75usesqzzmcsym8ueyrm22plvzy8tz"
+      }
+    ]
+  }
+});
+
+export const thirdIdentityFixture: IdentitySummaryLike = Object.freeze({
+  id: thirdIdentityMaterial.id,
+  label: "Studio Treasury",
+  fingerprint: thirdIdentityMaterial.fingerprint,
+  publicKey: thirdIdentityMaterial.publicKey,
+  metadata: {},
+  createdAt: "2026-03-18T12:00:00.000Z",
+  lastAccess: "2026-08-03T12:00:00.000Z",
+  locked: true,
+  publicProfile: {
+    addresses: [
+      {
+        chainId: "kaspa:mainnet",
+        address: "kaspa:qr9ssytsv8gsw5wrmp4lhnxdhprlg5g9ct9m37ngq9x9nhr7wm3ycxcrzs5e7"
+      },
+      {
+        chainId: "kaspa:testnet-10",
+        address: "kaspatest:qr9ssytsv8gsw5wrmp4lhnxdhprlg5g9ct9m37ngq9x9nhr7wm3yc879el2g6"
+      }
+    ]
+  }
 });
 
 export const galleryScreens: Readonly<Record<string, Component>> = Object.freeze({
+  Boot: GalleryBoot,
   Welcome,
   ChooseAction,
   GenerateSeed,
@@ -106,6 +272,7 @@ export const galleryScreens: Readonly<Record<string, Component>> = Object.freeze
   SetupComplete,
   ShareStart,
   ShareCode,
+  AwaitingDevice,
   ReviewDevice,
   Transferring,
   ShareResult,
@@ -118,14 +285,17 @@ export const galleryScreens: Readonly<Record<string, Component>> = Object.freeze
   IdentityHome,
   RenameIdentity,
   ChangePassword,
-  RevealSeed,
-  AutoLockSettings
+  RevealSeedGate: RevealSeed,
+  RevealSeedShown: RevealSeed,
+  AutoLockSettings,
+  CorruptKeystore: GalleryCorruptKeystore,
+  LinkTimeout: GalleryLinkTimeout
 });
 
 export function createGalleryClient(): GhostIdClientLike<{ readonly status: "gallery" }> {
   return {
     vault: {
-      listIdentities: async () => [identityFixture],
+      listIdentities: async () => [identityFixture, secondIdentityFixture, thirdIdentityFixture],
       getIdentity: async () => identityFixture,
       selectIdentity: async () => undefined,
       renameIdentity: async () => undefined,

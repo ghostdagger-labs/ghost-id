@@ -23,11 +23,11 @@ function bindFlow<Snapshot, Action>(
   const factory = context.flowFactories[kind] as
     | (() => FlowControllerLike<Snapshot, Action> | Promise<FlowControllerLike<Snapshot, Action>>)
     | undefined;
-  const created = explicit ?? factory?.();
-  if (!created) {
+  if (!explicit && !factory) {
     throw new Error(`No ${kind} flow factory was configured for this GhostIdProvider.`);
   }
   const state = shallowRef<Snapshot>();
+  const initializationError = shallowRef<unknown>();
   let controller: FlowControllerLike<Snapshot, Action> | undefined;
   let subscription: (() => void) | { unsubscribe(): void } | undefined;
   const attach = (next: FlowControllerLike<Snapshot, Action>) => {
@@ -37,10 +37,24 @@ function bindFlow<Snapshot, Action>(
       state.value = snapshot;
     });
   };
-  const ready =
-    created instanceof Promise
-      ? created.then((next) => attach(next as FlowControllerLike<Snapshot, Action>))
-      : Promise.resolve(attach(created as FlowControllerLike<Snapshot, Action>));
+  let ready: Promise<void>;
+  try {
+    const created = explicit ?? factory!();
+    if (created instanceof Promise) {
+      ready = created
+        .then((next) => attach(next))
+        .catch((error: unknown) => {
+          initializationError.value = error;
+          throw error;
+        });
+    } else {
+      attach(created);
+      ready = Promise.resolve();
+    }
+  } catch (error) {
+    initializationError.value = error;
+    ready = Promise.reject(error);
+  }
   // Keep the public promise rejectable for callers that await it, while ensuring an
   // async factory failure is observed even when a host unmounts before initialization.
   void ready.catch(() => undefined);
@@ -70,7 +84,13 @@ function bindFlow<Snapshot, Action>(
     state.value = controller.snapshot();
     return result;
   };
-  return { state: state as Readonly<typeof state>, ready, send, dispose };
+  return {
+    state: state as Readonly<typeof state>,
+    initializationError: readonly(initializationError),
+    ready,
+    send,
+    dispose
+  };
 }
 
 async function invokeCoreController<Snapshot, Action>(
@@ -93,6 +113,10 @@ async function invokeCoreController<Snapshot, Action>(
     Array.isArray(payload) ? payload.join(" ") : String(payload ?? "");
 
   if ((type === "back" || type === "cancel") && kind === "identity") return call("back");
+  if (type === "back" && kind === "create" && current.state !== "generate-seed")
+    return call("back");
+  if (type === "back" && kind === "restore" && current.state !== "restore-seed")
+    return call("back");
   if (type === "cancel" || type === "back") return call("cancel");
   if (kind === "create") {
     if (type === "reveal") return call("revealSeed");

@@ -1,9 +1,11 @@
 import {
+  computed,
   defineComponent,
   h,
   onBeforeUnmount,
   ref,
   shallowRef,
+  watch,
   type Component,
   type PropType,
   type Slots,
@@ -23,27 +25,121 @@ const statusProps = {
     default: undefined
   },
   step: Number,
-  totalSteps: Number
+  totalSteps: Number,
+  stepLabel: { type: String, default: undefined }
 };
+
+function normalizedExpiry(value: number | string | undefined): string | undefined {
+  if (value === undefined || value === "") return undefined;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return undefined;
+    const milliseconds = value < 10_000_000_000 ? value * 1_000 : value;
+    const date = new Date(milliseconds);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  }
+  const numeric = Number(value);
+  if (value.trim() && Number.isFinite(numeric)) return normalizedExpiry(numeric);
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+function expiryMilliseconds(value: number | string | undefined): number | undefined {
+  const normalized = normalizedExpiry(value);
+  if (!normalized) return undefined;
+  const milliseconds = Date.parse(normalized);
+  return Number.isFinite(milliseconds) ? milliseconds : undefined;
+}
+
+function useSessionRemainingSeconds(
+  explicit: () => number | undefined,
+  expiresAt: () => number | string | undefined
+) {
+  const now = ref(Date.now());
+  let interval: ReturnType<typeof setInterval> | undefined;
+  const stop = () => {
+    if (interval !== undefined) clearInterval(interval);
+    interval = undefined;
+  };
+  watch(
+    [explicit, expiresAt],
+    () => {
+      stop();
+      now.value = Date.now();
+      if (Number.isFinite(explicit()) || expiryMilliseconds(expiresAt()) === undefined) return;
+      interval = setInterval(() => {
+        now.value = Date.now();
+        const expiry = expiryMilliseconds(expiresAt());
+        if (expiry !== undefined && expiry <= now.value) stop();
+      }, 1_000);
+    },
+    { immediate: true }
+  );
+  onBeforeUnmount(stop);
+  return computed(() => {
+    const supplied = explicit();
+    if (Number.isFinite(supplied)) return Math.max(0, Math.ceil(supplied ?? 0));
+    const expiry = expiryMilliseconds(expiresAt());
+    return expiry === undefined ? undefined : Math.max(0, Math.ceil((expiry - now.value) / 1_000));
+  });
+}
+
+function renderSessionCountdown(
+  remainingSeconds: number | undefined,
+  expiry: string | undefined,
+  label: string
+): VNodeChild {
+  if (remainingSeconds === undefined) return undefined;
+  const countdown = h(
+    "span",
+    {
+      "data-ghostid-part": "session-countdown",
+      "data-remaining-seconds": String(remainingSeconds)
+    },
+    label
+  );
+  return expiry
+    ? h("time", { datetime: expiry, "data-ghostid-part": "session-expiry" }, countdown)
+    : h("p", { "data-ghostid-part": "session-countdown-container" }, countdown);
+}
 
 function createWaitingScreen(
   name: string,
   part: string,
   titleKey: keyof GhostIdStringCopy,
-  descriptionKey: keyof GhostIdStringCopy
+  descriptionKey: keyof GhostIdStringCopy,
+  progressLabelKey?: keyof GhostIdStringCopy
 ): Component {
   return defineComponent({
     name,
-    props: statusProps,
+    props: {
+      ...statusProps,
+      status: { type: String, default: undefined },
+      progress: { type: Number, default: undefined },
+      progressLabel: { type: String, default: undefined },
+      remainingSeconds: { type: Number, default: undefined },
+      expiresAt: {
+        type: [Number, String] as PropType<number | string | undefined>,
+        default: undefined
+      }
+    },
     emits: ["cancel"],
     setup(props, { emit, slots }) {
       const { config } = useGhostId();
+      const remainingSeconds = useSessionRemainingSeconds(
+        () => props.remainingSeconds,
+        () => props.expiresAt
+      );
       return () => {
         const title = formatGhostIdCopy(config.copy.strings[titleKey], config.terminology);
         const description = formatGhostIdCopy(
           config.copy.strings[descriptionKey],
           config.terminology
         );
+        const progress =
+          Number.isFinite(props.progress) && (props.progress ?? -1) >= 0
+            ? Math.min(100, props.progress ?? 0)
+            : undefined;
+        const expiry = normalizedExpiry(props.expiresAt);
         return h(
           ScreenFrame,
           {
@@ -53,22 +149,88 @@ function createWaitingScreen(
             busy: true,
             error: props.error,
             step: props.step,
-            totalSteps: props.totalSteps
+            totalSteps: props.totalSteps,
+            stepLabel: props.stepLabel
           },
           {
             ...slots,
-            default: () =>
+            default: () => [
+              progress === undefined
+                ? h(
+                    "div",
+                    {
+                      "data-ghostid-part": "waiting-indicator",
+                      "data-state": "active",
+                      "aria-hidden": "true"
+                    },
+                    Array.from({ length: 3 }, (_, index) =>
+                      h("span", {
+                        key: index,
+                        "data-ghostid-part": "waiting-pulse",
+                        "data-index": String(index + 1)
+                      })
+                    )
+                  )
+                : h("div", { "data-ghostid-part": "transfer-progress-group" }, [
+                    h("div", { "data-ghostid-part": "transfer-progress-header" }, [
+                      h(
+                        "span",
+                        { "data-ghostid-part": "transfer-progress-label" },
+                        slots.progressLabel?.({ progress }) ??
+                          props.progressLabel ??
+                          (progressLabelKey
+                            ? formatGhostIdCopy(
+                                config.copy.strings[progressLabelKey],
+                                config.terminology
+                              )
+                            : title)
+                      ),
+                      h(
+                        "output",
+                        { "data-ghostid-part": "transfer-progress-value" },
+                        `${Math.round(progress)}%`
+                      )
+                    ]),
+                    h("progress", {
+                      max: 100,
+                      value: progress,
+                      "data-ghostid-part": "transfer-progress",
+                      "data-value": String(progress),
+                      "aria-label":
+                        props.progressLabel ??
+                        (progressLabelKey
+                          ? formatGhostIdCopy(
+                              config.copy.strings[progressLabelKey],
+                              config.terminology
+                            )
+                          : title)
+                    })
+                  ]),
               slots.default?.() ??
-              h(
-                "p",
-                { role: "status", "aria-live": "polite", "data-ghostid-part": "waiting-status" },
-                description
-              ),
+                (progress === undefined || props.status
+                  ? h(
+                      "p",
+                      {
+                        role: "status",
+                        "aria-live": "polite",
+                        "data-ghostid-part": "waiting-status"
+                      },
+                      props.status ?? description
+                    )
+                  : undefined),
+              renderSessionCountdown(
+                remainingSeconds.value,
+                expiry,
+                formatGhostIdCopy(config.copy.strings.sessionRemaining, config.terminology, {
+                  seconds: remainingSeconds.value ?? 0
+                })
+              )
+            ],
             actions: () =>
               slots.actions?.() ??
               h(
                 GhostIdButton,
-                { part: "cancel-button", onClick: () => emit("cancel") },
+                { part: "cancel-button", intent: "secondary", onClick: () => emit("cancel") },
                 () => config.copy.actions.cancel
               )
           }
@@ -78,100 +240,271 @@ function createWaitingScreen(
   });
 }
 
-function createResultScreen(
-  name: string,
-  part: string,
-  fallbackTitleKey: keyof GhostIdStringCopy
-): Component {
+function createResultScreen(name: string, part: string, kind: "share" | "join"): Component {
   return defineComponent({
     name,
     props: {
       success: Boolean,
+      state: { type: String, default: undefined },
       title: String,
       message: { type: String, default: "" },
+      deviceName: { type: String, default: undefined },
+      identityLabel: { type: String, default: undefined },
       error: {
         type: [String, Object] as PropType<string | { message?: string } | undefined>,
         default: undefined
       }
     },
-    emits: ["complete", "retry"],
+    emits: ["complete", "retry", "restore"],
     setup(props, { emit, slots }) {
       const { config } = useGhostId();
-      return () =>
-        h(
+      return () => {
+        const terminalState = ["success", "denied", "cancelled", "timeout", "error"].includes(
+          props.state ?? ""
+        )
+          ? (props.state as "success" | "denied" | "cancelled" | "timeout" | "error")
+          : props.success
+            ? "success"
+            : "error";
+        const success = terminalState === "success";
+        const values = {
+          device: props.deviceName ?? config.copy.strings.linkedDeviceFallback,
+          label:
+            props.identityLabel ??
+            (kind === "join"
+              ? formatGhostIdCopy(config.copy.strings.importedIdentityLabel, config.terminology)
+              : config.terminology.identity)
+        };
+        const titleKey: keyof GhostIdStringCopy =
+          terminalState === "success"
+            ? kind === "share"
+              ? "shareResultTitle"
+              : "joinResultTitle"
+            : terminalState === "denied"
+              ? kind === "share"
+                ? "shareDeniedTitle"
+                : "joinDeniedTitle"
+              : terminalState === "cancelled"
+                ? "linkingCancelledTitle"
+                : terminalState === "timeout"
+                  ? "linkingTimeoutTitle"
+                  : "linkingErrorTitle";
+        const descriptionKey: keyof GhostIdStringCopy =
+          terminalState === "success"
+            ? kind === "share"
+              ? "shareResultDescription"
+              : "joinResultDescription"
+            : terminalState === "denied"
+              ? kind === "share"
+                ? "shareDeniedDescription"
+                : "joinDeniedDescription"
+              : terminalState === "cancelled"
+                ? "linkingCancelledDescription"
+                : terminalState === "timeout"
+                  ? "linkingTimeoutDescription"
+                  : "linkingErrorDescription";
+        const detail =
+          success && kind === "share"
+            ? config.copy.strings.shareResultWarning
+            : terminalState === "denied" && kind === "join"
+              ? config.copy.strings.joinDeniedGuidance
+              : undefined;
+        return h(
           ScreenFrame,
           {
             part,
             title:
               props.title ??
-              formatGhostIdCopy(config.copy.strings[fallbackTitleKey], config.terminology),
-            description: props.message,
-            state: props.success ? "success" : "error",
+              formatGhostIdCopy(config.copy.strings[titleKey], config.terminology, values),
+            description:
+              props.message ||
+              formatGhostIdCopy(config.copy.strings[descriptionKey], config.terminology, values),
+            state: success ? "success" : terminalState === "cancelled" ? "idle" : "error",
             error: props.error
           },
           {
             ...slots,
+            default: () => [
+              h(
+                "div",
+                {
+                  "data-ghostid-part": "result-indicator",
+                  "data-state": success ? "success" : "error",
+                  "data-terminal-state": terminalState,
+                  "aria-hidden": "true"
+                },
+                h(
+                  "span",
+                  { "data-ghostid-part": "result-symbol" },
+                  h(
+                    "span",
+                    { "data-ghostid-part": "result-icon" },
+                    slots.resultIcon?.({ success, state: terminalState })
+                  )
+                )
+              ),
+              detail
+                ? h(
+                    "p",
+                    {
+                      role: "note",
+                      "data-ghostid-part": "result-detail",
+                      "data-detail": success ? "risk" : "recovery"
+                    },
+                    formatGhostIdCopy(detail, config.terminology, values)
+                  )
+                : undefined,
+              slots.default?.({ success, state: terminalState })
+            ],
             actions: () =>
-              slots.actions?.() ??
-              (props.success
+              slots.actions?.({ success, state: terminalState }) ??
+              (success || terminalState === "cancelled"
                 ? h(
                     GhostIdButton,
-                    { part: "complete-button", onClick: () => emit("complete") },
-                    () => config.copy.actions.continue
+                    {
+                      part: "complete-button",
+                      intent: "primary",
+                      onClick: () => emit("complete")
+                    },
+                    () => config.copy.strings.done
                   )
-                : h(
-                    GhostIdButton,
-                    { part: "retry-button", onClick: () => emit("retry") },
-                    () => config.copy.actions.retry
-                  ))
+                : [
+                    h(
+                      GhostIdButton,
+                      {
+                        part: "retry-button",
+                        intent: "primary",
+                        onClick: () => emit("retry")
+                      },
+                      () => config.copy.strings.linkStartOver
+                    ),
+                    kind === "join" && terminalState === "denied"
+                      ? h(
+                          GhostIdButton,
+                          {
+                            part: "restore-button",
+                            intent: "secondary",
+                            onClick: () => emit("restore")
+                          },
+                          () => config.copy.strings.typeSeedInstead
+                        )
+                      : undefined
+                  ])
           }
         );
+      };
     }
   });
 }
 
 export const ShareStart = defineComponent({
   name: "GhostIdShareStart",
-  props: statusProps,
+  props: {
+    ...statusProps,
+    identityLabel: { type: String, default: undefined }
+  },
   emits: ["begin", "cancel"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    return () =>
-      h(
+    return () => {
+      const identityLabel =
+        props.identityLabel ??
+        formatGhostIdCopy(config.copy.strings.shareStartDefaultIdentityLabel, config.terminology);
+      const notices = [
+        {
+          kind: "control",
+          title: config.copy.strings.shareStartWarning,
+          description: config.copy.strings.shareControlDescription
+        },
+        {
+          kind: "encryption",
+          title: config.copy.strings.shareEncryptionTitle,
+          description: config.copy.strings.shareEncryptionDescription
+        },
+        {
+          kind: "verification",
+          title: config.copy.strings.shareVerificationTitle,
+          description: config.copy.strings.shareVerificationDescription
+        }
+      ] as const;
+      return h(
         ScreenFrame,
         {
           part: "share-start",
           title: formatGhostIdCopy(config.copy.strings.shareStartTitle, config.terminology),
-          description: config.copy.strings.shareStartDescription,
+          description: formatGhostIdCopy(
+            config.copy.strings.shareStartDescription,
+            config.terminology,
+            { label: identityLabel }
+          ),
           error: props.error,
           busy: props.busy,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
           default: () =>
             slots.default?.() ??
             h(
-              "p",
+              "div",
               { role: "note", "data-ghostid-part": "clone-warning" },
-              config.copy.strings.shareStartWarning
+              h(
+                "ul",
+                { "data-ghostid-part": "share-notices" },
+                notices.map((notice, index) =>
+                  h(
+                    "li",
+                    {
+                      key: notice.kind,
+                      "data-ghostid-part": "share-notice",
+                      "data-notice": notice.kind
+                    },
+                    [
+                      h(
+                        "div",
+                        { "data-ghostid-part": "share-notice-copy" },
+                        slots.notice?.({ ...notice, index }) ?? [
+                          h(
+                            "strong",
+                            { "data-ghostid-part": "share-notice-title" },
+                            formatGhostIdCopy(notice.title, config.terminology)
+                          ),
+                          " ",
+                          h(
+                            "span",
+                            { "data-ghostid-part": "share-notice-description" },
+                            formatGhostIdCopy(notice.description, config.terminology)
+                          )
+                        ]
+                      )
+                    ]
+                  )
+                )
+              )
             ),
           actions: () =>
             slots.actions?.() ?? [
               h(
                 GhostIdButton,
-                { part: "cancel-button", onClick: () => emit("cancel") },
-                () => config.copy.actions.cancel
+                { part: "cancel-button", intent: "secondary", onClick: () => emit("cancel") },
+                () => config.copy.strings.shareStartCancel
               ),
               h(
                 GhostIdButton,
-                { part: "begin-share-button", disabled: props.busy, onClick: () => emit("begin") },
+                {
+                  part: "begin-share-button",
+                  intent: "primary",
+                  disabled: props.busy,
+                  onClick: () => emit("begin")
+                },
                 () => config.copy.strings.beginSharing
               )
             ]
         }
       );
+    };
   }
 });
 
@@ -187,13 +520,22 @@ export const ShareCode = defineComponent({
   props: {
     ...statusProps,
     value: { type: String, required: true },
-    expiresAt: String
+    expiresAt: {
+      type: [Number, String] as PropType<number | string | undefined>,
+      default: undefined
+    },
+    remainingSeconds: { type: Number, default: undefined }
   },
   emits: ["cancel", "copy"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    return () =>
-      h(
+    const remainingSeconds = useSessionRemainingSeconds(
+      () => props.remainingSeconds,
+      () => props.expiresAt
+    );
+    return () => {
+      const expiry = normalizedExpiry(props.expiresAt);
+      return h(
         ScreenFrame,
         {
           part: "share-code",
@@ -202,22 +544,30 @@ export const ShareCode = defineComponent({
           error: props.error,
           busy: props.busy,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
           default: () => [
-            slots.qr?.({ value: props.value }) ??
-              (config.qr?.component
-                ? h(config.qr.component, { value: props.value, "data-ghostid-part": "qr-code" })
-                : h(
-                    "output",
-                    {
-                      "data-ghostid-part": "qr-fallback",
-                      "aria-label": config.copy.strings.deviceLinkValueLabel
-                    },
-                    props.value
-                  )),
+            h(
+              "div",
+              {
+                "data-ghostid-part": "qr-container",
+                "data-state": slots.qr || config.qr?.component ? "ready" : "fallback"
+              },
+              slots.qr?.({ value: props.value }) ??
+                (config.qr?.component
+                  ? h(config.qr.component, { value: props.value, "data-ghostid-part": "qr-code" })
+                  : h(
+                      "output",
+                      {
+                        "data-ghostid-part": "qr-fallback",
+                        "aria-label": config.copy.strings.deviceLinkValueLabel
+                      },
+                      props.value
+                    ))
+            ),
             h("label", { "data-ghostid-part": "share-value-field" }, [
               config.copy.strings.deviceLinkLabel,
               h("input", {
@@ -227,31 +577,34 @@ export const ShareCode = defineComponent({
                 onFocus: (event: FocusEvent) => (event.target as HTMLInputElement).select()
               })
             ]),
-            props.expiresAt
-              ? h(
-                  "time",
-                  { datetime: props.expiresAt, "data-ghostid-part": "session-expiry" },
-                  formatGhostIdCopy(config.copy.strings.expiresAt, config.terminology, {
-                    expiresAt: props.expiresAt
-                  })
-                )
-              : undefined
+            renderSessionCountdown(
+              remainingSeconds.value,
+              expiry,
+              formatGhostIdCopy(config.copy.strings.sessionRemaining, config.terminology, {
+                seconds: remainingSeconds.value ?? 0
+              })
+            )
           ],
           actions: () =>
             slots.actions?.() ?? [
               h(
                 GhostIdButton,
-                { part: "copy-button", onClick: () => emit("copy", props.value) },
+                {
+                  part: "copy-button",
+                  intent: "secondary",
+                  onClick: () => emit("copy", props.value)
+                },
                 () => config.copy.strings.copyLink
               ),
               h(
                 GhostIdButton,
-                { part: "cancel-button", onClick: () => emit("cancel") },
+                { part: "cancel-button", intent: "secondary", onClick: () => emit("cancel") },
                 () => config.copy.actions.cancel
               )
             ]
         }
       );
+    };
   }
 });
 
@@ -269,7 +622,16 @@ interface PeerDetails {
 }
 
 function SasConfirmation(
-  props: { words: readonly string[]; peer?: PeerDetails; prompt: string },
+  props: {
+    words: readonly string[];
+    peer?: PeerDetails;
+    prompt: string;
+    receives?: string;
+    approvalHeading?: string;
+    securityNote?: string;
+    transferGateNote?: string;
+    confirmationDisabled?: boolean;
+  },
   slots: Slots,
   confirmed: boolean,
   setConfirmed: (value: boolean) => void,
@@ -277,6 +639,36 @@ function SasConfirmation(
   terminology: GhostIdTerminology
 ): VNodeChild[] {
   return [
+    h("p", { "data-ghostid-part": "sas-prompt" }, props.prompt),
+    h(
+      "ol",
+      {
+        "data-ghostid-part": "sas-words",
+        "data-word-count": String(props.words.length),
+        "aria-label": copy.securityWordsLabel
+      },
+      props.words.map((word, index) =>
+        h(
+          "li",
+          { key: index, "data-ghostid-part": "sas-word", "data-index": String(index + 1) },
+          slots.word?.({ word, index }) ?? word
+        )
+      )
+    ),
+    props.securityNote
+      ? h(
+          "p",
+          { role: "note", "data-ghostid-part": "sas-security-note" },
+          slots.securityNote?.() ?? props.securityNote
+        )
+      : undefined,
+    props.peer && props.approvalHeading
+      ? h(
+          "h2",
+          { "data-ghostid-part": "approval-heading" },
+          slots.approvalHeading?.() ?? props.approvalHeading
+        )
+      : undefined,
     props.peer
       ? h("dl", { "data-ghostid-part": "peer-details" }, [
           h("dt", copy.peerDeviceLabel),
@@ -292,29 +684,31 @@ function SasConfirmation(
                 h("dt", copy.peerContextLabel),
                 h("dd", { "data-ghostid-part": "peer-context" }, props.peer.context)
               ]
+            : undefined,
+          props.receives
+            ? [
+                h("dt", copy.peerReceivesLabel),
+                h("dd", { "data-ghostid-part": "peer-receives" }, props.receives)
+              ]
             : undefined
         ])
       : undefined,
-    h("p", { "data-ghostid-part": "sas-prompt" }, props.prompt),
-    h(
-      "ol",
-      { "data-ghostid-part": "sas-words", "aria-label": copy.securityWordsLabel },
-      props.words.map((word, index) =>
-        h(
-          "li",
-          { key: index, "data-ghostid-part": "sas-word", "data-index": String(index + 1) },
-          slots.word?.({ word, index }) ?? word
-        )
-      )
-    ),
     h("label", { "data-ghostid-part": "sas-confirmation" }, [
       h("input", {
         type: "checkbox",
         checked: confirmed,
+        disabled: props.confirmationDisabled,
         onChange: (event: Event) => setConfirmed((event.target as HTMLInputElement).checked)
       }),
       slots.confirmation?.() ?? formatGhostIdCopy(copy.sasConfirmation, terminology)
-    ])
+    ]),
+    props.transferGateNote
+      ? h(
+          "p",
+          { role: "note", "data-ghostid-part": "transfer-gate-note" },
+          slots.transferGateNote?.() ?? props.transferGateNote
+        )
+      : undefined
   ];
 }
 
@@ -323,7 +717,8 @@ export const ReviewDevice = defineComponent({
   props: {
     ...statusProps,
     words: { type: Array as PropType<readonly string[]>, required: true },
-    peer: { type: Object as PropType<PeerDetails>, required: true }
+    peer: { type: Object as PropType<PeerDetails>, required: true },
+    receives: { type: String, default: undefined }
   },
   emits: ["approve", "deny", "cancel", "clear-sensitive"],
   setup(props, { emit, slots }) {
@@ -344,13 +739,21 @@ export const ReviewDevice = defineComponent({
           error: props.error,
           busy: props.busy,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
           default: () =>
             SasConfirmation(
-              { words: props.words, peer: props.peer, prompt: config.copy.matchPrompt },
+              {
+                words: props.words,
+                peer: props.peer,
+                prompt: config.copy.matchPrompt,
+                approvalHeading: config.copy.strings.reviewApprovalHeading,
+                securityNote: config.copy.mismatchPrompt,
+                ...(props.receives ? { receives: props.receives } : {})
+              },
               slots,
               confirmed.value,
               (value) => {
@@ -365,6 +768,7 @@ export const ReviewDevice = defineComponent({
                 GhostIdButton,
                 {
                   part: "deny-button",
+                  intent: "danger",
                   onClick: () => {
                     clear();
                     emit("deny");
@@ -376,12 +780,13 @@ export const ReviewDevice = defineComponent({
                 GhostIdButton,
                 {
                   part: "approve-button",
+                  intent: "primary",
                   disabled: !confirmed.value || props.busy,
                   onClick: () => {
                     if (confirmed.value) emit("approve");
                   }
                 },
-                () => config.copy.actions.approve
+                () => config.copy.strings.approveAndSend
               )
             ]
         }
@@ -393,14 +798,11 @@ export const Transferring = createWaitingScreen(
   "GhostIdTransferring",
   "transferring",
   "transferringTitle",
-  "transferringDescription"
+  "transferringDescription",
+  "transferringProgressLabel"
 );
 
-export const ShareResult = createResultScreen(
-  "GhostIdShareResult",
-  "share-result",
-  "shareResultTitle"
-);
+export const ShareResult = createResultScreen("GhostIdShareResult", "share-result", "share");
 
 export const JoinEnterKey = defineComponent({
   name: "GhostIdJoinEnterKey",
@@ -411,6 +813,7 @@ export const JoinEnterKey = defineComponent({
     const scanning = ref(false);
     const scanError = ref("");
     const controller = shallowRef<AbortController>();
+    const scannerVideo = shallowRef<HTMLVideoElement>();
     const clear = () => {
       controller.value?.abort();
       controller.value = undefined;
@@ -427,7 +830,10 @@ export const JoinEnterKey = defineComponent({
       scanning.value = true;
       scanError.value = "";
       try {
-        const value = await config.scanner.scan(activeController.signal);
+        const value = await config.scanner.scan(
+          activeController.signal,
+          scannerVideo.value ? { video: scannerVideo.value } : undefined
+        );
         if (!activeController.signal.aborted) emit("update:modelValue", value);
       } catch (reason) {
         if (!activeController.signal.aborted) {
@@ -452,11 +858,65 @@ export const JoinEnterKey = defineComponent({
           error: props.error ?? (scanError.value || undefined),
           busy: props.busy || scanning.value,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
-          default: () =>
+          default: () => [
+            config.scanner
+              ? (slots.scannerPreview?.({ scanning: scanning.value, video: scannerVideo.value }) ??
+                h(
+                  "div",
+                  {
+                    "data-ghostid-part": "scanner-preview",
+                    "data-state": scanning.value ? "scanning" : "idle"
+                  },
+                  [
+                    h("video", {
+                      ref: scannerVideo,
+                      autoplay: true,
+                      muted: true,
+                      playsinline: true,
+                      "aria-hidden": "true",
+                      "data-ghostid-part": "scanner-video"
+                    }),
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        "data-ghostid-part": "scan-button",
+                        "aria-label": scanning.value
+                          ? config.copy.strings.scanning
+                          : config.copy.strings.scanCode,
+                        disabled: scanning.value,
+                        onClick: scan
+                      },
+                      h("span", { "data-ghostid-part": "scanner-overlay" }, [
+                        h(
+                          "span",
+                          { "data-ghostid-part": "scanner-guide", "aria-hidden": "true" },
+                          slots.scanIcon?.({ scanning: scanning.value })
+                        ),
+                        h(
+                          "span",
+                          { "data-ghostid-part": "scanner-preview-label" },
+                          scanning.value
+                            ? config.copy.strings.cameraPreviewScanning
+                            : config.copy.strings.cameraPreviewIdle
+                        )
+                      ])
+                    )
+                  ]
+                ))
+              : undefined,
+            config.scanner
+              ? h(
+                  "div",
+                  { "data-ghostid-part": "manual-entry-divider", "aria-hidden": "true" },
+                  h("span", config.copy.strings.joinManualEntryDivider)
+                )
+              : undefined,
             h("label", { "data-ghostid-part": "join-value-field" }, [
               config.copy.strings.deviceLinkLabel,
               h("textarea", {
@@ -470,36 +930,31 @@ export const JoinEnterKey = defineComponent({
                   emit("update:modelValue", (event.target as HTMLTextAreaElement).value.trim());
                 }
               })
-            ]),
+            ])
+          ],
           actions: () =>
             slots.actions?.({ scanning: scanning.value }) ?? [
-              config.scanner
-                ? h(
-                    GhostIdButton,
-                    { part: "scan-button", disabled: scanning.value, onClick: scan },
-                    () =>
-                      scanning.value ? config.copy.strings.scanning : config.copy.strings.scanCode
-                  )
-                : undefined,
               h(
                 GhostIdButton,
                 {
                   part: "cancel-button",
+                  intent: "secondary",
                   onClick: () => {
                     clear();
                     emit("cancel");
                   }
                 },
-                () => config.copy.actions.cancel
+                () => config.copy.actions.back
               ),
               h(
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: !props.modelValue || props.busy,
                   onClick: () => emit("continue", props.modelValue)
                 },
-                () => config.copy.actions.continue
+                () => config.copy.strings.joinConnect
               )
             ]
         }
@@ -518,7 +973,8 @@ export const JoinCompareWords = defineComponent({
   name: "GhostIdJoinCompareWords",
   props: {
     ...statusProps,
-    words: { type: Array as PropType<readonly string[]>, required: true }
+    words: { type: Array as PropType<readonly string[]>, required: true },
+    awaitingApproval: Boolean
   },
   emits: ["confirm", "reject", "cancel", "clear-sensitive"],
   setup(props, { emit, slots }) {
@@ -534,18 +990,26 @@ export const JoinCompareWords = defineComponent({
         ScreenFrame,
         {
           part: "join-compare-words",
+          "data-awaiting-approval": String(props.awaitingApproval),
           title: config.copy.strings.joinCompareTitle,
           description: config.copy.matchPrompt,
           error: props.error,
           busy: props.busy,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
           default: () =>
             SasConfirmation(
-              { words: props.words, prompt: config.copy.matchPrompt },
+              {
+                words: props.words,
+                prompt: config.copy.strings.joinSasInstruction,
+                securityNote: config.copy.strings.joinMismatchWarning,
+                transferGateNote: config.copy.strings.joinTransferGate,
+                confirmationDisabled: props.awaitingApproval
+              },
               slots,
               confirmed.value,
               (value) => {
@@ -560,23 +1024,32 @@ export const JoinCompareWords = defineComponent({
                 GhostIdButton,
                 {
                   part: "reject-button",
+                  intent: "danger",
                   onClick: () => {
                     clear();
-                    emit("reject");
+                    emit(props.awaitingApproval ? "cancel" : "reject");
                   }
                 },
-                () => config.copy.strings.sasMismatch
+                () =>
+                  props.awaitingApproval
+                    ? config.copy.actions.cancel
+                    : config.copy.strings.sasMismatch
               ),
               h(
                 GhostIdButton,
                 {
                   part: "confirm-button",
-                  disabled: !confirmed.value || props.busy,
+                  intent: "primary",
+                  disabled: !confirmed.value || props.busy || props.awaitingApproval,
+                  "data-state": props.awaitingApproval ? "waiting" : "ready",
                   onClick: () => {
                     if (confirmed.value) emit("confirm");
                   }
                 },
-                () => config.copy.strings.sasMatch
+                () =>
+                  props.awaitingApproval
+                    ? config.copy.strings.sasWaitingApproval
+                    : config.copy.strings.sasMatch
               )
             ]
         }
@@ -588,7 +1061,8 @@ export const JoinReceiving = createWaitingScreen(
   "GhostIdJoinReceiving",
   "join-receiving",
   "joinReceivingTitle",
-  "joinReceivingDescription"
+  "joinReceivingDescription",
+  "joinReceivingProgressLabel"
 );
 
 export const JoinUnlock = defineComponent({
@@ -608,21 +1082,25 @@ export const JoinUnlock = defineComponent({
       emit("clear-sensitive");
     };
     onBeforeUnmount(clear);
-    return () =>
-      h(
+    return () => {
+      const identityLabel =
+        props.identityLabel ??
+        formatGhostIdCopy(config.copy.strings.importedIdentityLabel, config.terminology);
+      return h(
         ScreenFrame,
         {
           part: "join-unlock",
           title: formatGhostIdCopy(config.copy.strings.joinUnlockTitle, config.terminology, {
-            label:
-              props.identityLabel ??
-              formatGhostIdCopy(config.copy.strings.importedIdentityLabel, config.terminology)
+            label: identityLabel
           }),
-          description: config.copy.originalPassword,
+          description: formatGhostIdCopy(config.copy.originalPassword, config.terminology, {
+            label: identityLabel
+          }),
           error: props.error,
           busy: props.busy,
           step: props.step,
-          totalSteps: props.totalSteps
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
@@ -651,6 +1129,7 @@ export const JoinUnlock = defineComponent({
                   GhostIdButton,
                   {
                     part: "reveal-toggle",
+                    intent: "quiet",
                     onClick: () => {
                       revealed.value = !revealed.value;
                     },
@@ -669,6 +1148,7 @@ export const JoinUnlock = defineComponent({
                 GhostIdButton,
                 {
                   part: "cancel-button",
+                  intent: "secondary",
                   onClick: () => {
                     clear();
                     emit("cancel");
@@ -680,15 +1160,17 @@ export const JoinUnlock = defineComponent({
                 GhostIdButton,
                 {
                   part: "unlock-button",
+                  intent: "primary",
                   disabled: !props.modelValue || props.busy,
                   onClick: () => emit("unlock", props.modelValue)
                 },
-                () => config.copy.actions.unlock
+                () => config.copy.strings.joinUnlockAction
               )
             ]
         }
       );
+    };
   }
 });
 
-export const JoinResult = createResultScreen("GhostIdJoinResult", "join-result", "joinResultTitle");
+export const JoinResult = createResultScreen("GhostIdJoinResult", "join-result", "join");

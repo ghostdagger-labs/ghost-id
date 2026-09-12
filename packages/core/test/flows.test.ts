@@ -7,6 +7,7 @@ import {
   JoinIdentityFlowController,
   ManagementFlowController,
   MemoryIdentityStore,
+  RestoreIdentityFlowController,
   ShareIdentityFlowController,
   UnlockFlowController,
   createGhostId,
@@ -61,6 +62,13 @@ describe("deterministic flow controllers", () => {
     const phrase = flow.revealSeed();
     expect(phrase).toBe(VECTOR_MNEMONIC);
     flow.acknowledgeSeed();
+    expect(flow.back()).toBe(VECTOR_MNEMONIC);
+    expect(flow.snapshot()).toMatchObject({ state: "generate-seed", revealed: true });
+    expect(JSON.stringify(flow.snapshot())).not.toContain(VECTOR_MNEMONIC);
+    flow.acknowledgeSeed();
+    flow.beginVerification();
+    flow.back();
+    expect(flow.snapshot().state).toBe("backup-prompt");
     flow.beginVerification();
     const verificationWords = flow.verificationWords();
     expect(flow.verificationWords()).toEqual(verificationWords);
@@ -69,12 +77,35 @@ describe("deterministic flow controllers", () => {
     expect(flow.verifySeed(VECTOR_MNEMONIC.replace(/about$/u, "abandon"))).toBe(false);
     expect(flow.verifySeed(VECTOR_MNEMONIC)).toBe(true);
     flow.setLabel("Flow identity");
+    flow.back();
+    expect(flow.snapshot()).toMatchObject({ state: "name-identity", label: "Flow identity" });
+    flow.setLabel("Flow identity");
     await flow.submitPassword(STRONG_PASSWORD);
     expect(flow.snapshot().state).toBe("complete");
     expect(JSON.stringify(flow.snapshot())).not.toContain(VECTOR_MNEMONIC);
     expect(JSON.stringify(flow.snapshot())).not.toContain(STRONG_PASSWORD);
     flow.dispose();
     expect(() => flow.snapshot()).toThrow(GhostIdError);
+    vault.dispose();
+  });
+
+  test("restore flow supports editing the phrase and label without publishing either", async () => {
+    const vault = new IdentityVault(baseConfig());
+    const flow = new RestoreIdentityFlowController(vault);
+    await flow.submitMnemonic(VECTOR_MNEMONIC);
+    expect(flow.snapshot().state).toBe("name-identity");
+    expect(flow.back()).toBe(VECTOR_MNEMONIC);
+    expect(flow.snapshot()).toMatchObject({ state: "restore-seed", knownIdentity: false });
+    expect(JSON.stringify(flow.snapshot())).not.toContain(VECTOR_MNEMONIC);
+
+    await flow.submitMnemonic(VECTOR_MNEMONIC);
+    flow.setLabel("Restored identity");
+    flow.back();
+    expect(flow.snapshot()).toMatchObject({ state: "name-identity", label: "Restored identity" });
+    expect(JSON.stringify(flow.snapshot())).not.toContain(VECTOR_MNEMONIC);
+
+    flow.cancel();
+    flow.dispose();
     vault.dispose();
   });
 
@@ -434,6 +465,53 @@ describe("deterministic flow controllers", () => {
       error: { code: "STORAGE_FAILED" }
     });
     direct.dispose();
+    vault.dispose();
+  });
+
+  test("management exposes the effective auto-lock policy without inventing an override", async () => {
+    const vault = new IdentityVault(
+      baseConfig({
+        appId: "com.example.management-effective-auto-lock",
+        defaultAutoLock: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
+      })
+    );
+    const identity = await vault.createIdentity({
+      mnemonic: VECTOR_MNEMONIC,
+      label: "Managed",
+      password: STRONG_PASSWORD
+    });
+    const management = new ManagementFlowController(vault, await vault.getIdentity(identity.id));
+
+    expect(management.snapshot().effectivePolicy).toEqual({
+      mode: "duration",
+      durationMs: 900_000,
+      resetOnActivity: true
+    });
+    expect(management.snapshot().identity.autoLock).toBeUndefined();
+
+    management.open("auto-lock");
+    await management.setAutoLock({
+      mode: "duration",
+      durationMs: 300_000,
+      resetOnActivity: true
+    });
+    expect(management.snapshot()).toMatchObject({
+      state: "complete",
+      effectivePolicy: { mode: "duration", durationMs: 300_000, resetOnActivity: true },
+      identity: {
+        autoLock: { mode: "duration", durationMs: 300_000, resetOnActivity: true }
+      }
+    });
+
+    management.open("auto-lock");
+    await management.clearAutoLock();
+    expect(management.snapshot()).toMatchObject({
+      state: "complete",
+      effectivePolicy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
+    });
+    expect(management.snapshot().identity.autoLock).toBeUndefined();
+
+    management.dispose();
     vault.dispose();
   });
 

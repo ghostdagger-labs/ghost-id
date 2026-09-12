@@ -776,6 +776,7 @@ describe("live admin/joiner pairing coordinators", () => {
     }).toThrow();
     expect(() => (exposed.sasWords as string[]).push("mutated")).toThrow();
     expect(admin.snapshot().joiner?.deviceName).toBe("Joiner laptop");
+    expect(admin.snapshot().joiner?.appContext).toBe("desktop:live");
 
     relay.disconnect("joiner");
     await waitFor(() => admin.snapshot().state === "error" && joiner.snapshot().state === "error");
@@ -863,16 +864,23 @@ describe("flow-compatible live pairing adapters", () => {
     await share.begin();
     expect(share.snapshot().state).toBe("share-code");
     expect(share.snapshot().shareKey?.startsWith("ghostid://link/v1/")).toBe(true);
+    expect(share.snapshot().expiresAt).toBeGreaterThan(0);
     await join.connect(share.snapshot().shareKey!);
     await waitFor(
       () => share.snapshot().state === "review-device" && join.snapshot().state === "compare-words"
     );
     expect(share.snapshot().sasWords).toEqual(join.snapshot().sasWords);
+    expect(join.snapshot().expiresAt).toBe(share.snapshot().expiresAt);
+    expect(share.snapshot().appContext).toBe("desktop:live");
 
     share.affirmWordsMatch(true);
-    const approval = share.approve();
     join.affirmWordsMatch(true);
     join.beginReceiving();
+    await waitFor(() => join.snapshot().awaitingApproval === true);
+    expect(join.snapshot().state).toBe("compare-words");
+    expect(join.snapshot().awaitingApproval).toBe(true);
+    expect(join.snapshot().busy).toBe(true);
+    const approval = share.approve();
     await approval;
     await waitFor(
       () => share.snapshot().state === "success" && join.snapshot().state === "join-unlock"

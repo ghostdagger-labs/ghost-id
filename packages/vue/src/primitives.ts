@@ -12,6 +12,7 @@ import { formatGhostIdCopy } from "./config.js";
 import { useGhostId } from "./context.js";
 
 export type ScreenStatus = "idle" | "active" | "success" | "error";
+export type GhostIdButtonIntent = "primary" | "secondary" | "danger" | "quiet";
 
 export const ScreenFrame = defineComponent({
   name: "GhostIdScreenFrame",
@@ -23,6 +24,7 @@ export const ScreenFrame = defineComponent({
     state: { type: String as PropType<ScreenStatus>, default: "active" },
     step: Number,
     totalSteps: Number,
+    stepLabel: { type: String, default: undefined },
     error: {
       type: [String, Object] as PropType<string | { message?: string } | undefined>,
       default: undefined
@@ -39,34 +41,67 @@ export const ScreenFrame = defineComponent({
       void nextTick(() => titleElement.value?.focus({ preventScroll: true }));
     });
     return () => {
+      const currentStep = Math.trunc(props.step ?? 0);
+      const stepCount = Math.trunc(props.totalSteps ?? 0);
+      const hasProgress =
+        Number.isSafeInteger(currentStep) &&
+        Number.isSafeInteger(stepCount) &&
+        currentStep > 0 &&
+        stepCount > 0 &&
+        currentStep <= stepCount;
       const describedBy =
         [props.description ? descriptionId : "", props.error ? errorId : ""]
           .filter(Boolean)
           .join(" ") || undefined;
-      const stepText =
-        props.step && props.totalSteps
-          ? formatGhostIdCopy(config.copy.strings.stepIndicator, config.terminology, {
-              step: props.step,
-              total: props.totalSteps
+      const stepText = hasProgress
+        ? (props.stepLabel ??
+          formatGhostIdCopy(config.copy.strings.stepIndicator, config.terminology, {
+            step: currentStep,
+            total: stepCount
+          }))
+        : undefined;
+      const step = hasProgress
+        ? h(
+            "p",
+            {
+              "data-ghostid-part": "step-indicator",
+              "data-step": String(currentStep),
+              "aria-label": stepText
+            },
+            slots.step?.({ step: currentStep, total: stepCount }) ?? stepText
+          )
+        : undefined;
+      const stepTrack = hasProgress
+        ? h(
+            "div",
+            {
+              "data-ghostid-part": "step-track",
+              "data-step": String(currentStep),
+              "data-total-steps": String(stepCount),
+              "aria-hidden": "true"
+            },
+            Array.from({ length: stepCount }, (_, index) => {
+              const segment = index + 1;
+              return h("span", {
+                key: segment,
+                "data-ghostid-part": "step-segment",
+                "data-index": String(segment),
+                "data-state":
+                  segment < currentStep
+                    ? "complete"
+                    : segment === currentStep
+                      ? "active"
+                      : "upcoming"
+              });
             })
-          : undefined;
-      const step =
-        props.step && props.totalSteps
-          ? h(
-              "p",
-              {
-                "data-ghostid-part": "step-indicator",
-                "data-step": String(props.step),
-                "aria-label": stepText
-              },
-              slots.step?.({ step: props.step, total: props.totalSteps }) ?? stepText
-            )
-          : undefined;
+          )
+        : undefined;
       return h(
         "section",
         {
           ...attrs,
           "data-ghostid-part": props.part,
+          "data-ghostid-screen": props.part,
           "data-state": props.error ? "error" : props.state,
           "aria-busy": props.busy || undefined,
           "aria-labelledby": titleId,
@@ -76,6 +111,7 @@ export const ScreenFrame = defineComponent({
           slots.before?.(),
           h("header", { "data-ghostid-part": "screen-header" }, [
             step,
+            stepTrack,
             h(
               "h2",
               {
@@ -92,6 +128,9 @@ export const ScreenFrame = defineComponent({
                   { id: descriptionId, "data-ghostid-part": "screen-description" },
                   slots.description?.() ?? props.description
                 )
+              : undefined,
+            slots.headerActions
+              ? h("div", { "data-ghostid-part": "screen-header-actions" }, slots.headerActions())
               : undefined
           ]),
           props.error
@@ -120,6 +159,10 @@ export const GhostIdButton = defineComponent({
   inheritAttrs: false,
   props: {
     part: { type: String, default: "button" },
+    intent: {
+      type: String as PropType<GhostIdButtonIntent>,
+      default: "secondary"
+    },
     disabled: Boolean,
     type: { type: String as PropType<"button" | "submit" | "reset">, default: "button" }
   },
@@ -133,6 +176,7 @@ export const GhostIdButton = defineComponent({
           type: props.type,
           disabled: props.disabled,
           "data-ghostid-part": props.part,
+          "data-intent": props.intent,
           onClick: (event: MouseEvent) => emit("click", event)
         },
         slots.default?.()

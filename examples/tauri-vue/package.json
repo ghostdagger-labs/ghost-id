@@ -12,12 +12,15 @@
     "tauri:build": "tauri build -- --locked"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.8.0",
     "@ghostid/core": "workspace:*",
     "@ghostid/kaspa": "workspace:*",
     "@ghostid/signaling-protocol": "workspace:*",
     "@ghostid/theme-reference": "workspace:*",
     "@ghostid/vue": "workspace:*",
+    "@lucide/vue": "1.44.0",
+    "@tauri-apps/api": "2.8.0",
+    "jsqr": "1.4.0",
+    "uqr": "0.1.3",
     "vue": "3.5.21"
   },
   "devDependencies": {

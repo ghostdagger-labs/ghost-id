@@ -74,6 +74,7 @@ export interface AdminPairingSnapshot {
   readonly joiner?: {
     readonly deviceName: string;
     readonly appName?: string;
+    readonly appContext?: string;
   };
   readonly sasWords: readonly string[];
   readonly localSasConfirmed: boolean;
@@ -605,7 +606,8 @@ export class AdminPairingCoordinator {
           state: "negotiating",
           joiner: {
             deviceName: forwarded.deviceName,
-            ...(forwarded.appName ? { appName: forwarded.appName } : {})
+            ...(forwarded.appName ? { appName: forwarded.appName } : {}),
+            ...(forwarded.appContext ? { appContext: forwarded.appContext } : {})
           }
         });
         const offer = await this.#peer!.createOffer();

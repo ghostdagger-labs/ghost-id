@@ -4,6 +4,7 @@ import {
   h,
   onBeforeUnmount,
   ref,
+  useId,
   type Component,
   type PropType
 } from "vue";
@@ -36,6 +37,7 @@ const ScreenFrame = TypedScreenFrame as Component;
 const progressProps = {
   step: Number,
   totalSteps: Number,
+  stepLabel: { type: String, default: undefined },
   busy: Boolean,
   error: {
     type: [String, Object] as PropType<string | { message?: string } | undefined>,
@@ -58,18 +60,48 @@ export const Welcome = defineComponent({
           description: config.copy.welcomeDescription,
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
-          default: () => slots.default?.(),
+          before: () =>
+            slots.before?.() ??
+            h(
+              "span",
+              { "data-ghostid-part": "welcome-mark", "aria-hidden": "true" },
+              slots.mark?.() ?? "G"
+            ),
+          default: () =>
+            slots.default?.() ??
+            h(
+              "aside",
+              { "data-ghostid-part": "welcome-warning", role: "note" },
+              slots.warning?.() ?? [
+                h(
+                  "strong",
+                  { "data-ghostid-part": "welcome-warning-title" },
+                  slots.warningTitle?.() ?? config.copy.strings.welcomeWarningTitle
+                ),
+                " ",
+                h(
+                  "span",
+                  { "data-ghostid-part": "welcome-warning-description" },
+                  slots.warningDescription?.() ??
+                    formatGhostIdCopy(
+                      config.copy.strings.welcomeWarningDescription,
+                      config.terminology
+                    )
+                )
+              ]
+            ),
           actions: () =>
             slots.actions?.() ??
             h(
               GhostIdButton,
-              { part: "continue-button", onClick: () => emit("continue") },
-              () => config.copy.actions.continue
+              { part: "continue-button", intent: "primary", onClick: () => emit("continue") },
+              () => slots.continue?.() ?? config.copy.strings.welcomeContinue
             )
         }
       );
@@ -85,23 +117,78 @@ export const ChooseAction = defineComponent({
   },
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
+    const choose = (action: "create" | "restore" | "link") => emit("choose", action);
+    const actionCard = (
+      action: "create" | "restore" | "link",
+      title: string,
+      description: string
+    ) => {
+      const scope = { action, choose: () => choose(action) };
+      const iconSlot = slots[`${action}Icon`];
+      const titleSlot = slots[`${action}Title`];
+      const descriptionSlot = slots[`${action}Description`];
+      return h(
+        GhostIdButton,
+        {
+          part: `${action}-action`,
+          intent: "secondary",
+          "data-action": action,
+          onClick: scope.choose
+        },
+        () => [
+          h(
+            "span",
+            {
+              "data-ghostid-part": "action-icon",
+              "data-action": action,
+              "aria-hidden": "true"
+            },
+            iconSlot?.(scope)
+          ),
+          h("span", { "data-ghostid-part": "action-copy" }, [
+            h(
+              "span",
+              { "data-ghostid-part": "action-title" },
+              titleSlot?.(scope) ?? formatGhostIdCopy(title, config.terminology)
+            ),
+            h(
+              "span",
+              { "data-ghostid-part": "action-description" },
+              descriptionSlot?.(scope) ?? formatGhostIdCopy(description, config.terminology)
+            )
+          ])
+        ]
+      );
+    };
     return () =>
       h(
         ScreenFrame,
         {
           part: "choose-action",
           title: formatGhostIdCopy(config.copy.strings.chooseActionTitle, config.terminology),
-          description: config.copy.strings.chooseActionDescription,
+          description: formatGhostIdCopy(
+            config.copy.strings.chooseActionDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
+          before: () =>
+            slots.before?.() ??
+            h(
+              "p",
+              { "data-ghostid-part": "screen-eyebrow" },
+              slots.eyebrow?.() ??
+                formatGhostIdCopy(config.copy.strings.chooseActionEyebrow, config.terminology)
+            ),
           default: () =>
             slots.default?.({
-              choose: (action: string) => emit("choose", action as "create" | "restore" | "link")
+              choose: (action: string) => choose(action as "create" | "restore" | "link")
             }) ??
             h(
               "div",
@@ -114,20 +201,20 @@ export const ChooseAction = defineComponent({
                 )
               },
               [
-                h(
-                  GhostIdButton,
-                  { part: "create-action", onClick: () => emit("choose", "create") },
-                  () => config.copy.actions.create
+                actionCard(
+                  "create",
+                  config.copy.strings.chooseCreateTitle,
+                  config.copy.strings.chooseCreateDescription
                 ),
-                h(
-                  GhostIdButton,
-                  { part: "restore-action", onClick: () => emit("choose", "restore") },
-                  () => config.copy.actions.restore
+                actionCard(
+                  "restore",
+                  config.copy.strings.chooseRestoreTitle,
+                  config.copy.strings.chooseRestoreDescription
                 ),
-                h(
-                  GhostIdButton,
-                  { part: "link-action", onClick: () => emit("choose", "link") },
-                  () => config.copy.actions.link
+                actionCard(
+                  "link",
+                  config.copy.strings.chooseLinkTitle,
+                  config.copy.strings.chooseLinkDescription
                 )
               ]
             )
@@ -141,12 +228,14 @@ export const GenerateSeed = defineComponent({
   props: {
     ...progressProps,
     words: { type: Array as PropType<readonly string[]>, required: true },
-    variant: { type: String as PropType<SeedRevealVariant>, default: undefined }
+    wordCount: { type: Number as PropType<12 | 24 | undefined>, default: undefined },
+    variant: { type: String as PropType<SeedRevealVariant>, default: undefined },
+    initiallyRevealed: Boolean
   },
   emits: ["continue", "back", "reveal", "hide", "clear-sensitive"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    const revealed = ref(false);
+    const revealed = ref(props.initiallyRevealed);
     const acknowledged = ref(false);
     const activeIndex = ref(0);
     const clear = () => {
@@ -165,14 +254,39 @@ export const GenerateSeed = defineComponent({
     };
     return () => {
       const variant = props.variant ?? config.seedReveal;
+      const wordCount = props.wordCount ?? props.words.length;
+      const setRevealed = (value: boolean) => {
+        revealed.value = value;
+        emit(value ? "reveal" : "hide");
+      };
+      const revealControl = () =>
+        h(
+          SeedRevealControl,
+          {
+            modelValue: revealed.value,
+            "onUpdate:modelValue": setRevealed
+          },
+          {
+            ...(slots.revealIcon ? { icon: slots.revealIcon } : {}),
+            ...(slots.revealLabel ? { default: slots.revealLabel } : {})
+          }
+        );
       return h(
         ScreenFrame,
         {
           part: "generate-seed",
-          title: config.copy.strings.generateSeedTitle,
-          description: config.copy.seedWarning,
+          "data-variant": variant,
+          "data-word-count": String(wordCount),
+          title: formatGhostIdCopy(config.copy.strings.generateSeedTitle, config.terminology, {
+            count: wordCount
+          }),
+          description: formatGhostIdCopy(
+            config.copy.strings.generateSeedDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
@@ -180,53 +294,76 @@ export const GenerateSeed = defineComponent({
           ...slots,
           default: () => [
             h(
-              "div",
-              { "data-ghostid-part": "seed-warning", role: "note" },
-              slots.warning?.() ?? config.copy.seedWarning
-            ),
-            h(
-              SeedWords,
+              "section",
               {
-                words: props.words,
-                revealed: revealed.value,
-                variant,
-                activeIndex: activeIndex.value
+                "data-ghostid-part": "seed-surface",
+                "data-variant": variant,
+                "data-revealed": String(revealed.value),
+                "data-word-count": String(wordCount)
               },
-              slots
+              [
+                h(
+                  SeedWords,
+                  {
+                    words: props.words,
+                    wordCount,
+                    revealed: revealed.value,
+                    variant,
+                    activeIndex: activeIndex.value
+                  },
+                  slots
+                ),
+                !revealed.value
+                  ? h("div", { "data-ghostid-part": "seed-cover", role: "note" }, [
+                      h(
+                        "p",
+                        { "data-ghostid-part": "seed-cover-message" },
+                        slots.warning?.() ??
+                          formatGhostIdCopy(
+                            config.copy.strings.seedCoverMessage,
+                            config.terminology
+                          )
+                      ),
+                      revealControl()
+                    ])
+                  : revealControl(),
+                variant === "one-at-a-time" && revealed.value
+                  ? [
+                      h("div", { "data-ghostid-part": "seed-navigation" }, [
+                        h(
+                          GhostIdButton,
+                          {
+                            part: "previous-word-button",
+                            intent: "secondary",
+                            disabled: activeIndex.value === 0,
+                            onClick: () => {
+                              activeIndex.value -= 1;
+                            }
+                          },
+                          () => config.copy.strings.previousWord
+                        ),
+                        h(
+                          GhostIdButton,
+                          {
+                            part: "next-word-button",
+                            intent: "primary",
+                            disabled: activeIndex.value >= props.words.length - 1,
+                            onClick: () => {
+                              activeIndex.value += 1;
+                            }
+                          },
+                          () => config.copy.strings.nextWord
+                        )
+                      ]),
+                      h(
+                        "p",
+                        { "data-ghostid-part": "one-at-a-time-note" },
+                        config.copy.strings.oneAtATimeNote
+                      )
+                    ]
+                  : undefined
+              ]
             ),
-            h(SeedRevealControl, {
-              modelValue: revealed.value,
-              "onUpdate:modelValue": (value: boolean) => {
-                revealed.value = value;
-                emit(value ? "reveal" : "hide");
-              }
-            }),
-            variant === "one-at-a-time" && revealed.value
-              ? h("div", { "data-ghostid-part": "seed-navigation" }, [
-                  h(
-                    GhostIdButton,
-                    {
-                      part: "previous-word-button",
-                      disabled: activeIndex.value === 0,
-                      onClick: () => {
-                        activeIndex.value -= 1;
-                      }
-                    },
-                    () => config.copy.strings.previousWord
-                  ),
-                  h(
-                    GhostIdButton,
-                    {
-                      part: "next-word-button",
-                      disabled: activeIndex.value >= props.words.length - 1,
-                      onClick: () => {
-                        activeIndex.value += 1;
-                      }
-                    },
-                    () => config.copy.strings.nextWord
-                  )
-                ])
-              : undefined,
             revealed.value
               ? h("label", { "data-ghostid-part": "backup-acknowledgement" }, [
                   h("input", {
@@ -244,13 +381,14 @@ export const GenerateSeed = defineComponent({
             slots.actions?.({ canContinue: revealed.value && acknowledged.value }) ?? [
               h(
                 GhostIdButton,
-                { part: "back-button", onClick: back },
+                { part: "back-button", intent: "secondary", onClick: back },
                 () => config.copy.actions.back
               ),
               h(
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: !revealed.value || !acknowledged.value || props.busy,
                   onClick: next
                 },
@@ -265,52 +403,112 @@ export const GenerateSeed = defineComponent({
 
 export const BackupPrompt = defineComponent({
   name: "GhostIdBackupPrompt",
-  props: progressProps,
+  props: {
+    ...progressProps,
+    wordCount: { type: Number as PropType<12 | 24>, default: 12 }
+  },
   emits: ["continue", "back"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
     const stored = ref(false);
+    const notice = (
+      tone: "danger" | "warning" | "positive",
+      slotName: "loss" | "exposure" | "password",
+      title: string,
+      description: string
+    ) => {
+      const scope = { tone };
+      const iconSlot = slots[`${slotName}Icon`];
+      const noticeSlot = slots[`${slotName}Notice`];
+      return h("div", { "data-ghostid-part": "backup-notice", "data-tone": tone }, [
+        h("span", { "data-ghostid-part": "notice-icon", "aria-hidden": "true" }, iconSlot?.(scope)),
+        h(
+          "span",
+          { "data-ghostid-part": "notice-copy" },
+          noticeSlot?.(scope) ?? [
+            h("strong", { "data-ghostid-part": "notice-title" }, title),
+            " ",
+            h("span", { "data-ghostid-part": "notice-description" }, description)
+          ]
+        )
+      ]);
+    };
     return () =>
       h(
         ScreenFrame,
         {
           part: "backup-prompt",
+          "data-word-count": String(props.wordCount),
           title: config.copy.strings.backupPromptTitle,
           description: config.copy.strings.backupPromptDescription,
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
           default: () =>
-            slots.default?.() ??
-            h("label", { "data-ghostid-part": "offline-backup-confirmation" }, [
-              h("input", {
-                type: "checkbox",
-                checked: stored.value,
-                onChange: (event: Event) => {
-                  stored.value = (event.target as HTMLInputElement).checked;
-                }
-              }),
-              config.copy.strings.backupPromptAcknowledgement
-            ]),
+            slots.default?.() ?? [
+              h("div", { "data-ghostid-part": "backup-notices" }, [
+                notice(
+                  "danger",
+                  "loss",
+                  formatGhostIdCopy(config.copy.strings.backupLossTitle, config.terminology),
+                  config.copy.strings.backupLossDescription
+                ),
+                notice(
+                  "warning",
+                  "exposure",
+                  config.copy.strings.backupExposureTitle,
+                  config.copy.strings.backupExposureDescription
+                ),
+                notice(
+                  "positive",
+                  "password",
+                  config.copy.strings.backupPasswordTitle,
+                  formatGhostIdCopy(
+                    config.copy.strings.backupPasswordDescription,
+                    config.terminology
+                  )
+                )
+              ]),
+              h("label", { "data-ghostid-part": "offline-backup-confirmation" }, [
+                h("input", {
+                  type: "checkbox",
+                  checked: stored.value,
+                  onChange: (event: Event) => {
+                    stored.value = (event.target as HTMLInputElement).checked;
+                  }
+                }),
+                h(
+                  "span",
+                  { "data-ghostid-part": "confirmation-copy" },
+                  formatGhostIdCopy(
+                    config.copy.strings.backupPromptAcknowledgement,
+                    config.terminology,
+                    { count: props.wordCount }
+                  )
+                )
+              ])
+            ],
           actions: () =>
             slots.actions?.({ canContinue: stored.value }) ?? [
               h(
                 GhostIdButton,
-                { part: "back-button", onClick: () => emit("back") },
-                () => config.copy.actions.back
+                { part: "back-button", intent: "secondary", onClick: () => emit("back") },
+                () => config.copy.strings.backupPromptBack
               ),
               h(
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: !stored.value || props.busy,
                   onClick: () => emit("continue")
                 },
-                () => config.copy.actions.continue
+                () => config.copy.strings.backupPromptContinue
               )
             ]
         }
@@ -371,6 +569,9 @@ export const VerifySeed = defineComponent({
       // Positional match information deliberately stays unknown after a failed whole-phrase check.
       const effectiveSubmitted = submitted.value || props.verificationAttempts > 0;
       const effectiveValid = props.verificationResult ?? valid.value;
+      const entered = props.modelValue
+        .slice(0, props.wordCount)
+        .filter((word) => word.trim().length > 0).length;
       const matches = Array.from({ length: props.wordCount }, () =>
         effectiveSubmitted && effectiveValid ? true : ("unknown" as const)
       );
@@ -378,19 +579,39 @@ export const VerifySeed = defineComponent({
         ScreenFrame,
         {
           part: "verify-seed",
+          "data-variant": variant,
+          "data-word-count": String(props.wordCount),
           title: config.copy.strings.verifySeedTitle,
-          description:
+          description: formatGhostIdCopy(
             variant === "place"
               ? config.copy.strings.verifySeedPlaceDescription
               : config.copy.strings.verifySeedTypeDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
           default: () => [
+            h(
+              "p",
+              {
+                role: "status",
+                "aria-live": "polite",
+                "data-ghostid-part": "seed-entry-progress",
+                "data-entered": String(entered),
+                "data-word-count": String(props.wordCount)
+              },
+              slots.progress?.({ entered, count: props.wordCount }) ??
+                formatGhostIdCopy(config.copy.strings.seedEnteredCount, config.terminology, {
+                  entered,
+                  count: props.wordCount
+                })
+            ),
             variant === "place"
               ? h(
                   SeedPlacement,
@@ -439,6 +660,7 @@ export const VerifySeed = defineComponent({
                 GhostIdButton,
                 {
                   part: "back-button",
+                  intent: "secondary",
                   onClick: () => {
                     clear();
                     emit("back");
@@ -448,7 +670,12 @@ export const VerifySeed = defineComponent({
               ),
               h(
                 GhostIdButton,
-                { part: "verify-button", disabled: props.busy, onClick: () => void submit() },
+                {
+                  part: "verify-button",
+                  intent: "primary",
+                  disabled: props.busy,
+                  onClick: () => void submit()
+                },
                 () => config.copy.strings.checkPhrase
               )
             ]
@@ -495,10 +722,15 @@ export const RestoreSeed = defineComponent({
         ScreenFrame,
         {
           part: "restore-seed",
+          "data-word-count": String(props.wordCount),
           title: formatGhostIdCopy(config.copy.strings.restoreSeedTitle, config.terminology),
-          description: config.copy.strings.restoreSeedDescription,
+          description: formatGhostIdCopy(
+            config.copy.strings.restoreSeedDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error:
             submitted.value && !valid.value
               ? config.copy.strings.restoreSeedMalformed
@@ -507,8 +739,27 @@ export const RestoreSeed = defineComponent({
         },
         {
           ...slots,
+          before: () =>
+            slots.before?.({ wordCount: props.wordCount }) ??
+            h("div", { "data-ghostid-part": "restore-toolbar" }, [
+              h(
+                "p",
+                { "data-ghostid-part": "screen-eyebrow" },
+                formatGhostIdCopy(config.copy.strings.restoreSeedEyebrow, config.terminology)
+              ),
+              h(
+                "span",
+                {
+                  "data-ghostid-part": "word-count-indicator",
+                  "data-word-count": String(props.wordCount)
+                },
+                slots.wordCountControl?.({ wordCount: props.wordCount }) ??
+                  formatGhostIdCopy(config.copy.strings.seedWordCount, config.terminology, {
+                    count: props.wordCount
+                  })
+              )
+            ]),
           default: () => [
-            h("p", { role: "note", "data-ghostid-part": "seed-warning" }, config.copy.seedWarning),
             h(
               SeedEntry,
               {
@@ -524,12 +775,46 @@ export const RestoreSeed = defineComponent({
               },
               slots
             ),
-            h(SeedRevealControl, {
-              modelValue: revealed.value,
-              "onUpdate:modelValue": (value: boolean) => {
-                revealed.value = value;
-              }
-            })
+            h("div", { "data-ghostid-part": "seed-entry-controls" }, [
+              h("label", { "data-ghostid-part": "reveal-toggle" }, [
+                h("input", {
+                  type: "checkbox",
+                  checked: !revealed.value,
+                  "data-ghostid-part": "seed-mask-toggle",
+                  onChange: (event: Event) => {
+                    revealed.value = !(event.target as HTMLInputElement).checked;
+                  }
+                }),
+                h(
+                  "span",
+                  { "data-ghostid-part": "reveal-label" },
+                  config.copy.strings.hideWordsWhileTyping
+                )
+              ]),
+              h(
+                "p",
+                {
+                  role: "status",
+                  "aria-live": "polite",
+                  "data-ghostid-part": "seed-entry-status",
+                  "data-state": valid.value ? "valid" : "incomplete"
+                },
+                valid.value
+                  ? formatGhostIdCopy(config.copy.strings.seedPhraseReady, config.terminology, {
+                      count: props.wordCount
+                    })
+                  : formatGhostIdCopy(
+                      config.copy.strings.seedPhraseIncomplete,
+                      config.terminology,
+                      {
+                        entered: props.modelValue
+                          .slice(0, props.wordCount)
+                          .filter((word) => word.trim().length > 0).length,
+                        count: props.wordCount
+                      }
+                    )
+              )
+            ])
           ],
           actions: () =>
             slots.actions?.({ valid: valid.value }) ?? [
@@ -537,6 +822,7 @@ export const RestoreSeed = defineComponent({
                 GhostIdButton,
                 {
                   part: "back-button",
+                  intent: "secondary",
                   onClick: () => {
                     clear();
                     emit("back");
@@ -548,6 +834,7 @@ export const RestoreSeed = defineComponent({
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: props.busy,
                   onClick: () => {
                     submitted.value = true;
@@ -564,10 +851,19 @@ export const RestoreSeed = defineComponent({
 
 export const NameIdentity = defineComponent({
   name: "GhostIdNameIdentity",
-  props: { ...progressProps, modelValue: { type: String, required: true } },
+  props: {
+    ...progressProps,
+    modelValue: { type: String, required: true },
+    suggestions: {
+      type: Array as PropType<readonly string[] | undefined>,
+      default: undefined
+    },
+    maxLength: { type: Number, default: 32 }
+  },
   emits: ["update:modelValue", "continue", "back"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
+    const inputId = useId();
     const valid = computed(() => props.modelValue.trim().length > 0);
     const submit = (event: Event) => {
       event.preventDefault();
@@ -579,45 +875,87 @@ export const NameIdentity = defineComponent({
         {
           part: "name-identity",
           title: formatGhostIdCopy(config.copy.strings.nameIdentityTitle, config.terminology),
-          description: config.copy.strings.nameIdentityDescription,
+          description: formatGhostIdCopy(
+            config.copy.strings.nameIdentityDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
-          default: () =>
-            h("form", { "data-ghostid-part": "name-form", onSubmit: submit }, [
-              h("label", { "data-ghostid-part": "field-label" }, [
+          default: () => {
+            const suggestions = props.suggestions ?? [
+              config.copy.strings.identityNameSuggestionMain,
+              config.copy.strings.identityNameSuggestionWork,
+              config.copy.strings.identityNameSuggestionTravel
+            ];
+            return h("form", { "data-ghostid-part": "name-form", onSubmit: submit }, [
+              h(
+                "label",
+                { for: inputId, "data-ghostid-part": "field-label" },
                 slots.label?.() ??
-                  formatGhostIdCopy(config.copy.strings.identityNameLabel, config.terminology),
-                h("input", {
-                  value: props.modelValue,
-                  required: true,
-                  autocomplete: "off",
-                  "data-ghostid-part": "identity-name-input",
-                  onInput: (event: Event) =>
-                    emit("update:modelValue", (event.target as HTMLInputElement).value)
-                })
-              ]),
+                  formatGhostIdCopy(config.copy.strings.identityNameLabel, config.terminology)
+              ),
+              h("input", {
+                id: inputId,
+                value: props.modelValue,
+                required: true,
+                maxlength: props.maxLength,
+                placeholder: config.copy.strings.identityNamePlaceholder,
+                autocomplete: "off",
+                "data-ghostid-part": "identity-name-input",
+                onInput: (event: Event) =>
+                  emit("update:modelValue", (event.target as HTMLInputElement).value)
+              }),
+              suggestions.length
+                ? h(
+                    "div",
+                    { "data-ghostid-part": "name-suggestions" },
+                    suggestions.map((suggestion, index) => {
+                      const selected = props.modelValue.trim() === suggestion;
+                      const select = () => emit("update:modelValue", suggestion);
+                      return h(
+                        "button",
+                        {
+                          key: `${suggestion}-${index}`,
+                          type: "button",
+                          "data-ghostid-part": "name-suggestion",
+                          "data-selected": String(selected),
+                          "aria-pressed": String(selected),
+                          onClick: select
+                        },
+                        slots.suggestion?.({ suggestion, index, selected, select }) ?? suggestion
+                      );
+                    })
+                  )
+                : undefined,
               h(
                 "button",
                 { type: "submit", hidden: true, tabindex: -1 },
                 config.copy.actions.continue
               )
-            ]),
+            ]);
+          },
           actions: () =>
             slots.actions?.({ valid: valid.value }) ?? [
               h(
                 GhostIdButton,
-                { part: "back-button", onClick: () => emit("back") },
+                {
+                  part: "back-button",
+                  intent: "secondary",
+                  onClick: () => emit("back")
+                },
                 () => config.copy.actions.back
               ),
               h(
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: !valid.value || props.busy,
                   onClick: () => {
                     if (valid.value) emit("continue", props.modelValue.trim());
@@ -673,60 +1011,121 @@ export const CreatePassword = defineComponent({
         {
           part: "create-password",
           title: formatGhostIdCopy(config.copy.strings.createPasswordTitle, config.terminology),
-          description: config.copy.passwordLocal,
+          description: formatGhostIdCopy(
+            config.copy.strings.createPasswordDescription,
+            config.terminology
+          ),
           step: props.step,
           totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel,
           error: props.error,
           busy: props.busy
         },
         {
           ...slots,
           default: () => [
-            h(PasswordField, {
-              modelValue: props.password,
-              revealed: reveal.value,
-              autocomplete: "off",
-              "onUpdate:modelValue": (value: string) => emit("update:password", value),
-              "onUpdate:revealed": (value: boolean) => {
-                reveal.value = value;
-              }
-            }),
-            h(PasswordField, {
-              modelValue: props.confirmation,
-              label: config.copy.strings.confirmPasswordLabel,
-              revealed: reveal.value,
-              invalid: props.confirmation.length > 0 && !matches.value,
-              autocomplete: "off",
-              "onUpdate:modelValue": (value: string) => emit("update:confirmation", value),
-              "onUpdate:revealed": (value: boolean) => {
-                reveal.value = value;
-              }
-            }),
-            h(
-              "meter",
-              {
-                min: 0,
-                max: 4,
-                value: assessment.value.score ?? 0,
-                "data-ghostid-part": "strength-meter",
-                "aria-label": config.copy.strings.passwordStrengthLabel
-              },
-              String(assessment.value.score ?? 0)
-            ),
-            assessment.value.message
-              ? h(
-                  "p",
-                  { "data-ghostid-part": "password-guidance", role: "status" },
-                  assessment.value.message
-                )
-              : undefined,
-            !matches.value && props.confirmation
-              ? h(
-                  "p",
-                  { role: "alert", "data-ghostid-part": "password-match-error" },
-                  config.copy.strings.passwordsMismatch
-                )
-              : undefined
+            h("div", { "data-ghostid-part": "password-fields" }, [
+              h(
+                PasswordField,
+                {
+                  modelValue: props.password,
+                  revealed: reveal.value,
+                  autocomplete: "off",
+                  placeholder: config.copy.strings.newPasswordLabel,
+                  "onUpdate:modelValue": (value: string) => emit("update:password", value),
+                  "onUpdate:revealed": (value: boolean) => {
+                    reveal.value = value;
+                  }
+                },
+                {
+                  ...(slots.passwordLabel ? { label: slots.passwordLabel } : {}),
+                  ...(slots.passwordToggle ? { toggle: slots.passwordToggle } : {})
+                }
+              ),
+              h(
+                PasswordField,
+                {
+                  modelValue: props.confirmation,
+                  label: config.copy.strings.confirmPasswordLabel,
+                  revealed: reveal.value,
+                  invalid: props.confirmation.length > 0 && !matches.value,
+                  autocomplete: "off",
+                  placeholder: config.copy.strings.confirmPasswordLabel,
+                  "onUpdate:modelValue": (value: string) => emit("update:confirmation", value),
+                  "onUpdate:revealed": (value: boolean) => {
+                    reveal.value = value;
+                  }
+                },
+                {
+                  ...(slots.confirmationLabel ? { label: slots.confirmationLabel } : {}),
+                  ...(slots.confirmationToggle ? { toggle: slots.confirmationToggle } : {})
+                }
+              ),
+              (() => {
+                const score = Math.max(0, Math.min(4, assessment.value.score ?? 0));
+                const labels = [
+                  config.copy.strings.passwordStrengthEmpty,
+                  config.copy.strings.passwordStrengthWeak,
+                  config.copy.strings.passwordStrengthFair,
+                  config.copy.strings.passwordStrengthGood,
+                  config.copy.strings.passwordStrengthStrong
+                ];
+                return h(
+                  "div",
+                  {
+                    "data-ghostid-part": "strength-summary",
+                    "data-score": String(score),
+                    "data-valid": String(assessment.value.valid)
+                  },
+                  [
+                    h(
+                      "meter",
+                      {
+                        min: 0,
+                        max: 4,
+                        value: score,
+                        "data-ghostid-part": "strength-meter",
+                        "aria-label": config.copy.strings.passwordStrengthLabel
+                      },
+                      String(score)
+                    ),
+                    h(
+                      "span",
+                      { "data-ghostid-part": "strength-label", "data-score": String(score) },
+                      slots.strengthLabel?.({ score, assessment: assessment.value }) ??
+                        labels[score]
+                    )
+                  ]
+                );
+              })(),
+              assessment.value.message
+                ? h(
+                    "p",
+                    { "data-ghostid-part": "password-guidance", role: "status" },
+                    assessment.value.message
+                  )
+                : undefined,
+              !matches.value && props.confirmation
+                ? h(
+                    "p",
+                    { role: "alert", "data-ghostid-part": "password-match-error" },
+                    config.copy.strings.passwordsMismatch
+                  )
+                : undefined
+            ]),
+            h("aside", { "data-ghostid-part": "password-warning", role: "note" }, [
+              h(
+                "strong",
+                { "data-ghostid-part": "password-warning-title" },
+                slots.warningTitle?.() ?? config.copy.strings.passwordNoResetTitle
+              ),
+              " ",
+              h(
+                "span",
+                { "data-ghostid-part": "password-warning-description" },
+                slots.warningDescription?.() ?? config.copy.strings.passwordNoResetDescription
+              )
+            ])
           ],
           actions: () =>
             slots.actions?.({ assessment: assessment.value, matches: matches.value }) ?? [
@@ -734,6 +1133,7 @@ export const CreatePassword = defineComponent({
                 GhostIdButton,
                 {
                   part: "back-button",
+                  intent: "secondary",
                   onClick: () => {
                     clear();
                     emit("back");
@@ -745,6 +1145,7 @@ export const CreatePassword = defineComponent({
                 GhostIdButton,
                 {
                   part: "continue-button",
+                  intent: "primary",
                   disabled: !canSubmit.value,
                   onClick: () => {
                     if (canSubmit.value) emit("continue", props.password);
@@ -790,6 +1191,15 @@ function relativeTime(
   return days === 1 ? strings.usedDayAgo : format(strings.usedDaysAgo, { count: days });
 }
 
+function identityInitials(label: string): string {
+  const parts = label.trim().split(/\s+/u).filter(Boolean);
+  const letters = (parts.length > 1 ? [parts[0], parts.at(-1)] : parts)
+    .flatMap((part) => Array.from(part ?? "").slice(0, 1))
+    .join("")
+    .toLocaleUpperCase();
+  return letters || "ID";
+}
+
 export const SelectIdentity = defineComponent({
   name: "GhostIdSelectIdentity",
   props: {
@@ -811,7 +1221,10 @@ export const SelectIdentity = defineComponent({
             ? config.copy.strings.selectIdentityDescription
             : format(config.copy.strings.selectIdentityEmpty),
           error: props.error,
-          busy: props.busy
+          busy: props.busy,
+          step: props.step,
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
@@ -833,36 +1246,58 @@ export const SelectIdentity = defineComponent({
                       {
                         type: "button",
                         "data-ghostid-part": "identity-card",
+                        "data-intent": "secondary",
                         "data-last-used": index === 0 || undefined,
                         "data-locked": String(identity.locked ?? true),
                         onClick: () => emit("select", identity.id)
                       },
                       [
-                        h("strong", { "data-ghostid-part": "identity-name" }, identity.label),
                         h(
                           "span",
-                          { "data-ghostid-part": "identity-status" },
-                          config.copy.strings.encryptedOnDevice
+                          { "data-ghostid-part": "identity-avatar", "aria-hidden": "true" },
+                          slots.identityAvatar?.({
+                            identity,
+                            index,
+                            initials: identityInitials(identity.label)
+                          }) ?? identityInitials(identity.label)
                         ),
-                        h(
-                          "span",
-                          { "data-ghostid-part": "identity-last-used" },
-                          relativeTime(identity.lastAccess, config.copy.strings, format)
-                        ),
-                        index === 0
-                          ? h(
+                        h("span", { "data-ghostid-part": "identity-copy" }, [
+                          h("span", { "data-ghostid-part": "identity-heading" }, [
+                            h("strong", { "data-ghostid-part": "identity-name" }, identity.label),
+                            index === 0
+                              ? h(
+                                  "span",
+                                  { "data-ghostid-part": "last-used-badge" },
+                                  config.copy.strings.lastUsedBadge
+                                )
+                              : undefined
+                          ]),
+                          identity.publicProfile?.addresses[0]
+                            ? h(
+                                "code",
+                                { "data-ghostid-part": "address-preview" },
+                                identity.publicProfile.addresses[0].address
+                              )
+                            : undefined,
+                          h("span", { "data-ghostid-part": "identity-security" }, [
+                            h(
                               "span",
-                              { "data-ghostid-part": "last-used-badge" },
-                              config.copy.strings.lastUsedBadge
+                              { "data-ghostid-part": "identity-status" },
+                              config.copy.strings.encryptedOnDevice
+                            ),
+                            h("span", { "data-ghostid-part": "metadata-separator" }, " · "),
+                            h(
+                              "span",
+                              { "data-ghostid-part": "identity-last-used" },
+                              relativeTime(identity.lastAccess, config.copy.strings, format)
                             )
-                          : undefined,
-                        identity.publicProfile?.addresses[0]
-                          ? h(
-                              "code",
-                              { "data-ghostid-part": "address-preview" },
-                              identity.publicProfile.addresses[0].address
-                            )
-                          : undefined
+                          ])
+                        ]),
+                        h(
+                          "span",
+                          { "data-ghostid-part": "identity-chevron", "aria-hidden": "true" },
+                          slots.identityChevron?.({ identity, index })
+                        )
                       ]
                     )
                 )
@@ -872,17 +1307,17 @@ export const SelectIdentity = defineComponent({
             slots.actions?.() ?? [
               h(
                 GhostIdButton,
-                { part: "create-action", onClick: () => emit("create") },
-                () => config.copy.actions.create
+                { part: "create-action", intent: "secondary", onClick: () => emit("create") },
+                () => config.copy.strings.createNewIdentity
               ),
               h(
                 GhostIdButton,
-                { part: "restore-action", onClick: () => emit("restore") },
+                { part: "restore-action", intent: "secondary", onClick: () => emit("restore") },
                 () => config.copy.actions.restore
               ),
               h(
                 GhostIdButton,
-                { part: "link-action", onClick: () => emit("link") },
+                { part: "link-action", intent: "secondary", onClick: () => emit("link") },
                 () => config.copy.actions.link
               )
             ]
@@ -909,17 +1344,24 @@ export const EnterPassword = defineComponent({
       emit("clear-sensitive");
     };
     onBeforeUnmount(clear);
-    return () =>
-      h(
+    return () => {
+      const variant = props.variant ?? config.unlock;
+      const address = props.identity.publicProfile?.addresses[0]?.address;
+      const initials = identityInitials(props.identity.label);
+      return h(
         ScreenFrame,
         {
           part: "enter-password",
+          "data-variant": variant,
           title: formatGhostIdCopy(config.copy.strings.unlockIdentityTitle, config.terminology, {
             label: props.identity.label
           }),
           description: config.copy.passwordLocal,
           error: props.error,
-          busy: props.busy
+          busy: props.busy,
+          step: props.step,
+          totalSteps: props.totalSteps,
+          stepLabel: props.stepLabel
         },
         {
           ...slots,
@@ -928,71 +1370,130 @@ export const EnterPassword = defineComponent({
               "form",
               {
                 "data-ghostid-part": "unlock-form",
-                "data-variant": props.variant ?? config.unlock,
+                "data-variant": variant,
                 onSubmit: (event: Event) => {
                   event.preventDefault();
                   if (props.modelValue && !props.busy) emit("unlock", props.modelValue);
                 }
               },
               [
-                props.identity.publicProfile?.addresses[0]
-                  ? h(
-                      "code",
-                      { "data-ghostid-part": "address-preview" },
-                      props.identity.publicProfile.addresses[0].address
-                    )
-                  : undefined,
-                h(PasswordField, {
-                  modelValue: props.modelValue,
-                  revealed: revealed.value,
-                  "onUpdate:modelValue": (value: string) => emit("update:modelValue", value),
-                  "onUpdate:revealed": (value: boolean) => {
-                    revealed.value = value;
-                  }
-                }),
+                h("section", { "data-ghostid-part": "unlock-identity" }, [
+                  h(
+                    "span",
+                    { "data-ghostid-part": "identity-avatar", "aria-hidden": "true" },
+                    slots.identityAvatar?.({ identity: props.identity, initials }) ?? initials
+                  ),
+                  h("span", { "data-ghostid-part": "unlock-identity-copy" }, [
+                    h("span", { "data-ghostid-part": "identity-heading" }, [
+                      h("strong", { "data-ghostid-part": "identity-name" }, props.identity.label),
+                      h(
+                        "span",
+                        { "data-ghostid-part": "last-used-badge" },
+                        config.copy.strings.lastUsedBadge
+                      )
+                    ]),
+                    address
+                      ? h("code", { "data-ghostid-part": "address-preview" }, address)
+                      : undefined
+                  ])
+                ]),
+                h("div", { "data-ghostid-part": "unlock-controls" }, [
+                  h("div", { "data-ghostid-part": "unlock-password-control" }, [
+                    h(
+                      PasswordField,
+                      {
+                        modelValue: props.modelValue,
+                        revealed: revealed.value,
+                        placeholder: formatGhostIdCopy(
+                          config.copy.strings.passwordForIdentity,
+                          config.terminology
+                        ),
+                        "onUpdate:modelValue": (value: string) => emit("update:modelValue", value),
+                        "onUpdate:revealed": (value: boolean) => {
+                          revealed.value = value;
+                        }
+                      },
+                      {
+                        ...(slots.passwordLabel ? { label: slots.passwordLabel } : {}),
+                        ...(slots.passwordToggle ? { toggle: slots.passwordToggle } : {})
+                      }
+                    ),
+                    h("span", { "data-ghostid-part": "local-affordance" }, [
+                      h(
+                        "span",
+                        { "data-ghostid-part": "local-icon", "aria-hidden": "true" },
+                        slots.localIcon?.()
+                      ),
+                      h(
+                        "span",
+                        { "data-ghostid-part": "local-label" },
+                        config.copy.strings.localOnly
+                      )
+                    ])
+                  ]),
+                  h(
+                    GhostIdButton,
+                    {
+                      part: "unlock-button",
+                      intent: "primary",
+                      type: "submit",
+                      disabled: !props.modelValue || props.busy
+                    },
+                    () => [
+                      h(
+                        "span",
+                        { "data-ghostid-part": "unlock-button-label" },
+                        config.copy.actions.unlock
+                      ),
+                      h(
+                        "span",
+                        { "data-ghostid-part": "unlock-icon", "aria-hidden": "true" },
+                        slots.unlockIcon?.({ variant })
+                      )
+                    ]
+                  )
+                ]),
                 h(
-                  "button",
-                  { type: "submit", hidden: true, tabindex: -1 },
-                  config.copy.actions.unlock
+                  "p",
+                  { "data-ghostid-part": "unlock-assurance" },
+                  config.copy.strings.unlockAssurance
                 )
               ]
             ),
           actions: () =>
-            slots.actions?.() ?? [
+            slots.actions?.() ??
+            h("div", { "data-ghostid-part": "unlock-secondary-actions" }, [
               h(
                 GhostIdButton,
                 {
                   part: "all-identities-button",
+                  intent: "quiet",
                   onClick: () => {
                     clear();
                     emit("all-identities");
                   }
                 },
-                () => config.copy.actions.allIdentities
+                () =>
+                  variant === "focus"
+                    ? formatGhostIdCopy(config.copy.strings.switchIdentity, config.terminology)
+                    : config.copy.actions.allIdentities
               ),
               h(
                 GhostIdButton,
                 {
                   part: "forgot-password-button",
+                  intent: "quiet",
                   onClick: () => {
                     clear();
                     emit("forgot-password", props.identity.id);
                   }
                 },
                 () => config.copy.strings.forgotPassword
-              ),
-              h(
-                GhostIdButton,
-                {
-                  part: "unlock-button",
-                  disabled: !props.modelValue || props.busy,
-                  onClick: () => emit("unlock", props.modelValue)
-                },
-                () => config.copy.actions.unlock
               )
-            ]
+            ])
         }
       );
+    };
   }
 });
 
@@ -1005,8 +1506,9 @@ export const SetupComplete = defineComponent({
   emits: ["complete"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    return () =>
-      h(
+    return () => {
+      const address = props.identity?.publicProfile?.addresses[0]?.address;
+      return h(
         ScreenFrame,
         {
           part: "setup-complete",
@@ -1021,14 +1523,89 @@ export const SetupComplete = defineComponent({
         },
         {
           ...slots,
+          default: () => [
+            h(
+              "div",
+              {
+                "data-ghostid-part": "result-indicator",
+                "data-state": "success",
+                "aria-hidden": "true"
+              },
+              h(
+                "span",
+                { "data-ghostid-part": "result-symbol" },
+                slots.resultIcon?.({ identity: props.identity })
+              )
+            ),
+            props.identity
+              ? h("dl", { "data-ghostid-part": "setup-summary" }, [
+                  address
+                    ? h(
+                        "div",
+                        { "data-ghostid-part": "setup-summary-row", "data-field": "address" },
+                        [
+                          h(
+                            "dt",
+                            { "data-ghostid-part": "summary-label" },
+                            config.copy.strings.setupAddressLabel
+                          ),
+                          h(
+                            "dd",
+                            { "data-ghostid-part": "summary-value" },
+                            h("code", { "data-ghostid-part": "address-preview" }, address)
+                          )
+                        ]
+                      )
+                    : undefined,
+                  h(
+                    "div",
+                    { "data-ghostid-part": "setup-summary-row", "data-field": "identity-id" },
+                    [
+                      h(
+                        "dt",
+                        { "data-ghostid-part": "summary-label" },
+                        formatGhostIdCopy(
+                          config.copy.strings.setupIdentityIdLabel,
+                          config.terminology
+                        )
+                      ),
+                      h(
+                        "dd",
+                        { "data-ghostid-part": "summary-value" },
+                        h("code", { "data-ghostid-part": "identity-id" }, props.identity.id)
+                      )
+                    ]
+                  ),
+                  h("div", { "data-ghostid-part": "setup-summary-row", "data-field": "keystore" }, [
+                    h(
+                      "dt",
+                      { "data-ghostid-part": "summary-label" },
+                      config.copy.strings.setupKeystoreLabel
+                    ),
+                    h(
+                      "dd",
+                      { "data-ghostid-part": "summary-value", "data-state": "encrypted" },
+                      config.copy.strings.setupKeystoreValue
+                    )
+                  ])
+                ])
+              : undefined,
+            h(
+              "p",
+              { "data-ghostid-part": "setup-reminder" },
+              config.copy.strings.setupCompleteReminder
+            ),
+            slots.default?.({ identity: props.identity })
+          ],
           actions: () =>
             slots.actions?.() ??
             h(
               GhostIdButton,
-              { part: "complete-button", onClick: () => emit("complete") },
-              () => config.copy.actions.continue
+              { part: "complete-button", intent: "primary", onClick: () => emit("complete") },
+              () => formatGhostIdCopy(config.copy.strings.openIdentity, config.terminology)
             )
         }
       );
+    };
   }
 });

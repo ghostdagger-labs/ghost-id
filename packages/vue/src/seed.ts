@@ -8,6 +8,7 @@ export const SeedWords = defineComponent({
   name: "GhostIdSeedWords",
   props: {
     words: { type: Array as PropType<readonly string[]>, required: true },
+    wordCount: { type: Number, default: undefined },
     revealed: Boolean,
     variant: { type: String as PropType<SeedRevealVariant>, default: "grid" },
     activeIndex: { type: Number, default: 0 }
@@ -15,10 +16,15 @@ export const SeedWords = defineComponent({
   setup(props, { slots }) {
     const { config } = useGhostId();
     return () => {
+      const wordCount = props.wordCount ?? props.words.length;
       if (!props.revealed) {
         return h(
           "div",
-          { "data-ghostid-part": "seed-concealed", "aria-hidden": "true" },
+          {
+            "data-ghostid-part": "seed-concealed",
+            "data-word-count": String(wordCount),
+            "aria-hidden": "true"
+          },
           slots.concealed?.() ?? config.copy.strings.seedConcealed
         );
       }
@@ -31,6 +37,7 @@ export const SeedWords = defineComponent({
         {
           "data-ghostid-part": "seed-grid",
           "data-variant": props.variant,
+          "data-word-count": String(wordCount),
           "aria-label": config.copy.strings.seedWordsLabel
         },
         visibleWords.map((word, localIndex) => {
@@ -54,12 +61,54 @@ export const SeedWords = defineComponent({
           );
         })
       );
+      if (props.variant === "one-at-a-time") {
+        return h(
+          "section",
+          {
+            "data-ghostid-part": "seed-stepper",
+            "data-word-count": String(wordCount),
+            "data-active-index": String(props.activeIndex + 1)
+          },
+          [
+            h(
+              "p",
+              { "data-ghostid-part": "seed-word-position" },
+              formatGhostIdCopy(config.copy.strings.seedWordPosition, config.terminology, {
+                position: props.activeIndex + 1,
+                count: wordCount
+              })
+            ),
+            list,
+            h(
+              "div",
+              {
+                "data-ghostid-part": "seed-word-progress",
+                "data-word-count": String(wordCount),
+                "aria-hidden": "true"
+              },
+              props.words.map((_, index) =>
+                h("span", {
+                  key: index,
+                  "data-ghostid-part": "seed-word-dot",
+                  "data-index": String(index + 1),
+                  "data-state":
+                    index < props.activeIndex
+                      ? "complete"
+                      : index === props.activeIndex
+                        ? "active"
+                        : "upcoming"
+                })
+              )
+            )
+          ]
+        );
+      }
       if (props.variant !== "sheet") return list;
       return h(
         "section",
         {
           "data-ghostid-part": "seed-sheet",
-          "data-word-count": String(props.words.length),
+          "data-word-count": String(wordCount),
           "aria-label": config.copy.strings.seedSheetLabel
         },
         [
@@ -67,7 +116,7 @@ export const SeedWords = defineComponent({
             "p",
             { "data-ghostid-part": "seed-sheet-heading" },
             formatGhostIdCopy(config.copy.strings.seedSheetHeading, config.terminology, {
-              count: props.words.length
+              count: wordCount
             })
           ),
           list,
@@ -151,6 +200,7 @@ export const SeedPlacement = defineComponent({
           "ol",
           {
             "data-ghostid-part": "placement-slots",
+            "data-word-count": String(props.wordCount),
             "aria-label": config.copy.strings.seedPositionsLabel
           },
           Array.from({ length: props.wordCount }, (_, position) => {
@@ -261,7 +311,11 @@ export const SeedEntry = defineComponent({
     return () =>
       h(
         "fieldset",
-        { "data-ghostid-part": "seed-entry", "data-revealed": String(props.revealed) },
+        {
+          "data-ghostid-part": "seed-entry",
+          "data-revealed": String(props.revealed),
+          "data-word-count": String(props.wordCount)
+        },
         [
           h(
             "legend",
@@ -270,7 +324,10 @@ export const SeedEntry = defineComponent({
           ),
           h(
             "div",
-            { "data-ghostid-part": "seed-input-grid" },
+            {
+              "data-ghostid-part": "seed-input-grid",
+              "data-word-count": String(props.wordCount)
+            },
             Array.from({ length: props.wordCount }, (_, index) => {
               const word = props.modelValue[index] ?? "";
               const valid = word.length === 0 || props.validateWord(word);
@@ -286,27 +343,43 @@ export const SeedEntry = defineComponent({
                   "data-match": String(match)
                 },
                 [
-                  h("label", { for: inputId }, `${index + 1}`),
-                  h("input", {
-                    id: inputId,
-                    type: props.revealed ? "text" : "password",
-                    value: word,
-                    list: props.autocompleteWords.length ? listId : undefined,
-                    inputmode: "text",
-                    autocomplete: "off",
-                    autocapitalize: "none",
-                    spellcheck: false,
-                    "aria-label": formatGhostIdCopy(
-                      config.copy.strings.seedWordLabel,
-                      config.terminology,
-                      { position: index + 1 }
+                  h("div", { "data-ghostid-part": "seed-input-control" }, [
+                    h(
+                      "label",
+                      { for: inputId, "data-ghostid-part": "seed-word-number" },
+                      `${index + 1}`
                     ),
-                    "aria-invalid": valid ? undefined : "true",
-                    "data-ghostid-part": "seed-word-input",
-                    onInput: (event: Event) =>
-                      update(index, (event.target as HTMLInputElement).value),
-                    onPaste: (event: ClipboardEvent) => paste(event, index)
-                  }),
+                    h("input", {
+                      id: inputId,
+                      type: props.revealed ? "text" : "password",
+                      value: word,
+                      list: props.autocompleteWords.length ? listId : undefined,
+                      inputmode: "text",
+                      autocomplete: "off",
+                      autocapitalize: "none",
+                      spellcheck: false,
+                      "aria-label": formatGhostIdCopy(
+                        config.copy.strings.seedWordLabel,
+                        config.terminology,
+                        { position: index + 1 }
+                      ),
+                      "aria-invalid": valid ? undefined : "true",
+                      "data-ghostid-part": "seed-word-input",
+                      onInput: (event: Event) =>
+                        update(index, (event.target as HTMLInputElement).value),
+                      onPaste: (event: ClipboardEvent) => paste(event, index)
+                    }),
+                    h(
+                      "span",
+                      {
+                        "data-ghostid-part": "seed-word-validity",
+                        "data-state": word.length === 0 ? "empty" : valid ? "valid" : "invalid",
+                        "aria-hidden": "true"
+                      },
+                      slots.validity?.({ word, index, valid }) ??
+                        (word.length === 0 ? "" : valid ? "✓" : "?")
+                    )
+                  ]),
                   props.autocompleteWords.length
                     ? h(
                         "datalist",
@@ -336,13 +409,28 @@ export const SeedRevealControl = defineComponent({
         GhostIdButton,
         {
           part: "reveal-toggle",
+          intent: "quiet",
           "aria-pressed": props.modelValue,
           onClick: () => emit("update:modelValue", !props.modelValue)
         },
         {
-          default: () =>
-            slots.default?.({ revealed: props.modelValue }) ??
-            (props.modelValue ? config.copy.strings.hideWords : config.copy.strings.revealWords)
+          default: () => {
+            const scope = { revealed: props.modelValue };
+            return (
+              slots.default?.(scope) ?? [
+                h(
+                  "span",
+                  { "data-ghostid-part": "reveal-icon", "aria-hidden": "true" },
+                  slots.icon?.(scope)
+                ),
+                h(
+                  "span",
+                  { "data-ghostid-part": "reveal-label" },
+                  props.modelValue ? config.copy.strings.hideWords : config.copy.strings.revealWords
+                )
+              ]
+            );
+          }
         }
       );
   }

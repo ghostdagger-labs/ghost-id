@@ -1,78 +1,188 @@
 /*
- * GhostID reference theme — illustrative and entirely opt-in.
- * Scope a consumer-owned ancestor with `data-ghostid-theme`; the headless package
- * does not import this file and has no styling side effects.
+ * GhostID reference theme
+ *
+ * This stylesheet is a deliberately opt-in rendering of the GhostID design
+ * prototype. @ghostid/vue never imports it: applications retain complete
+ * control over presentation by omitting this package or overriding its tokens.
+ *
+ * Scope: add data-ghostid-theme="light" (or "dark") to an application-owned
+ * ancestor. Accent choices are spruce, teal, indigo, and plum.
  */
+
 [data-ghostid-theme] {
   color-scheme: light;
+
+  /* Typography uses installed fonts only; this package ships no remote assets. */
+  --ghostid-font-sans:
+    "Source Sans 3", "Avenir Next", Avenir, Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ghostid-font-mono:
+    "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Prototype palette. */
+  --ghostid-shell: #e6e0d4;
+  --ghostid-surface: #ffffff;
+  --ghostid-paper: #f2eee6;
+  --ghostid-field: #faf8f4;
   --ghostid-ink: #12171a;
   --ghostid-slate: #39474e;
-  --ghostid-paper: #f2eee6;
-  --ghostid-surface: #fffefa;
+  --ghostid-muted: #39474e;
+  --ghostid-border: rgb(18 23 26 / 14%);
+  --ghostid-border-soft: rgb(18 23 26 / 7%);
+  --ghostid-border-strong: rgb(18 23 26 / 28%);
   --ghostid-spruce: #0e5a50;
-  --ghostid-brass: #8b642c;
-  --ghostid-signal: #b23a3a;
-  --ghostid-border: #bac2bd;
-  --ghostid-muted: #5f6b72;
+  --ghostid-spruce-bg: #e3eeeb;
+  --ghostid-brass: #8a6323;
+  --ghostid-brass-bg: #f4eada;
+  --ghostid-signal: #a8302f;
+  --ghostid-signal-bg: #f8e9e7;
+  --ghostid-titlebar: #efeae1;
+  --ghostid-chrome: #f7f4ee;
   --ghostid-on-accent: #ffffff;
+  --ghostid-on-brass: #ffffff;
   --ghostid-focus-ring: #0e5a50;
-  --ghostid-radius: 0.55rem;
-  --ghostid-shadow: 0 1rem 3rem rgb(18 23 26 / 10%);
+
+  /* Geometry and motion. */
+  --ghostid-radius-sm: 0.5rem;
+  --ghostid-radius: 0.625rem;
+  --ghostid-radius-lg: 0.875rem;
+  --ghostid-shadow: 0 1.5rem 3.75rem -1.25rem rgb(18 23 26 / 38%);
+  --ghostid-control-shadow: 0 0.4rem 1rem -0.7rem rgb(18 23 26 / 35%);
+  --ghostid-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Short aliases mirror the prototype and make app-shell theming convenient. */
+  --gid-sans: var(--ghostid-font-sans);
+  --gid-mono: var(--ghostid-font-mono);
+  --gid-shell: var(--ghostid-shell);
+  --gid-surface: var(--ghostid-surface);
+  --gid-paper: var(--ghostid-paper);
+  --gid-field: var(--ghostid-field);
+  --gid-ink: var(--ghostid-ink);
+  --gid-slate: var(--ghostid-slate);
+  --gid-line: var(--ghostid-border);
+  --gid-line-soft: var(--ghostid-border-soft);
+  --gid-spruce: var(--ghostid-spruce);
+  --gid-spruce-bg: var(--ghostid-spruce-bg);
+  --gid-brass: var(--ghostid-brass);
+  --gid-brass-bg: var(--ghostid-brass-bg);
+  --gid-signal: var(--ghostid-signal);
+  --gid-signal-bg: var(--ghostid-signal-bg);
+  --gid-titlebar: var(--ghostid-titlebar);
+  --gid-chrome: var(--ghostid-chrome);
+  --gid-on-accent: var(--ghostid-on-accent);
+  --gid-on-brass: var(--ghostid-on-brass);
+  --gid-shadow: var(--ghostid-shadow);
+
   box-sizing: border-box;
+  min-inline-size: 0;
   color: var(--ghostid-ink);
   background: var(--ghostid-surface);
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--ghostid-font-sans);
+  font-size: 1rem;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 [data-ghostid-theme="dark"],
 [data-ghostid-theme][data-theme="dark"] {
   color-scheme: dark;
-  --ghostid-ink: #f2eee6;
-  --ghostid-slate: #c3cfcb;
-  --ghostid-paper: #25312f;
-  --ghostid-surface: #12171a;
-  --ghostid-spruce: #66c9b9;
-  --ghostid-brass: #d4aa6b;
-  --ghostid-signal: #ff9696;
-  --ghostid-border: #52615e;
-  --ghostid-muted: #aeb9b6;
-  --ghostid-focus-ring: #66c9b9;
-  --ghostid-on-accent: #12171a;
+  --ghostid-shell: #0a0d0f;
+  --ghostid-surface: #14191c;
+  --ghostid-paper: #1b2226;
+  --ghostid-field: #1a2024;
+  --ghostid-ink: #efeae0;
+  --ghostid-slate: #aebcc1;
+  --ghostid-muted: #a4b4ba;
+  --ghostid-border: rgb(239 234 224 / 16%);
+  --ghostid-border-soft: rgb(239 234 224 / 8%);
+  --ghostid-border-strong: rgb(239 234 224 / 30%);
+  --ghostid-spruce: #3aa695;
+  --ghostid-spruce-bg: #12302c;
+  --ghostid-brass: #d8ab66;
+  --ghostid-brass-bg: #2c2416;
+  --ghostid-signal: #e4837c;
+  --ghostid-signal-bg: #33191a;
+  --ghostid-titlebar: #1a2024;
+  --ghostid-chrome: #101517;
+  --ghostid-on-accent: #08100f;
+  --ghostid-on-brass: #1c1407;
+  --ghostid-focus-ring: #67c3b5;
+  --ghostid-shadow: 0 1.5rem 3.75rem -1.25rem rgb(0 0 0 / 70%);
+  --ghostid-control-shadow: 0 0.4rem 1rem -0.7rem rgb(0 0 0 / 80%);
 }
 
+/* Spruce is the default accent and remains explicit for configuration UIs. */
+[data-ghostid-theme][data-accent="spruce"] {
+  --ghostid-spruce: #0e5a50;
+  --ghostid-spruce-bg: #e3eeeb;
+  --ghostid-focus-ring: #0e5a50;
+}
+
+[data-ghostid-theme][data-accent="teal"] {
+  --ghostid-spruce: #0a6e75;
+  --ghostid-spruce-bg: #e0eef0;
+  --ghostid-focus-ring: #0a6e75;
+}
+
+[data-ghostid-theme][data-accent="indigo"],
 [data-ghostid-theme][data-accent="blue"] {
-  --ghostid-spruce: #176b87;
-  --ghostid-focus-ring: #176b87;
+  --ghostid-spruce: #264b7a;
+  --ghostid-spruce-bg: #e5eaf2;
+  --ghostid-focus-ring: #264b7a;
 }
+
+[data-ghostid-theme][data-accent="plum"],
 [data-ghostid-theme][data-accent="violet"] {
-  --ghostid-spruce: #67489a;
-  --ghostid-focus-ring: #67489a;
+  --ghostid-spruce: #6f3559;
+  --ghostid-spruce-bg: #f1e7ee;
+  --ghostid-focus-ring: #6f3559;
 }
+
+/* `rust` is retained as a backwards-compatible fifth palette. */
 [data-ghostid-theme][data-accent="rust"] {
   --ghostid-spruce: #98513b;
+  --ghostid-spruce-bg: #f4e6e0;
   --ghostid-focus-ring: #98513b;
 }
+
+[data-ghostid-theme="dark"][data-accent="spruce"],
+[data-ghostid-theme][data-theme="dark"][data-accent="spruce"] {
+  --ghostid-spruce: #3aa695;
+  --ghostid-spruce-bg: #12302c;
+  --ghostid-focus-ring: #67c3b5;
+}
+
+[data-ghostid-theme="dark"][data-accent="teal"],
+[data-ghostid-theme][data-theme="dark"][data-accent="teal"] {
+  --ghostid-spruce: #3ea7ae;
+  --ghostid-spruce-bg: #0f2e31;
+  --ghostid-focus-ring: #69c0c5;
+}
+
+[data-ghostid-theme="dark"][data-accent="indigo"],
 [data-ghostid-theme="dark"][data-accent="blue"],
+[data-ghostid-theme][data-theme="dark"][data-accent="indigo"],
 [data-ghostid-theme][data-theme="dark"][data-accent="blue"] {
-  --ghostid-spruce: #69b8d2;
-  --ghostid-focus-ring: #69b8d2;
+  --ghostid-spruce: #5e8fc4;
+  --ghostid-spruce-bg: #16232f;
+  --ghostid-focus-ring: #83add9;
 }
+
+[data-ghostid-theme="dark"][data-accent="plum"],
 [data-ghostid-theme="dark"][data-accent="violet"],
+[data-ghostid-theme][data-theme="dark"][data-accent="plum"],
 [data-ghostid-theme][data-theme="dark"][data-accent="violet"] {
-  --ghostid-spruce: #b39ddd;
-  --ghostid-focus-ring: #b39ddd;
+  --ghostid-spruce: #b57ba0;
+  --ghostid-spruce-bg: #2a1824;
+  --ghostid-focus-ring: #d09bbb;
 }
+
 [data-ghostid-theme="dark"][data-accent="rust"],
 [data-ghostid-theme][data-theme="dark"][data-accent="rust"] {
   --ghostid-spruce: #e39b7d;
-  --ghostid-focus-ring: #e39b7d;
+  --ghostid-spruce-bg: #321e18;
+  --ghostid-focus-ring: #edb29a;
 }
 
 [data-ghostid-theme],
@@ -83,69 +193,150 @@
 }
 
 [data-ghostid-theme] [data-ghostid-part="provider"] {
+  display: grid;
   min-inline-size: 0;
+  min-block-size: 100%;
+  block-size: 100%;
 }
 
-[data-ghostid-theme] [data-ghostid-part$="welcome"],
-[data-ghostid-theme] [data-ghostid-part$="action"],
-[data-ghostid-theme] [data-ghostid-part="generate-seed"],
-[data-ghostid-theme] [data-ghostid-part="backup-prompt"],
-[data-ghostid-theme] [data-ghostid-part="verify-seed"],
-[data-ghostid-theme] [data-ghostid-part="restore-seed"],
-[data-ghostid-theme] [data-ghostid-part="name-identity"],
-[data-ghostid-theme] [data-ghostid-part="create-password"],
-[data-ghostid-theme] [data-ghostid-part="select-identity"],
-[data-ghostid-theme] [data-ghostid-part="enter-password"],
-[data-ghostid-theme] [data-ghostid-part="share-start"],
-[data-ghostid-theme] [data-ghostid-part="share-code"],
-[data-ghostid-theme] [data-ghostid-part="awaiting-device"],
-[data-ghostid-theme] [data-ghostid-part="review-device"],
-[data-ghostid-theme] [data-ghostid-part="transferring"],
-[data-ghostid-theme] [data-ghostid-part="share-result"],
-[data-ghostid-theme] [data-ghostid-part^="join-"],
-[data-ghostid-theme] [data-ghostid-part="identity-home"],
-[data-ghostid-theme] [data-ghostid-part="rename-identity"],
-[data-ghostid-theme] [data-ghostid-part="change-password"],
-[data-ghostid-theme] [data-ghostid-part="reveal-seed"],
-[data-ghostid-theme] [data-ghostid-part="auto-lock-settings"],
-[data-ghostid-theme] [data-ghostid-part="setup-complete"] {
-  inline-size: min(100%, 42rem);
+[data-ghostid-theme] [data-ghostid-part="flow-host"] {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 100%;
+  block-size: 100%;
+}
+
+/* Preserve centering through consumer wrappers such as an application router. */
+[data-ghostid-theme] [data-ghostid-part="provider"] :has(> [data-ghostid-screen]) {
+  display: grid;
+  min-block-size: 100%;
+  block-size: 100%;
+}
+
+/*
+ * Screen geometry keys off data-ghostid-screen. The exact-part fallback keeps
+ * this theme compatible with early 0.1 builds without using suffix selectors
+ * that can accidentally turn action buttons into screen containers.
+ */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen],
+    [data-ghostid-part="welcome"],
+    [data-ghostid-part="choose-action"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-part="create-password"],
+    [data-ghostid-part="select-identity"],
+    [data-ghostid-part="enter-password"],
+    [data-ghostid-part="setup-complete"],
+    [data-ghostid-part="share-start"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="share-code"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-enter-key"],
+    [data-ghostid-part="join-connecting"],
+    [data-ghostid-part="join-compare-words"],
+    [data-ghostid-part="join-receiving"],
+    [data-ghostid-part="join-unlock"],
+    [data-ghostid-part="join-result"],
+    [data-ghostid-part="identity-home"],
+    [data-ghostid-part="rename-identity"],
+    [data-ghostid-part="change-password"],
+    [data-ghostid-part="reveal-seed"],
+    [data-ghostid-part="auto-lock-settings"],
+    [data-ghostid-part="flow-result"],
+    [data-ghostid-part="persisting"],
+    [data-ghostid-part="unlocking"]
+  ) {
+  align-self: safe center;
+  inline-size: min(100%, 35rem);
   margin-inline: auto;
-  padding: clamp(1.1rem, 4vw, 2.4rem);
+  padding: clamp(2rem, 5vw, 2.75rem) clamp(1.35rem, 4vw, 1.625rem) 2.125rem;
+  animation: ghostid-reference-rise 280ms var(--ghostid-ease) both;
 }
 
 [data-ghostid-theme] [data-ghostid-part="screen-header"] {
-  margin-block-end: 1.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-block-end: 1.25rem;
 }
+
 [data-ghostid-theme] [data-ghostid-part="screen-title"] {
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: clamp(1.65rem, 5vw, 2.35rem);
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-}
-[data-ghostid-theme] [data-ghostid-part="screen-description"] {
-  max-inline-size: 56ch;
-  margin-block: 0.65rem 0;
-  color: var(--ghostid-slate);
-}
-[data-ghostid-theme] [data-ghostid-part="step-indicator"] {
-  margin: 0 0 0.6rem;
-  color: var(--ghostid-muted);
-  font-size: 0.82rem;
+  color: var(--ghostid-ink);
+  font-family: var(--ghostid-font-sans);
+  font-size: clamp(1.5rem, 4vw, 1.6875rem);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: pretty;
+}
+
+[data-ghostid-theme] [data-ghostid-part="screen-title"]:focus {
+  outline: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="screen-description"] {
+  grid-column: 1 / -1;
+  max-inline-size: 56ch;
+  margin: 0.7rem 0 0;
+  color: var(--ghostid-slate);
+  font-size: 0.95rem;
+  line-height: 1.56;
+  text-wrap: pretty;
+}
+
+[data-ghostid-theme] [data-ghostid-part="step-indicator"] {
+  margin: 0;
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.65625rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  line-height: 1;
   text-transform: uppercase;
 }
+
+[data-ghostid-theme] [data-ghostid-part="step-track"] {
+  display: flex;
+  gap: 0.25rem;
+  min-inline-size: 4rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="step-segment"] {
+  flex: 1;
+  block-size: 0.1875rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ghostid-ink) 12%, transparent);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="step-segment"]:where([data-state="complete"], [data-state="active"]) {
+  background: var(--ghostid-spruce);
+}
+
 [data-ghostid-theme] [data-ghostid-part="screen-content"] {
   display: grid;
   gap: 1rem;
+  min-inline-size: 0;
 }
+
 [data-ghostid-theme] [data-ghostid-part="screen-actions"] {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.7rem;
-  margin-block-start: 1.75rem;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
 }
 
 [data-ghostid-theme] button,
@@ -156,246 +347,6139 @@
 }
 
 [data-ghostid-theme] button {
-  min-block-size: 2.75rem;
-  padding: 0.6rem 1rem;
+  min-block-size: 2.875rem;
+  padding: 0 1.125rem;
   border: 1px solid var(--ghostid-border);
   border-radius: var(--ghostid-radius);
   color: var(--ghostid-ink);
   background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
 [data-ghostid-theme] button:hover:not(:disabled) {
-  border-color: var(--ghostid-spruce);
+  border-color: var(--ghostid-border-strong);
+  background: var(--ghostid-paper);
 }
+
+[data-ghostid-theme] button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 [data-ghostid-theme] button:disabled {
+  color: color-mix(in srgb, var(--ghostid-slate) 65%, transparent);
+  background: color-mix(in srgb, var(--ghostid-paper) 72%, transparent);
   cursor: not-allowed;
-  opacity: 0.48;
+  opacity: 0.62;
 }
-[data-ghostid-theme] [data-ghostid-part="continue-button"],
-[data-ghostid-theme] [data-ghostid-part="unlock-button"],
-[data-ghostid-theme] [data-ghostid-part="approve-button"],
-[data-ghostid-theme] [data-ghostid-part="confirm-button"],
-[data-ghostid-theme] [data-ghostid-part="save-button"],
-[data-ghostid-theme] [data-ghostid-part="complete-button"] {
+
+[data-ghostid-theme] :focus-visible {
+  outline: 2px solid var(--ghostid-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Screen headings receive programmatic focus after navigation, not a visual ring. */
+[data-ghostid-theme] [data-ghostid-part="screen-title"]:focus-visible {
+  outline: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-part="continue-button"],
+    [data-ghostid-part="unlock-button"],
+    [data-ghostid-part="approve-button"],
+    [data-ghostid-part="confirm-button"],
+    [data-ghostid-part="save-button"],
+    [data-ghostid-part="complete-button"],
+    [data-ghostid-part="begin-share-button"],
+    [data-ghostid-part="verify-button"],
+    [data-ghostid-part="retry-button"],
+    [data-ghostid-part="reveal-button"],
+    [data-ghostid-part="done-button"]
+  ),
+[data-ghostid-theme] button[data-intent="primary"] {
+  border-color: var(--ghostid-spruce);
+  color: var(--ghostid-on-accent);
+  background: var(--ghostid-spruce);
+  box-shadow: var(--ghostid-control-shadow);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-part="continue-button"],
+    [data-ghostid-part="unlock-button"],
+    [data-ghostid-part="approve-button"],
+    [data-ghostid-part="confirm-button"],
+    [data-ghostid-part="save-button"],
+    [data-ghostid-part="complete-button"],
+    [data-ghostid-part="begin-share-button"],
+    [data-ghostid-part="verify-button"],
+    [data-ghostid-part="retry-button"],
+    [data-ghostid-part="reveal-button"],
+    [data-ghostid-part="done-button"]
+  ):hover:not(:disabled),
+[data-ghostid-theme] button[data-intent="primary"]:hover:not(:disabled) {
+  border-color: var(--ghostid-spruce);
+  color: var(--ghostid-on-accent);
+  background: color-mix(in srgb, var(--ghostid-spruce) 88%, var(--ghostid-ink));
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-part="delete-action"],
+    [data-ghostid-part="deny-button"],
+    [data-ghostid-part="reject-button"]
+  ),
+[data-ghostid-theme] button[data-intent="danger"] {
+  border-color: color-mix(in srgb, var(--ghostid-signal) 45%, var(--ghostid-border));
+  color: var(--ghostid-signal);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-part="delete-action"],
+    [data-ghostid-part="deny-button"],
+    [data-ghostid-part="reject-button"]
+  ):hover:not(:disabled),
+[data-ghostid-theme] button[data-intent="danger"]:hover:not(:disabled) {
+  border-color: var(--ghostid-signal);
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme] button[data-intent="quiet"] {
+  min-block-size: auto;
+  padding: 0.25rem;
+  border-color: transparent;
+  color: var(--ghostid-slate);
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+[data-ghostid-theme] button[data-intent="quiet"]:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--ghostid-spruce);
+  background: transparent;
+}
+
+[data-ghostid-theme] button[data-intent="primary"]:disabled,
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-part="continue-button"],
+    [data-ghostid-part="unlock-button"],
+    [data-ghostid-part="approve-button"],
+    [data-ghostid-part="confirm-button"],
+    [data-ghostid-part="save-button"],
+    [data-ghostid-part="begin-share-button"],
+    [data-ghostid-part="verify-button"]
+  ):disabled {
+  border-color: var(--ghostid-paper);
+  color: var(--ghostid-muted);
+  background: var(--ghostid-paper);
+  box-shadow: none;
+}
+
+[data-ghostid-theme] label,
+[data-ghostid-theme] [data-ghostid-part="field-label"] {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--ghostid-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+[data-ghostid-theme] fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-ghostid-theme] input:not([type="checkbox"]):not([type="radio"]),
+[data-ghostid-theme] textarea,
+[data-ghostid-theme] select {
+  inline-size: 100%;
+  min-block-size: 3.125rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--ghostid-border);
+  border-radius: 0.6875rem;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-field);
+  font-size: 1rem;
+  line-height: 1.25;
+  caret-color: var(--ghostid-spruce);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+[data-ghostid-theme] textarea {
+  min-block-size: 7.5rem;
+  resize: vertical;
+}
+
+[data-ghostid-theme] select {
+  padding-inline-end: 2.5rem;
+}
+
+[data-ghostid-theme] input::placeholder,
+[data-ghostid-theme] textarea::placeholder {
+  color: var(--ghostid-slate);
+  opacity: 0.55;
+}
+
+[data-ghostid-theme] input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+[data-ghostid-theme] textarea:focus-visible,
+[data-ghostid-theme] select:focus-visible {
+  border-color: var(--ghostid-spruce);
+  outline: 2.5px solid var(--ghostid-spruce-bg);
+  outline-offset: 0;
+}
+
+[data-ghostid-theme] input[type="checkbox"],
+[data-ghostid-theme] input[type="radio"] {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex: none;
+  margin: 0.05rem 0 0;
+  accent-color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [aria-invalid="true"],
+[data-ghostid-theme] [data-invalid="true"] input {
+  border-color: var(--ghostid-signal) !important;
+}
+
+[data-ghostid-theme] [data-ghostid-part="error-message"],
+[data-ghostid-theme] [data-ghostid-part="password-match-error"] {
+  margin: 0 0 1rem;
+  padding: 0.6875rem 0.875rem;
+  border: 0;
+  border-radius: var(--ghostid-radius);
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-match-error"] {
+  margin: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-field"] {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-field"] [data-ghostid-part="password-input"] {
+  padding-inline-end: 4.75rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-field"] [data-ghostid-part="reveal-toggle"] {
+  position: absolute;
+  inset-inline-end: 0.4rem;
+  inset-block-end: 0.4rem;
+  min-block-size: 2.3rem;
+  padding-inline: 0.65rem;
+  border: 0;
+  color: var(--ghostid-spruce);
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.75rem;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="password-field"]
+  [data-ghostid-part="reveal-toggle"]:hover:not(:disabled) {
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="strength-meter"] {
+  inline-size: 100%;
+  block-size: 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ghostid-paper);
+  accent-color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="strength-meter"]::-webkit-meter-bar {
+  border: 0;
+  border-radius: 999px;
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme] [data-ghostid-part="strength-meter"]::-webkit-meter-optimum-value {
+  border-radius: 999px;
+  background: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-guidance"],
+[data-ghostid-theme] [data-ghostid-part="fresh-password-requirement"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Welcome and setup choices. */
+[data-ghostid-theme] :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"]) {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 35rem);
+}
+
+[data-ghostid-theme] [data-ghostid-part="welcome-mark"] {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin-block-end: 1.375rem;
+  border-radius: 0.6875rem;
+  color: var(--ghostid-on-accent);
+  background: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"])
+  [data-ghostid-part="screen-header"] {
+  display: block;
+  margin-block-end: 1.375rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"])
+  [data-ghostid-part="screen-title"] {
+  font-size: clamp(1.75rem, 5vw, 1.875rem);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"])
+  [data-ghostid-part="screen-description"] {
+  margin-block-start: 1.375rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="welcome-warning"] {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ghostid-border-soft);
+  border-radius: var(--ghostid-radius);
+  color: var(--ghostid-ink);
+  background: var(--ghostid-brass-bg);
+  font-size: 0.84375rem;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme] [data-ghostid-part="welcome-warning-title"] {
+  font-weight: 600;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"])
+  [data-ghostid-part="screen-actions"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  inline-size: 100%;
+  margin-block-start: 1.375rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="welcome"], [data-ghostid-part="welcome"])
+  [data-ghostid-part="continue-button"] {
+  inline-size: 100%;
+  min-block-size: 3rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"]) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-ghostid-theme] [data-ghostid-part="screen-eyebrow"] {
+  margin: 0 0 1.25rem;
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.65625rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="screen-header"] {
+  display: block;
+  margin-block-end: 1.25rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="screen-description"] {
+  margin-block-start: 1.25rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="action-list"] {
+  display: grid;
+  gap: 0.625rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="action-list"]
+  button {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+  min-block-size: 0;
+  padding: 1.0625rem 1.125rem;
+  border-color: var(--ghostid-border);
+  border-radius: 0.75rem;
+  background: var(--ghostid-surface);
+  text-align: start;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="action-list"]
+  [data-ghostid-part="action-icon"] {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-block-start: 0.125rem;
+  color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="action-icon"] svg {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="action-copy"] {
+  display: block;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="action-title"] {
+  display: block;
+  margin-block-end: 0.1875rem;
+  color: var(--ghostid-ink);
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-ghostid-theme] [data-ghostid-part="action-description"] {
+  display: block;
+  color: var(--ghostid-slate);
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="choose-action"], [data-ghostid-part="choose-action"])
+  [data-ghostid-part="action-list"]
+  button:hover:not(:disabled) {
+  border-color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+  box-shadow: var(--ghostid-control-shadow);
+}
+
+/* Seed handling. */
+[data-ghostid-theme] [data-ghostid-part="seed-warning"],
+[data-ghostid-theme] [data-ghostid-part="clone-warning"] {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--ghostid-brass) 20%, transparent);
+  border-radius: var(--ghostid-radius);
+  color: var(--ghostid-ink);
+  background: var(--ghostid-brass-bg);
+  font-size: 0.84375rem;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-concealed"] {
+  display: grid;
+  place-items: center;
+  min-block-size: 12rem;
+  padding: 2rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius-lg);
+  color: var(--ghostid-slate);
+  background: var(--ghostid-paper);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-grid"],
+[data-ghostid-theme] [data-ghostid-part="sas-words"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5625rem;
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius-lg);
+  background: var(--ghostid-paper);
+  list-style: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-grid"][data-variant="grid"] {
+  align-items: stretch;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-grid"][data-variant="sheet"] {
+  align-content: start;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-grid"][data-word-count="24"],
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"]
+  )[data-word-count="24"]
+  [data-ghostid-part="seed-grid"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  min-inline-size: 0;
+  padding: 0.5625rem 0.6875rem;
+  border: 1px solid color-mix(in srgb, var(--ghostid-ink) 7%, transparent);
+  border-radius: var(--ghostid-radius-sm);
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.90625rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-number"] {
+  min-inline-size: 1rem;
+  color: var(--ghostid-slate);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-value"] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-grid"][data-variant="one-at-a-time"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 10.5rem;
+  padding: 1.625rem;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-grid"][data-variant="one-at-a-time"]
+  [data-ghostid-part="seed-word"] {
+  border: 0;
+  background: transparent;
+  font-size: clamp(1.9rem, 8vw, 2.5rem);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-grid"][data-variant="one-at-a-time"]
+  [data-ghostid-part="seed-word-number"] {
+  display: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-navigation"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-navigation"] button {
+  inline-size: 100%;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-navigation"] [data-ghostid-part="next-word-button"] {
   border-color: var(--ghostid-spruce);
   color: var(--ghostid-on-accent);
   background: var(--ghostid-spruce);
 }
-[data-ghostid-theme] [data-ghostid-part="delete-action"],
-[data-ghostid-theme] [data-ghostid-part="deny-button"],
-[data-ghostid-theme] [data-ghostid-part="reject-button"] {
-  color: var(--ghostid-signal);
-}
 
-[data-ghostid-theme] :focus-visible {
-  outline: 3px solid var(--ghostid-focus-ring);
-  outline-offset: 3px;
-}
-
-[data-ghostid-theme] label {
-  display: grid;
-  gap: 0.4rem;
-  font-weight: 650;
-}
-[data-ghostid-theme] input:not([type="checkbox"]),
-[data-ghostid-theme] textarea,
-[data-ghostid-theme] select {
-  inline-size: 100%;
-  min-block-size: 2.75rem;
-  padding: 0.55rem 0.7rem;
+[data-ghostid-theme] [data-ghostid-part="backup-acknowledgement"],
+[data-ghostid-theme] [data-ghostid-part="offline-backup-confirmation"],
+[data-ghostid-theme] [data-ghostid-part="sas-confirmation"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.875rem 1rem;
   border: 1px solid var(--ghostid-border);
-  border-radius: calc(var(--ghostid-radius) * 0.8);
-  color: var(--ghostid-ink);
-  background: var(--ghostid-surface);
-}
-[data-ghostid-theme] [aria-invalid="true"] {
-  border-color: var(--ghostid-signal) !important;
-}
-[data-ghostid-theme] [data-ghostid-part="error-message"] {
-  padding: 0.75rem;
-  border-inline-start: 0.3rem solid var(--ghostid-signal);
-  color: var(--ghostid-signal);
-  background: color-mix(in srgb, var(--ghostid-signal) 8%, transparent);
+  border-radius: var(--ghostid-radius);
+  background: var(--ghostid-field);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
-[data-ghostid-theme] [data-ghostid-part="seed-warning"],
-[data-ghostid-theme] [data-ghostid-part="clone-warning"] {
-  padding: 0.9rem;
-  border-radius: var(--ghostid-radius);
-  background: color-mix(in srgb, var(--ghostid-brass) 13%, transparent);
-}
-[data-ghostid-theme] [data-ghostid-part="seed-grid"],
-[data-ghostid-theme] [data-ghostid-part="sas-words"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.55rem;
-  margin: 0;
-  padding: 1rem;
-  border-radius: var(--ghostid-radius);
-  background: var(--ghostid-paper);
-  list-style: none;
-}
-[data-ghostid-theme] [data-ghostid-part="seed-word"],
-[data-ghostid-theme] [data-ghostid-part="sas-word"],
-[data-ghostid-theme] [data-ghostid-part="address"],
-[data-ghostid-theme] [data-ghostid-part="address-preview"],
-[data-ghostid-theme] [data-ghostid-part="share-value"] {
-  overflow-wrap: anywhere;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
-[data-ghostid-theme] [data-ghostid-part="seed-word-number"] {
-  display: inline-block;
-  min-inline-size: 2ch;
-  margin-inline-end: 0.4rem;
-  color: var(--ghostid-muted);
-}
 [data-ghostid-theme] [data-ghostid-part="seed-sheet"] {
-  padding: 1rem;
+  padding: 1.5rem 1.625rem;
   border: 1px solid var(--ghostid-border);
-  border-radius: var(--ghostid-radius);
+  border-radius: var(--ghostid-radius-lg);
   background: var(--ghostid-paper);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ghostid-ink) 7%, transparent);
 }
+
 [data-ghostid-theme] [data-ghostid-part="seed-sheet-heading"] {
-  margin: 0 0 0.75rem;
-  color: var(--ghostid-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin: 0 0 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--ghostid-border);
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
   text-transform: uppercase;
 }
-[data-ghostid-theme] [data-ghostid-part="seed-grid"][data-variant="sheet"] {
+
+[data-ghostid-theme] [data-ghostid-part="seed-sheet"] [data-ghostid-part="seed-grid"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2rem;
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
+
 [data-ghostid-theme] [data-ghostid-part="seed-word"][data-sheet-row="true"] {
-  padding-block: 0.45rem;
+  padding: 0.5625rem 0;
+  border: 0;
   border-block-end: 1px dashed var(--ghostid-border);
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  border-radius: 0;
+  background: transparent;
 }
+
 [data-ghostid-theme] [data-ghostid-part="seed-sheet-order-note"] {
-  margin: 0.75rem 0 0;
+  margin: 1rem 0 0;
   color: var(--ghostid-slate);
-  font-size: 0.85rem;
+  font-size: 0.78125rem;
+  line-height: 1.5;
 }
+
+[data-ghostid-theme] [data-ghostid-part="reveal-toggle"] {
+  justify-self: start;
+}
+
+[data-ghostid-theme] [data-ghostid-part="screen-content"] > [data-ghostid-part="reveal-toggle"] {
+  border-color: var(--ghostid-ink);
+  color: var(--ghostid-surface);
+  background: var(--ghostid-ink);
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-entry"],
+[data-ghostid-theme] [data-ghostid-part="seed-placement"] {
+  display: grid;
+  gap: 0.75rem;
+}
+
 [data-ghostid-theme] [data-ghostid-part="seed-input-grid"] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5625rem;
 }
+
+[data-ghostid-theme] [data-ghostid-part="seed-input-grid"][data-word-count="24"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 [data-ghostid-theme] [data-ghostid-part="seed-input-item"] {
   display: grid;
-  grid-template-columns: 2ch 1fr;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
   align-items: center;
   gap: 0.35rem;
 }
-[data-ghostid-theme] [data-ghostid-part="seed-input-item"] label {
-  color: var(--ghostid-muted);
+
+[data-ghostid-theme] [data-ghostid-part="seed-input-item"] > label {
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
 }
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-input"] {
+  min-block-size: 2.75rem !important;
+  padding: 0.6rem 0.65rem !important;
+  font-family: var(--ghostid-font-mono) !important;
+  font-size: 0.8125rem !important;
+}
+
 [data-ghostid-theme] [data-ghostid-part="placement-slots"] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 0.55rem;
-  margin: 0 0 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5625rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
+
 [data-ghostid-theme] [data-ghostid-part="placement-slot"] {
   inline-size: 100%;
-  overflow-wrap: anywhere;
+  min-block-size: 2.75rem;
+  overflow: hidden;
+  padding-inline: 0.65rem;
   text-align: start;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.75rem;
 }
+
 [data-ghostid-theme] [data-ghostid-part="placement-slot"][data-filled="false"] {
   border-style: dashed;
+  color: var(--ghostid-muted);
+  background: var(--ghostid-field);
 }
+
+[data-ghostid-theme] [data-ghostid-part="placement-slot"][data-match="true"] {
+  border-color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="placement-slot"][data-match="false"] {
+  border-color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
 [data-ghostid-theme] [data-ghostid-part="word-bank"] {
   padding: 1rem;
   border-radius: var(--ghostid-radius);
   background: var(--ghostid-paper);
 }
+
 [data-ghostid-theme] [data-ghostid-part="word-bank-label"] {
   margin: 0 0 0.75rem;
   color: var(--ghostid-slate);
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
+
 [data-ghostid-theme] [data-ghostid-part="word-tiles"] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+
 [data-ghostid-theme] [data-ghostid-part="word-tile"] {
+  min-block-size: 2.25rem;
+  padding-inline: 0.7rem;
   border-radius: 999px;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
-[data-ghostid-theme] [data-ghostid-part="verification-status"][data-state="success"] {
-  color: var(--ghostid-spruce);
-}
-[data-ghostid-theme] [data-ghostid-part="verification-status"][data-state="error"] {
-  color: var(--ghostid-signal);
+  background: var(--ghostid-surface);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.75rem;
 }
 
+[data-ghostid-theme] [data-ghostid-part="verification-status"] {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--ghostid-radius-sm);
+  color: var(--ghostid-slate);
+  background: var(--ghostid-paper);
+  font-size: 0.8125rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="verification-status"][data-state="success"] {
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="verification-status"][data-state="error"] {
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
+/* Identity selection and unlock variants. */
 [data-ghostid-theme] [data-ghostid-part="identity-list"],
 [data-ghostid-theme] [data-ghostid-part="address-list"] {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 [data-ghostid-theme] [data-ghostid-part="identity-card"] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
   inline-size: 100%;
-  gap: 0.15rem;
+  min-block-size: 4.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--ghostid-surface);
   text-align: start;
-}
-[data-ghostid-theme] [data-ghostid-part="identity-name"] {
-  font-size: 1.05rem;
-}
-[data-ghostid-theme] [data-ghostid-part="identity-status"],
-[data-ghostid-theme] [data-ghostid-part="identity-last-used"] {
-  color: var(--ghostid-muted);
-  font-size: 0.87rem;
-}
-[data-ghostid-theme] [data-ghostid-part="last-used-badge"] {
-  color: var(--ghostid-spruce);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-[data-ghostid-theme] [data-ghostid-part="management-actions"] {
-  display: grid;
-  gap: 0.55rem;
-}
-[data-ghostid-theme] [data-ghostid-part="management-actions"] button {
-  text-align: start;
-}
-[data-ghostid-theme] [data-ghostid-part="identity-overview"],
-[data-ghostid-theme] [data-ghostid-part="peer-details"] {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.35rem 1rem;
-  margin: 0;
-}
-[data-ghostid-theme] dt {
-  color: var(--ghostid-muted);
-}
-[data-ghostid-theme] dd {
-  margin: 0;
-}
-[data-ghostid-theme] meter {
-  inline-size: 100%;
-  accent-color: var(--ghostid-spruce);
 }
 
-@media (max-width: 32rem) {
+[data-ghostid-theme] [data-ghostid-part="identity-card"]:hover:not(:disabled),
+[data-ghostid-theme] [data-ghostid-part="identity-card"][data-last-used="true"] {
+  border-color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-name"] {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--ghostid-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-status"],
+[data-ghostid-theme] [data-ghostid-part="identity-last-used"] {
+  color: var(--ghostid-slate);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-last-used"] {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: end;
+}
+
+[data-ghostid-theme] [data-ghostid-part="last-used-badge"] {
+  grid-column: 2;
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.59375rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] [data-ghostid-part="address-preview"],
+[data-ghostid-theme] [data-ghostid-part="address"],
+[data-ghostid-theme] [data-ghostid-part="share-value"] {
+  overflow-wrap: anywhere;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-card"] [data-ghostid-part="address-preview"] {
+  grid-column: 1 / -1;
+  margin-block-start: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-form"] {
+  display: grid;
+  gap: 0.875rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-form"][data-variant="card"] {
+  padding: 1.25rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius-lg);
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"]):has(
+    [data-ghostid-part="unlock-form"][data-variant="split"]
+  ) {
+  inline-size: min(100%, 44rem);
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-form"][data-variant="split"] {
+  grid-template-columns: minmax(11rem, 0.72fr) minmax(14rem, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius-lg);
+  background: linear-gradient(90deg, var(--ghostid-paper) 0 40%, var(--ghostid-surface) 40% 100%);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="unlock-form"][data-variant="split"]
+  [data-ghostid-part="address-preview"] {
+  padding-inline-end: 1.25rem;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"]):has(
+    [data-ghostid-part="unlock-form"][data-variant="focus"]
+  ) {
+  inline-size: min(100%, 25rem);
+  text-align: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-form"][data-variant="focus"] {
+  gap: 1rem;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="unlock-form"][data-variant="focus"]
+  [data-ghostid-part="address-preview"] {
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"]):has(
+    [data-ghostid-part="unlock-form"][data-variant="focus"]
+  )
+  [data-ghostid-part="screen-actions"] {
+  justify-content: center;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  :where(
+    [data-ghostid-part="all-identities-button"],
+    [data-ghostid-part="forgot-password-button"]
+  ) {
+  min-block-size: auto;
+  padding: 0.25rem;
+  border: 0;
+  color: var(--ghostid-slate);
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+/* Exact setup and sign-in geometry from the design prototype. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  inline-size: min(100%, 620px);
+  padding: 30px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"]) {
+  inline-size: min(100%, 600px);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 540px);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="backup-prompt"], [data-ghostid-part="backup-prompt"]) {
+  gap: 20px;
+  padding: 34px 26px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"]) {
+  gap: 18px;
+  padding: 30px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  inline-size: min(100%, 520px);
+  padding: 34px 26px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  inline-size: min(100%, 540px);
+  padding: 32px 26px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  inline-size: min(100%, 520px);
+  padding: 40px 26px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-header"] {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr);
+  align-items: center;
+  gap: 18px 12px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-header"]
+  > :where([data-ghostid-part="screen-title"], [data-ghostid-part="screen-description"]) {
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-header"]
+  > [data-ghostid-part="screen-title"] {
+  font-size: 27px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-header"]
+  > [data-ghostid-part="screen-description"] {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-content"] {
+  gap: 18px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"],
+    [data-ghostid-screen="select-identity"],
+    [data-ghostid-part="select-identity"],
+    [data-ghostid-screen="setup-complete"],
+    [data-ghostid-part="setup-complete"]
+  )
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  inline-size: 100%;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="generate-seed"],
+    [data-ghostid-part="generate-seed"],
+    [data-ghostid-screen="backup-prompt"],
+    [data-ghostid-part="backup-prompt"],
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"],
+    [data-ghostid-screen="name-identity"],
+    [data-ghostid-part="name-identity"],
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"]
+  )
+  > [data-ghostid-part="screen-actions"]
+  :where(
+    [data-intent="primary"],
+    [data-ghostid-part="continue-button"],
+    [data-ghostid-part="verify-button"]
+  ) {
+  flex: 1;
+}
+
+/* Generated phrase: the reveal control is part of the protected paper surface. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-warning"] {
+  display: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-surface"] {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  padding: 20px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 14px;
+  background: var(--ghostid-paper);
+  overflow: hidden;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-surface"]
+  > :where([data-ghostid-part="seed-grid"], [data-ghostid-part="seed-concealed"]) {
+  grid-area: 1 / 1;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-surface"]
+  [data-ghostid-part="seed-grid"][data-variant="grid"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-concealed"] {
+  min-block-size: 164px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  visibility: hidden;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-surface"][data-word-count="24"]
+  [data-ghostid-part="seed-concealed"] {
+  min-block-size: 252px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-cover"] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-cover-message"] {
+  max-inline-size: 280px;
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-cover"] [data-ghostid-part="reveal-toggle"] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ghostid-surface);
+  background: var(--ghostid-ink);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-cover"] [data-ghostid-part="reveal-toggle"] svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-surface"] > [data-ghostid-part="seed-grid"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-surface"]:where(
+    [data-variant="grid"],
+    [data-variant="one-at-a-time"]
+  )[data-revealed="true"]
+  > [data-ghostid-part="reveal-toggle"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-surface"][data-variant="sheet"][data-revealed="true"]
+  > [data-ghostid-part="reveal-toggle"] {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: 20px;
+  z-index: 1;
+  min-block-size: 30px;
+  padding: 0 6px;
+  border: 0;
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-paper);
+  box-shadow: none;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-grid"][data-variant="grid"] {
+  gap: 9px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-word"] {
+  gap: 9px;
+  padding: 9px 11px;
+  border-color: var(--ghostid-border-soft);
+  border-radius: 8px;
+  font-size: 14.5px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-word-number"] {
+  min-inline-size: 16px;
+  font-size: 11px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="backup-acknowledgement"] {
+  padding: 15px 17px;
+  border-radius: 11px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="screen-actions"] {
+  margin-block-start: 2px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Transcription-sheet reveal. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-variant="sheet"][data-ghostid-part="seed-surface"] {
+  padding: 24px 26px;
+  box-shadow: inset 0 0 0 1px var(--ghostid-border-soft);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-sheet"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* One-at-a-time reveal. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-variant="one-at-a-time"][data-ghostid-part="seed-surface"] {
+  justify-items: center;
+  gap: 18px;
+  padding: 26px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-stepper"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  inline-size: 100%;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-position"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme]
+  [data-variant="one-at-a-time"][data-ghostid-part="seed-surface"]
+  [data-ghostid-part="seed-grid"] {
+  min-block-size: 74px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-progress"] {
+  display: flex;
+  gap: 5px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-dot"] {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--ghostid-border);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-word-dot"]:where([data-state="complete"], [data-state="active"]) {
+  background: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-navigation"] {
+  inline-size: 100%;
+  max-inline-size: 340px;
+  gap: 10px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-navigation"]
+  button {
+  min-block-size: 44px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 10px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="generate-seed"], [data-ghostid-part="generate-seed"])
+  [data-ghostid-part="seed-navigation"]
+  [data-ghostid-part="next-word-button"] {
+  border-color: var(--ghostid-spruce);
+  color: var(--ghostid-on-accent);
+  background: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="one-at-a-time-note"] {
+  max-inline-size: 330px;
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Backup checkpoint. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="backup-prompt"], [data-ghostid-part="backup-prompt"])
+  > [data-ghostid-part="screen-content"] {
+  gap: 20px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="backup-notices"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+[data-ghostid-theme] [data-ghostid-part="backup-notice"] {
+  display: flex;
+  gap: 11px;
+  padding: 15px 17px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-paper);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="backup-notice"]:where([data-tone="danger"], [data-tone="signal"]) {
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="backup-notice"]:where([data-tone="warning"], [data-tone="brass"]) {
+  background: var(--ghostid-brass-bg);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="backup-notice"]:where(
+    [data-tone="safe"],
+    [data-tone="positive"],
+    [data-tone="spruce"]
+  ) {
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="notice-icon"] {
+  display: block;
+  flex: none;
+  padding-block-start: 1px;
+  color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="backup-notice"]:where([data-tone="danger"], [data-tone="signal"])
+  [data-ghostid-part="notice-icon"] {
+  color: var(--ghostid-signal);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="backup-notice"]:where([data-tone="warning"], [data-tone="brass"])
+  [data-ghostid-part="notice-icon"] {
+  color: var(--ghostid-brass);
+}
+
+[data-ghostid-theme] [data-ghostid-part="notice-icon"] svg {
+  display: block;
+  inline-size: 17px;
+  block-size: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="notice-copy"] {
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="notice-copy"] strong {
+  font-weight: 600;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="backup-prompt"], [data-ghostid-part="backup-prompt"])
+  [data-ghostid-part="offline-backup-confirmation"] {
+  gap: 12px;
+  padding: 15px 17px;
+  border-width: 1px;
+  border-radius: 11px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="backup-prompt"], [data-ghostid-part="backup-prompt"])
+  [data-ghostid-part="offline-backup-confirmation"]
+  input {
+  inline-size: 19px;
+  block-size: 19px;
+  margin-block-start: 1px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="backup-prompt"], [data-ghostid-part="backup-prompt"])
+  [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Seed verification and restore entry fields. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-entry"]
+  > [data-ghostid-part="field-label"],
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="seed-placement"]
+  > [data-ghostid-part="field-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-entry"] {
+  display: block;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-grid"] {
+  gap: 9px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-item"] {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-control"] {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 0 11px;
+  border: 1.5px solid var(--ghostid-border);
+  border-radius: 9px;
+  background: var(--ghostid-field);
+  transition: border-color 180ms ease;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-control"]:focus-within {
+  border-color: var(--ghostid-spruce);
+  box-shadow: 0 0 0 2.5px var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-item"]:where([data-invalid="true"], [data-match="false"])
+  [data-ghostid-part="seed-input-control"] {
+  border-color: var(--ghostid-signal);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-input-item"][data-match="true"]
+  [data-ghostid-part="seed-input-control"] {
+  border-color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-word-number"] {
+  min-inline-size: 16px;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="seed-word-input"] {
+  min-block-size: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  outline: 0 !important;
+  color: var(--ghostid-ink);
+  background: transparent;
+  box-shadow: none !important;
+  font-family: var(--ghostid-font-mono) !important;
+  font-size: 14.5px !important;
+  font-weight: 500;
+  line-height: 1 !important;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-validity"] {
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-validity"][data-state="invalid"] {
+  color: var(--ghostid-signal);
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-validity"][data-state="empty"] {
+  visibility: hidden;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="seed-entry-progress"] {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: end;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"]) {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr);
+  align-items: center;
+  gap: 18px 12px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  > [data-ghostid-part="screen-header"],
+[data-ghostid-theme]
+  :is([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  > [data-ghostid-part="screen-content"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="step-indicator"] {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="screen-title"] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="screen-description"] {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  :where(
+    [data-ghostid-part="seed-entry"],
+    [data-ghostid-part="seed-placement"],
+    [data-ghostid-part="verification-status"],
+    [data-ghostid-part="screen-actions"],
+    [data-ghostid-part="error-message"]
+  ) {
+  grid-column: 1 / -1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="placement-slots"] {
+  gap: 9px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="placement-slot"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 11px;
+  border: 1.5px dashed var(--ghostid-border);
+  border-radius: 9px;
+  color: var(--ghostid-slate);
+  background: var(--ghostid-field);
+  font-family: var(--ghostid-font-mono);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: start;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="placement-slot"][data-filled="true"] {
+  border-style: solid;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="word-bank"] {
+  padding: 16px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 12px;
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="word-bank-label"] {
+  margin: 0 0 11px;
+  font-family: var(--ghostid-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="word-tiles"] {
+  gap: 7px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="word-tile"] {
+  min-block-size: 0;
+  padding: 9px 13px;
+  border-radius: 20px;
+  font-size: 13.5px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="verification-status"][data-state="idle"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="verify-seed"], [data-ghostid-part="verify-seed"])
+  [data-ghostid-part="verification-status"] {
+  padding: 13px 16px;
+  border: 1px solid var(--ghostid-border-soft);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="verify-seed"],
+    [data-ghostid-part="verify-seed"],
+    [data-ghostid-screen="restore-seed"],
+    [data-ghostid-part="restore-seed"]
+  )
+  [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="restore-seed"], [data-ghostid-part="restore-seed"])
+  [data-ghostid-part="seed-warning"] {
+  display: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="restore-toolbar"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="restore-toolbar"] [data-ghostid-part="screen-eyebrow"] {
+  margin: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="word-count-indicator"] {
+  padding: 6px 13px;
+  border-radius: 7px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-paper);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-entry-controls"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-entry-controls"] [data-ghostid-part="reveal-toggle"] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ghostid-slate);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-mask-toggle"] {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-entry-status"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-entry-status"][data-state="valid"] {
+  color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-match-notice"] {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ghostid-border-soft);
+  border-radius: 10px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-spruce-bg);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* Identity label. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  > [data-ghostid-part="screen-content"] {
+  gap: 20px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  [data-ghostid-part="name-form"] {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  [data-ghostid-part="name-form"]
+  > [data-ghostid-part="field-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  [data-ghostid-part="identity-name-input"] {
+  min-block-size: 52px;
+  padding: 0 16px;
+  border-radius: 11px;
+  color: var(--ghostid-ink);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="name-suggestions"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="name-suggestion"] {
+  min-block-size: 0;
+  padding: 7px 12px;
+  border-radius: 18px;
+  color: var(--ghostid-slate);
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  [data-ghostid-part="screen-actions"] {
+  margin-block-start: 2px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="name-identity"], [data-ghostid-part="name-identity"])
+  [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Device password. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  > [data-ghostid-part="screen-content"] {
+  gap: 18px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-fields"] {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"],
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )
+  [data-ghostid-part="password-field"]
+  > [data-ghostid-part="field-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="create-password"],
+    [data-ghostid-part="create-password"],
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )
+  [data-ghostid-part="password-field"] {
+  display: block;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="password-input"] {
+  min-block-size: 50px;
+  padding: 0 76px 0 14px;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="password-field"]
+  [data-ghostid-part="reveal-toggle"] {
+  inset-inline-end: 8px;
+  inset-block-end: 6px;
+  min-block-size: 38px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--ghostid-slate);
+  font-size: 12px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="password-field"]:nth-of-type(2)
+  [data-ghostid-part="reveal-toggle"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="password-field"]:nth-of-type(2)
+  [data-ghostid-part="password-input"] {
+  padding-inline-end: 14px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="strength-summary"] {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="strength-meter"] {
+  flex: 1;
+  block-size: 5px;
+  border-radius: 3px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="strength-label"] {
+  min-inline-size: 64px;
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: end;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="password-guidance"] {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-warning"] {
+  display: flex;
+  gap: 11px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ghostid-border-soft);
+  border-radius: 10px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-signal-bg);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-warning"] strong {
+  color: var(--ghostid-signal);
+  font-weight: 600;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="create-password"], [data-ghostid-part="create-password"])
+  [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Identity picker. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  > [data-ghostid-part="screen-header"] {
+  display: block;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 25px;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="screen-description"] {
+  margin-block-start: 16px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  > [data-ghostid-part="screen-content"] {
+  gap: 16px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-list"] {
+  gap: 8px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-card"] {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 13px;
+  min-block-size: 0;
+  padding: 14px 15px;
+  border-radius: 12px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-avatar"] {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-copy"] {
+  display: block;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-heading"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-name"] {
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="last-used-badge"] {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--ghostid-spruce-bg);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  vertical-align: 2px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-card"]
+  [data-ghostid-part="address-preview"] {
+  display: block;
+  grid-column: auto;
+  margin-block-start: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-status"] {
+  display: inline;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-last-used"] {
+  display: inline;
+  grid-column: auto;
+  grid-row: auto;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: start;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-security"] {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--ghostid-slate);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  [data-ghostid-part="identity-chevron"] {
+  display: flex;
+  color: var(--ghostid-slate);
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-chevron"] svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  > [data-ghostid-part="screen-actions"] {
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--ghostid-border-soft);
+  margin-block-start: 4px;
+  gap: 8px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  flex: 1;
+  min-block-size: 42px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+
+/* Completion screen. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  > [data-ghostid-part="screen-header"] {
+  display: contents;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  [data-ghostid-part="screen-title"] {
+  order: 1;
+  font-size: 28px;
+  letter-spacing: -0.015em;
+  line-height: 1.14;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  [data-ghostid-part="screen-description"] {
+  order: 3;
+  margin-block-start: 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  [data-ghostid-part="result-indicator"] {
+  order: 0;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0;
+  border: 1px solid var(--ghostid-border-soft);
+  border-radius: 12px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  [data-ghostid-part="result-indicator"]
+  svg {
+  inline-size: 23px;
+  block-size: 23px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="setup-summary"] {
+  order: 2;
+  inline-size: 100%;
+  margin: 0;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+[data-ghostid-theme] [data-ghostid-part="setup-summary-row"] {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border-block-end: 1px solid var(--ghostid-border-soft);
+}
+
+[data-ghostid-theme] [data-ghostid-part="setup-summary-row"]:last-child {
+  border-block-end: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="summary-label"] {
+  color: var(--ghostid-slate);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="summary-value"] {
+  max-inline-size: 58%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ghostid-ink);
+  font-family: var(--ghostid-font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="setup-summary-row"][data-field="keystore"]
+  [data-ghostid-part="summary-value"] {
+  color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  > [data-ghostid-part="screen-content"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  [data-ghostid-part="setup-reminder"] {
+  order: 3;
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 14.5px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  > [data-ghostid-part="screen-actions"]
+  [data-intent="primary"] {
+  flex: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="setup-complete"], [data-ghostid-part="setup-complete"])
+  > [data-ghostid-part="screen-actions"] {
+  order: 4;
+}
+
+/* Unlock variants share semantic anatomy but not layout. */
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  > [data-ghostid-part="screen-header"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="unlock-identity"] {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-identity-copy"] {
+  display: block;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="identity-name"] {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="last-used-badge"] {
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--ghostid-spruce-bg);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="address-preview"] {
+  display: block;
+  margin-block-start: 3px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-controls"] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-password-control"] {
+  position: relative;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="password-input"] {
+  min-block-size: 52px;
+  padding: 0 108px 0 14px;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="password-field"]
+  [data-ghostid-part="reveal-toggle"] {
+  display: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="local-affordance"] {
+  position: absolute;
+  inset-inline-end: 14px;
+  inset-block-start: 50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+[data-ghostid-theme] [data-ghostid-part="local-icon"] {
+  display: flex;
+}
+
+[data-ghostid-theme] [data-ghostid-part="local-icon"] svg {
+  inline-size: 13px;
+  block-size: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme]
+  :where([data-ghostid-screen="enter-password"], [data-ghostid-part="enter-password"])
+  [data-ghostid-part="unlock-button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 48px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-icon"] {
+  display: flex;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-icon"] svg {
+  inline-size: 17px;
+  block-size: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-secondary-actions"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  inline-size: 100%;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unlock-assurance"] {
+  margin: 0;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--ghostid-border-soft);
+  color: var(--ghostid-slate);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Last-used identity card. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"] {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  inline-size: min(100%, 460px);
+  padding: 40px 26px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  > [data-ghostid-part="screen-content"],
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  [data-ghostid-part="unlock-form"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  [data-ghostid-part="unlock-identity"] {
+  order: 1;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  [data-ghostid-part="identity-avatar"] {
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  [data-ghostid-part="unlock-controls"] {
+  order: 2;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  > [data-ghostid-part="screen-actions"] {
+  order: 3;
+  inline-size: 100%;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="card"]
+  [data-ghostid-part="unlock-assurance"] {
+  order: 4;
+}
+
+/* Split unlock fills the available flow host. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"] {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 42% minmax(0, 58%);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  > [data-ghostid-part="screen-content"],
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="unlock-form"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="unlock-identity"] {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-items: flex-start;
+  padding: 22px 16px;
+  border-inline-end: 1px solid var(--ghostid-border);
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="identity-avatar"] {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="unlock-controls"] {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  padding: 34px 28px 8px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="unlock-assurance"] {
+  grid-column: 2;
+  grid-row: 3;
+  margin: 0 28px 34px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  > [data-ghostid-part="screen-actions"] {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 28px 16px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="split"]
+  [data-ghostid-part="all-identities-button"] {
+  display: none;
+}
+
+/* Focus unlock uses a password pill with an embedded arrow action. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  inline-size: min(100%, 412px);
+  padding: 26px;
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  > [data-ghostid-part="screen-content"],
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-form"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-identity"] {
+  flex-direction: column;
+  gap: 18px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="identity-avatar"] {
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 20px;
+  font-size: 22px;
+  box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--ghostid-spruce) 70%, transparent);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="identity-heading"] {
+  justify-content: center;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="identity-name"] {
+  font-size: 22px;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="last-used-badge"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="address-preview"] {
+  margin-block-start: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-controls"] {
+  position: relative;
+  inline-size: 100%;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="password-input"] {
+  min-block-size: 52px;
+  padding: 0 58px 0 16px;
+  border-radius: 26px;
+  text-align: start;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="local-affordance"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-button"] {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  inline-size: 40px;
+  min-block-size: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-button-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-assurance"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  > [data-ghostid-part="screen-actions"] {
+  inline-size: 100%;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="enter-password"],
+    [data-ghostid-part="enter-password"]
+  )[data-variant="focus"]
+  [data-ghostid-part="unlock-secondary-actions"] {
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Linking and transfer. */
+[data-ghostid-theme] [data-ghostid-part="waiting-indicator"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="waiting-pulse"] {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--ghostid-spruce);
+  animation: ghostid-reference-pulse 1.35s ease-in-out infinite;
+}
+
+[data-ghostid-theme] [data-ghostid-part="waiting-pulse"][data-index="2"] {
+  animation-delay: 120ms;
+}
+
+[data-ghostid-theme] [data-ghostid-part="waiting-pulse"][data-index="3"] {
+  animation-delay: 240ms;
+}
+
+[data-ghostid-theme] [data-ghostid-part="waiting-status"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
+    [data-ghostid-part="join-receiving"]
+  )
+  [data-ghostid-part="screen-content"] {
+  justify-items: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="qr-container"] {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 14rem);
+  min-block-size: 12rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border: 0.75rem solid var(--ghostid-surface);
+  border-radius: var(--ghostid-radius-lg);
+  color: var(--ghostid-ink);
+  background: var(--ghostid-paper);
+  box-shadow: 0 0 0 1px var(--ghostid-border);
+}
+
+[data-ghostid-theme] [data-ghostid-part="qr-code"] {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+[data-ghostid-theme] [data-ghostid-part="qr-fallback"] {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 10rem;
+  overflow: auto;
+  color: var(--ghostid-ink);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-value-field"],
+[data-ghostid-theme] [data-ghostid-part="join-value-field"] {
+  gap: 0.5rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="session-expiry"] {
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="peer-details"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius);
+  background: var(--ghostid-field);
+  font-size: 0.8125rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="peer-details"] dt {
+  color: var(--ghostid-slate);
+}
+
+[data-ghostid-theme] [data-ghostid-part="peer-details"] dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ghostid-ink);
+  font-weight: 600;
+}
+
+[data-ghostid-theme] [data-ghostid-part="sas-prompt"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="sas-words"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 1rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="sas-word"] {
+  position: relative;
+  padding: 0.85rem 0.45rem 0.65rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius-sm);
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+[data-ghostid-theme] [data-ghostid-part="sas-word"]::before {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0.3rem;
+  color: var(--ghostid-muted);
+  font-size: 0.55rem;
+  content: attr(data-index);
+}
+
+/* Management. */
+[data-ghostid-theme] [data-ghostid-part="identity-overview"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.45rem 1rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius);
+  background: var(--ghostid-paper);
+  font-size: 0.8125rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-overview"] dt {
+  color: var(--ghostid-slate);
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-overview"] dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ghostid-ink);
+  font-weight: 600;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-fingerprint"] {
+  font-family: var(--ghostid-font-mono);
+}
+
+[data-ghostid-theme] [data-ghostid-part="address-item"] {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius);
+  background: var(--ghostid-field);
+}
+
+[data-ghostid-theme] [data-ghostid-part="chain-name"] {
+  color: var(--ghostid-spruce);
+  font-family: var(--ghostid-font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-actions"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-actions"] button {
+  min-block-size: 3.5rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--ghostid-surface);
+  text-align: start;
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-actions"] [data-ghostid-part="delete-action"] {
+  grid-column: 1 / -1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-select"] {
+  cursor: pointer;
+}
+
+/* Result, loading, and invalid-host states. */
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="setup-complete"],
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-screen="flow-result"],
+    [data-ghostid-part="setup-complete"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"],
+    [data-ghostid-part="flow-result"]
+  ):not(:has([data-ghostid-part="result-indicator"]))
+  [data-ghostid-part="screen-header"]::before {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin-block-end: 1rem;
+  border-radius: 50%;
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+  font-family: var(--ghostid-font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  content: "\2713";
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-screen="flow-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"],
+    [data-ghostid-part="flow-result"]
+  )[data-state="error"]:not(:has([data-ghostid-part="result-indicator"]))
+  [data-ghostid-part="screen-header"]::before {
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+  content: "!";
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-indicator"] {
+  display: grid;
+  place-items: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  margin-inline: auto;
+  border-radius: 50%;
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-symbol"]::before {
+  font-family: var(--ghostid-font-mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  content: "\2713";
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-symbol"]:has(svg)::before {
+  content: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-icon"] {
+  display: grid;
+  place-items: center;
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-symbol"] svg {
+  display: block;
+  inline-size: 23px;
+  block-size: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-indicator"][data-state="error"] {
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="result-indicator"][data-state="error"]
+  [data-ghostid-part="result-symbol"]::before {
+  content: "!";
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="result-indicator"][data-state="error"]
+  [data-ghostid-part="result-symbol"]:has(svg)::before {
+  content: none;
+}
+
+[data-ghostid-theme]
+  :where(
+    [data-ghostid-screen="setup-complete"],
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-screen="flow-result"],
+    [data-ghostid-part="setup-complete"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"],
+    [data-ghostid-part="flow-result"]
+  )
+  [data-ghostid-part="screen-content"] {
+  justify-items: center;
+}
+
+/*
+ * Prototype-precision linking layouts. These selectors deliberately include
+ * the screen root in their specificity so a consumer can keep ScreenFrame's
+ * semantic header/content/footer anatomy without inheriting its generic grid.
+ */
+[data-ghostid-theme] :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  inline-size: min(100%, 540px);
+  padding: 34px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="step-indicator"] {
+  font-size: 10.5px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 27px;
+  letter-spacing: -0.01em;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="screen-description"] {
+  max-inline-size: none;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="clone-warning"]:has(> [data-ghostid-part="share-notices"]) {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 12px;
+  background: transparent;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notices"] {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  background: var(--ghostid-border);
+  list-style: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice"] {
+  min-inline-size: 0;
+  padding: 14px 16px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice"][data-notice="control"] {
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice"][data-notice="encryption"] {
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice"][data-notice="verification"] {
+  background: var(--ghostid-brass-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice-copy"],
+[data-ghostid-theme] [data-ghostid-part="share-notice-title"],
+[data-ghostid-theme] [data-ghostid-part="share-notice-description"] {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice-title"] {
+  font-weight: 600;
+}
+
+[data-ghostid-theme] [data-ghostid-part="share-notice-description"] {
+  margin-inline-start: 0.28em;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="begin-share-button"] {
+  flex: 1;
+  border-color: var(--ghostid-brass);
+  color: var(--ghostid-on-brass);
+  background: var(--ghostid-brass);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-start"], [data-ghostid-part="share-start"])
+  [data-ghostid-part="begin-share-button"]:hover:not(:disabled) {
+  border-color: var(--ghostid-brass);
+  color: var(--ghostid-on-brass);
+  background: color-mix(in srgb, var(--ghostid-brass) 88%, var(--ghostid-ink));
+}
+
+[data-ghostid-theme] :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  inline-size: min(100%, 540px);
+  padding: 30px 26px;
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="step-indicator"] {
+  order: 1;
+  font-size: 10.5px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="screen-title"] {
+  order: 2;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="qr-container"] {
+  order: 3;
+  inline-size: auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="qr-code"] {
+  inline-size: 168px;
+  block-size: 168px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="qr-fallback"] {
+  inline-size: 168px;
+  block-size: 168px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="share-value-field"] {
+  order: 4;
+  inline-size: min(100%, 380px);
+  gap: 7px;
+  padding: 13px 15px;
+  border: 1px dashed var(--ghostid-border);
+  border-radius: 11px;
+  background: var(--ghostid-field);
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  input[data-ghostid-part="share-value"] {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--ghostid-ink);
+  background: transparent;
+  font-family: var(--ghostid-font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-align: center;
+  text-transform: none;
+  word-break: break-all;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  [data-ghostid-part="screen-description"] {
+  order: 5;
+  max-inline-size: 400px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  :is([data-ghostid-part="session-countdown"], [data-ghostid-part="session-expiry"]) {
+  order: 6;
+  max-inline-size: 400px;
+  margin: -8px 0 0;
+  color: var(--ghostid-slate);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  > [data-ghostid-part="screen-actions"] {
+  order: 7;
+  inline-size: min(100%, 380px);
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="share-code"], [data-ghostid-part="share-code"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  flex: 1;
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Waiting and transfer stages are vertically centered like the prototype. */
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
+    [data-ghostid-part="join-receiving"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  inline-size: 100%;
+  max-inline-size: none;
+  min-block-size: 100%;
+  padding: 40px 26px;
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
+    [data-ghostid-part="join-receiving"]
+  )
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
+    [data-ghostid-part="join-receiving"]
+  )
+  :is(
+    [data-ghostid-part="step-indicator"],
+    [data-ghostid-part="step-track"],
+    [data-ghostid-part="screen-description"]
+  ) {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  [data-ghostid-part="waiting-indicator"] {
+  order: 1;
+  inline-size: 38px;
+  block-size: 38px;
+  border: 2.5px solid var(--ghostid-border);
+  border-block-start-color: var(--ghostid-spruce);
+  background: transparent;
+  animation: ghostid-reference-spin 1s linear infinite;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  [data-ghostid-part="waiting-pulse"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  [data-ghostid-part="screen-title"] {
+  order: 2;
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  [data-ghostid-part="waiting-status"] {
+  order: 3;
+  max-inline-size: 390px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  :is([data-ghostid-part="session-countdown"], [data-ghostid-part="session-expiry"]) {
+  order: 4;
+  margin: -9px 0 0;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 11.5px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  > [data-ghostid-part="screen-actions"] {
+  order: 5;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="creating-session"],
+    [data-ghostid-screen="awaiting-device"],
+    [data-ghostid-screen="join-connecting"],
+    [data-ghostid-part="creating-session"],
+    [data-ghostid-part="awaiting-device"],
+    [data-ghostid-part="join-connecting"]
+  )
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 44px;
+  padding-inline: 20px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  ) {
+  gap: 20px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  )
+  [data-ghostid-part="waiting-indicator"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  )
+  [data-ghostid-part="transfer-progress"] {
+  order: 1;
+  inline-size: min(100%, 360px);
+  block-size: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ghostid-border-soft);
+  accent-color: var(--ghostid-spruce);
+  appearance: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-webkit-progress-bar {
+  border-radius: 4px;
+  background: var(--ghostid-border-soft);
+}
+
+[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-moz-progress-bar {
+  border-radius: 4px;
+  background: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  )
+  [data-ghostid-part="screen-title"] {
+  order: 2;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  )
+  [data-ghostid-part="waiting-status"] {
+  order: 3;
+  max-inline-size: 400px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-receiving"],
+    [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-receiving"]
+  )
+  > [data-ghostid-part="screen-actions"] {
+  order: 4;
+  margin: 0;
+}
+
+/* Shared short-authentication-string review cards. */
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  inline-size: min(100%, 560px);
+  padding: 28px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-compare-words"], [data-ghostid-part="join-compare-words"]) {
+  inline-size: min(100%, 540px);
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  > [data-ghostid-part="screen-header"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  > [data-ghostid-part="screen-content"] {
+  gap: 17px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="step-indicator"] {
+  color: var(--ghostid-brass);
+  font-size: 10.5px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="screen-title"] {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="screen-description"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-prompt"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-words"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 20px 20px 0;
+  border: 1.5px solid var(--ghostid-brass);
+  border-block-end: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--ghostid-brass-bg);
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-words"]:not(:has(+ [data-ghostid-part="sas-security-note"])) {
+  padding-block-end: 20px;
+  border-block-end: 1.5px solid var(--ghostid-brass);
+  border-radius: 14px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-word"] {
+  position: static;
+  min-inline-size: 0;
+  padding: 13px 10px;
+  border-color: var(--ghostid-border-soft);
+  border-radius: 9px;
+  background: var(--ghostid-surface);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-word"]::before {
+  position: static;
+  display: block;
+  margin-block-end: 6px;
+  color: var(--ghostid-slate);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-security-note"] {
+  margin: -17px 0 0;
+  padding: 14px 20px 20px;
+  border: 1.5px solid var(--ghostid-brass);
+  border-block-start: 0;
+  border-radius: 0 0 14px 14px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-brass-bg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme] [data-ghostid-part="approval-heading"] {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ghostid-border);
+  border-block-end: 0;
+  border-radius: 12px 12px 0 0;
+  color: var(--ghostid-slate);
+  background: var(--ghostid-field);
+  font-family: var(--ghostid-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] [data-ghostid-part="approval-heading"] + [data-ghostid-part="peer-details"] {
+  margin-block-start: -17px;
+  border-radius: 0 0 12px 12px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="peer-details"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ghostid-surface);
+  font-size: 13px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="peer-details"]
+  :is(dt, dd) {
+  padding: 11px 14px;
+  border-block-start: 1px solid var(--ghostid-border-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="peer-details"]
+  dt {
+  padding-inline-end: 7px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="peer-details"]
+  dd {
+  padding-inline-start: 7px;
+  font-family: var(--ghostid-font-mono);
+  text-align: end;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-confirmation"] {
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  [data-ghostid-part="sas-confirmation"]
+  input {
+  inline-size: 19px;
+  block-size: 19px;
+  accent-color: var(--ghostid-brass);
+}
+
+[data-ghostid-theme] [data-ghostid-part="transfer-gate-note"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  :is([data-ghostid-part="approve-button"], [data-ghostid-part="confirm-button"]) {
+  flex: 1;
+  border-color: var(--ghostid-brass);
+  color: var(--ghostid-on-brass);
+  background: var(--ghostid-brass);
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="review-device"],
+    [data-ghostid-screen="join-compare-words"],
+    [data-ghostid-part="review-device"],
+    [data-ghostid-part="join-compare-words"]
+  )
+  :is([data-ghostid-part="approve-button"], [data-ghostid-part="confirm-button"]):hover:not(
+    :disabled
+  ) {
+  border-color: var(--ghostid-brass);
+  color: var(--ghostid-on-brass);
+  background: color-mix(in srgb, var(--ghostid-brass) 88%, var(--ghostid-ink));
+}
+
+/* Join-by-code keeps scan and paste paths in the same semantic footer. */
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"]) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 18px 10px;
+  inline-size: min(100%, 520px);
+  padding: 30px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  > :is(
+    [data-ghostid-part="screen-header"],
+    [data-ghostid-part="screen-content"],
+    [data-ghostid-part="screen-actions"]
+  ) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  :is(
+    [data-ghostid-part="step-indicator"],
+    [data-ghostid-part="screen-title"],
+    [data-ghostid-part="screen-description"],
+    [data-ghostid-part="error-message"],
+    [data-ghostid-part="scanner-preview"],
+    [data-ghostid-part="manual-entry-divider"],
+    [data-ghostid-part="scan-button"],
+    [data-ghostid-part="join-value-field"]
+  ) {
+  grid-column: 1 / -1;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="step-indicator"] {
+  order: 1;
+  font-size: 10.5px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="screen-title"] {
+  order: 2;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="screen-description"] {
+  order: 3;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="scan-button"] {
+  position: relative;
+  order: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-block-size: 170px;
+  overflow: hidden;
+  border-radius: 14px;
+  color: var(--ghostid-slate);
+  background: var(--ghostid-paper);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="scan-button"]::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 16px;
+  block-size: 2px;
+  background: var(--ghostid-spruce);
+  opacity: 0.75;
+  content: "";
+  animation: ghostid-reference-scan 2.4s ease-in-out infinite alternate;
+}
+
+/* The semantic preview mirrors the prototype frame while allowing a camera
+   adapter to paint a real stream beneath the non-interactive scan overlay. */
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="scanner-preview"] {
+  position: relative;
+  isolation: isolate;
+  order: 4;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 170px;
+  min-block-size: 170px;
+  overflow: hidden;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 14px;
+  color: var(--ghostid-slate);
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="scanner-preview"]::before {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 0;
+  inset-inline: 16px;
+  block-size: 2px;
+  background: var(--ghostid-spruce);
+  opacity: 0.75;
+  pointer-events: none;
+  content: "";
+  animation: ghostid-reference-scan 2.4s ease-in-out infinite alternate;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scanner-video"] {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  background: var(--ghostid-ink);
+  object-fit: cover;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    visibility 180ms ease;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scanner-video"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="idle"]
+  [data-ghostid-part="scanner-video"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scanner-overlay"] {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 14px;
+  color: var(--ghostid-slate);
+  text-align: center;
+  pointer-events: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scanner-guide"] {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  flex: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scanner-guide"] svg {
+  display: block;
+  inline-size: 30px;
+  block-size: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scanner-preview-label"] {
+  max-inline-size: 24rem;
+  font-family: var(--ghostid-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scanner-overlay"] {
+  justify-content: flex-end;
+  color: #ffffff;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 10%),
+    transparent 36%,
+    transparent 55%,
+    rgb(0 0 0 / 58%)
+  );
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scanner-guide"] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: min(38%, 112px);
+  block-size: min(68%, 112px);
+  border: 2px solid rgb(255 255 255 / 88%);
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 10%);
+  transform: translate(-50%, -50%);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scanner-guide"]
+  svg {
+  display: none;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scanner-preview-label"] {
+  z-index: 1;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 54%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 65%);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="manual-entry-divider"] {
+  order: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] [data-ghostid-part="manual-entry-divider"]::before,
+[data-ghostid-theme] [data-ghostid-part="manual-entry-divider"]::after {
+  block-size: 1px;
+  flex: 1;
+  background: var(--ghostid-border);
+  content: "";
+}
+
+/* Retain the old scan-button anatomy as a package-compatible fallback. If an
+   implementation nests it inside the preview, it becomes the full-frame hit
+   target without obscuring the camera or semantic overlay. */
+[data-ghostid-theme] [data-ghostid-part="scanner-preview"] [data-ghostid-part="scan-button"] {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  color: transparent;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"]
+  [data-ghostid-part="scan-button"]::before {
+  display: none;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"]
+  [data-ghostid-part="scan-button"]:hover:not(:disabled),
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"]
+  [data-ghostid-part="scan-button"]:active:not(:disabled) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"]
+  [data-ghostid-part="scan-button"]:focus-visible {
+  outline: 2px solid var(--ghostid-focus-ring);
+  outline-offset: -3px;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="scanner-preview"][data-state="scanning"]
+  [data-ghostid-part="scan-button"]:disabled {
+  border: 0;
+  color: transparent;
+  background: transparent;
+  cursor: progress;
+  opacity: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scan-icon"],
+[data-ghostid-theme] [data-ghostid-part="scan-icon"] svg {
+  display: block;
+  inline-size: 30px;
+  block-size: 30px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="scan-icon"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="join-value-field"] {
+  order: 6;
+  gap: 7px;
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  textarea[data-ghostid-part="join-value-input"] {
+  min-block-size: 50px;
+  max-block-size: 84px;
+  padding: 14px 15px;
+  border-radius: 11px;
+  font-family: var(--ghostid-font-mono);
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-transform: none;
+  resize: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  :is([data-ghostid-part="cancel-button"], [data-ghostid-part="continue-button"]) {
+  order: 7;
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+  [data-ghostid-part="continue-button"] {
+  inline-size: 100%;
+}
+
+/* Imported keystores remain locked until this compact local password gate. */
+[data-ghostid-theme] :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  inline-size: min(100%, 480px);
+  padding: 36px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  > [data-ghostid-part="screen-header"] {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="step-track"] {
+  display: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="step-indicator"] {
+  font-size: 10.5px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="screen-description"] {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="screen-content"]
+  form {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="field-label"] {
+  gap: 7px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  input[data-ghostid-part="password-input"] {
+  min-block-size: 52px;
+  padding-inline: 14px 78px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  form
+  [data-ghostid-part="reveal-toggle"] {
+  position: absolute;
+  inset-block-end: 7px;
+  inset-inline-end: 7px;
+  min-block-size: 38px;
+  padding-inline: 10px;
+  border: 0;
+  color: var(--ghostid-slate);
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 48px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="join-unlock"], [data-ghostid-part="join-unlock"])
+  [data-ghostid-part="unlock-button"] {
+  flex: 1;
+}
+
+/* Linking terminal screens use the prototype's compact left-aligned result. */
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  ) {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  inline-size: min(100%, 500px);
+  padding: 40px 26px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="result-indicator"] {
+  order: 1;
+  inline-size: 42px;
+  block-size: 42px;
+  margin: 0;
+  border-radius: 12px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="result-symbol"]
+  svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="screen-title"] {
+  order: 2;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  line-height: 1.16;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="screen-description"] {
+  order: 3;
+  max-inline-size: none;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="result-detail"] {
+  order: 4;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 10px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-field);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  > [data-ghostid-part="error-message"] {
+  order: 4;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  [data-ghostid-part="result-detail"][data-detail="risk"] {
+  border-color: transparent;
+  background: var(--ghostid-brass-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="result-indicator"][data-terminal-state="success"] {
+  border: 0;
+  color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="result-indicator"]:is(
+    [data-terminal-state="denied"],
+    [data-terminal-state="error"]
+  ) {
+  border: 0;
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="result-indicator"]:is(
+    [data-terminal-state="cancelled"],
+    [data-terminal-state="timeout"]
+  ) {
+  border: 1px solid var(--ghostid-border);
+  color: var(--ghostid-slate);
+  background: var(--ghostid-field);
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  > [data-ghostid-part="screen-actions"] {
+  order: 5;
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="share-result"],
+    [data-ghostid-screen="join-result"],
+    [data-ghostid-part="share-result"],
+    [data-ghostid-part="join-result"]
+  )
+  > [data-ghostid-part="screen-actions"]
+  button {
+  flex: 1;
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Prototype-precision identity management. */
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  inline-size: min(100%, 580px);
+  max-block-size: 100%;
+  overflow-y: auto;
+  padding: 30px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  > [data-ghostid-part="screen-header"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="screen-title"] {
+  display: flex;
+  grid-column: 1;
+  align-items: center;
+  gap: 13px;
+  font-size: 21px;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-avatar"] {
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-heading-copy"] {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-name"] {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-status"] {
+  color: var(--ghostid-spruce);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="screen-header-actions"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="lock-button"] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 38px;
+  padding-inline: 14px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+[data-ghostid-theme] :is([data-ghostid-part="lock-icon"], [data-ghostid-part="lock-icon"] svg) {
+  display: block;
+  inline-size: 15px;
+  block-size: 15px;
+  flex: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="lock-icon"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-status-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  > [data-ghostid-part="screen-content"] {
+  gap: 18px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="identity-public-data"] {
+  overflow: hidden;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 12px;
+  background: var(--ghostid-surface);
+}
+
+[data-ghostid-theme] [data-ghostid-part="public-data-heading"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 15px;
+  color: var(--ghostid-slate);
+  background: var(--ghostid-field);
+  font-family: var(--ghostid-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] [data-ghostid-part="overview-icon"],
+[data-ghostid-theme] [data-ghostid-part="overview-icon"] svg {
+  display: block;
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="overview-icon"] svg,
+[data-ghostid-theme] [data-ghostid-part="management-action-heading"] svg,
+[data-ghostid-theme] [data-ghostid-part="action-chevron"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="address-list"] {
+  display: block;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="address-item"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 15px;
+  border: 0;
+  border-block-start: 1px solid var(--ghostid-border-soft);
+  border-radius: 0;
+  background: var(--ghostid-surface);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="chain-name"] {
+  color: var(--ghostid-slate);
+  font-family: var(--ghostid-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="address"] {
+  max-inline-size: 56%;
+  overflow: hidden;
+  color: var(--ghostid-ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-overview"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--ghostid-surface);
+  font-size: 13px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-overview"]
+  :is(dt, dd) {
+  padding: 12px 15px;
+  border-block-start: 1px solid var(--ghostid-border-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-overview"]
+  dt {
+  padding-inline-end: 7px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="identity-overview"]
+  dd {
+  grid-column: auto;
+  grid-row: auto;
+  padding-inline-start: 7px;
+  overflow: hidden;
+  font-family: var(--ghostid-font-mono);
+  font-size: 12.5px;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="management-actions"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="management-actions"]
+  button {
+  display: flex;
+  grid-column: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: var(--ghostid-surface);
+  text-align: start;
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-action-leading"] {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-action-heading"] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ghostid-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-part="rename-icon"],
+    [data-ghostid-part="change-password-icon"],
+    [data-ghostid-part="auto-lock-icon"],
+    [data-ghostid-part="reveal-seed-icon"],
+    [data-ghostid-part="delete-icon"],
+    [data-ghostid-part="action-chevron"]
+  ),
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-part="rename-icon"],
+    [data-ghostid-part="change-password-icon"],
+    [data-ghostid-part="auto-lock-icon"],
+    [data-ghostid-part="reveal-seed-icon"],
+    [data-ghostid-part="delete-icon"],
+    [data-ghostid-part="action-chevron"]
+  )
+  svg {
+  display: block;
+  inline-size: 17px;
+  block-size: 17px;
+  flex: none;
+}
+
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-part="rename-icon"],
+    [data-ghostid-part="change-password-icon"],
+    [data-ghostid-part="auto-lock-icon"],
+    [data-ghostid-part="delete-icon"]
+  ) {
+  color: var(--ghostid-slate);
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-seed-icon"],
+[data-ghostid-theme] [data-ghostid-part="action-chevron"][data-action="reveal-seed"] {
+  color: var(--ghostid-brass);
+}
+
+[data-ghostid-theme] [data-ghostid-part="management-action-description"] {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--ghostid-slate);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme] [data-ghostid-part="action-chevron"] {
+  display: flex;
+  color: var(--ghostid-slate);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="reveal-seed-action"] {
+  border-color: var(--ghostid-brass);
+  background: var(--ghostid-brass-bg);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="reveal-seed-action"]
+  [data-ghostid-part="management-action-description"] {
+  color: var(--ghostid-ink);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  [data-ghostid-part="delete-action"] {
+  border-color: color-mix(in srgb, var(--ghostid-signal) 45%, var(--ghostid-border));
+  background: var(--ghostid-signal-bg);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+  > [data-ghostid-part="screen-actions"] {
+  display: none;
+}
+
+/* Compact management subflows. */
+[data-ghostid-theme]
+  :is(
+    [data-ghostid-screen="rename-identity"],
+    [data-ghostid-screen="change-password"],
+    [data-ghostid-screen="reveal-seed"],
+    [data-ghostid-screen="auto-lock-settings"],
+    [data-ghostid-part="rename-identity"],
+    [data-ghostid-part="change-password"],
+    [data-ghostid-part="reveal-seed"],
+    [data-ghostid-part="auto-lock-settings"]
+  ) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"]) {
+  gap: 18px;
+  inline-size: min(100%, 480px);
+  padding: 36px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 25px;
+  line-height: 1.18;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  [data-ghostid-part="screen-description"] {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  [data-ghostid-part="field-label"] {
+  gap: 0;
+  font-size: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  input[data-ghostid-part="identity-name-input"] {
+  min-block-size: 52px;
+  padding-inline: 16px;
+  border-radius: 11px;
+  font-size: 17px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="rename-identity"], [data-ghostid-part="rename-identity"])
+  [data-ghostid-part="save-button"] {
+  flex: 1;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"]) {
+  gap: 16px;
+  inline-size: min(100%, 520px);
+  padding: 30px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 25px;
+  line-height: 1.18;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  [data-ghostid-part="screen-description"] {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  :is([data-ghostid-part="current-password-group"], [data-ghostid-part="new-password-group"]) {
+  display: grid;
+  gap: 10px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  [data-ghostid-part="field-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  [data-ghostid-part="password-field"] {
+  gap: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  input[data-ghostid-part="password-input"] {
+  min-block-size: 50px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="password-divider"] {
+  block-size: 1px;
+  margin-block: 2px;
+  background: var(--ghostid-border);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="change-password"], [data-ghostid-part="change-password"])
+  [data-ghostid-part="save-button"] {
+  flex: 1;
+}
+
+[data-ghostid-theme] :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]) {
+  gap: 17px;
+  inline-size: min(100%, 520px);
+  padding: 34px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]):has(
+    [data-ghostid-part="seed-grid"]
+  ) {
+  gap: 16px;
+  inline-size: min(100%, 600px);
+  padding: 30px 26px 34px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-eyebrow"],
+[data-ghostid-theme] [data-ghostid-part="reveal-countdown"] {
+  margin: 0;
+  color: var(--ghostid-brass);
+  font-family: var(--ghostid-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+[data-ghostid-theme] :is([data-ghostid-part="reveal-icon"], [data-ghostid-part="hide-icon"]),
+[data-ghostid-theme] :is([data-ghostid-part="reveal-icon"], [data-ghostid-part="hide-icon"]) svg {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+}
+
+[data-ghostid-theme] :is([data-ghostid-part="reveal-icon"], [data-ghostid-part="hide-icon"]) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-toolbar"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-toolbar"] > [data-ghostid-part="done-button"] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 34px;
+  padding-inline: 13px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-toolbar"] [data-ghostid-part="reveal-toggle"] {
+  font: inherit;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="reveal-toolbar"]
+  :is([data-ghostid-part="hide-icon"], [data-ghostid-part="hide-icon"] svg) {
+  display: block;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-toolbar"] [data-ghostid-part="hide-icon"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 25px;
+  line-height: 1.18;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]):has(
+    [data-ghostid-part="revealed-seed-surface"]
+  )
+  [data-ghostid-part="screen-title"] {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  [data-ghostid-part="screen-description"] {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-warning"] {
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-signal-bg);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]):has(
+    [data-ghostid-part="reveal-warning"]
+  )
+  [data-ghostid-part="password-field"]
+  [data-ghostid-part="field-label"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]):has(
+    [data-ghostid-part="reveal-warning"]
+  )
+  [data-ghostid-part="password-field"] {
+  gap: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"]):has(
+    [data-ghostid-part="reveal-warning"]
+  )
+  input[data-ghostid-part="password-input"] {
+  min-block-size: 52px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="revealed-seed-surface"] {
+  padding: 20px;
+  border: 1px solid var(--ghostid-border);
+  border-radius: 14px;
+  background: var(--ghostid-paper);
+}
+
+[data-ghostid-theme] [data-ghostid-part="revealed-seed-surface"] [data-ghostid-part="seed-grid"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="revealed-seed-surface"][data-word-count="24"]
+  [data-ghostid-part="seed-grid"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+[data-ghostid-theme] [data-ghostid-part="reveal-note"] {
+  margin: 0;
+  color: var(--ghostid-slate);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="reveal-seed"], [data-ghostid-part="reveal-seed"])
+  [data-ghostid-part="reveal-button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 1;
+  border-color: var(--ghostid-brass);
+  color: var(--ghostid-on-brass);
+  background: var(--ghostid-brass);
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"]) {
+  gap: 17px;
+  inline-size: min(100%, 500px);
+  padding: 34px 26px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  > :is([data-ghostid-part="screen-header"], [data-ghostid-part="screen-content"]) {
+  display: contents;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  [data-ghostid-part="screen-title"] {
+  font-size: 25px;
+  line-height: 1.18;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  [data-ghostid-part="screen-description"] {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  [data-ghostid-part="auto-lock-select"] {
+  min-block-size: 52px;
+  border-radius: 11px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-choice-group"] {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-legend"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-options"] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--ghostid-border);
+  border-radius: 11px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  cursor: pointer;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option"][data-state="selected"] {
+  border-color: var(--ghostid-spruce);
+  background: var(--ghostid-spruce-bg);
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-radio"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option-indicator"] {
+  display: grid;
+  place-items: center;
+  inline-size: 17px;
+  block-size: 17px;
+  flex: none;
+  border: 2px solid var(--ghostid-slate);
+  border-radius: 50%;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="auto-lock-option"][data-state="selected"]
+  [data-ghostid-part="auto-lock-option-indicator"] {
+  border-color: var(--ghostid-spruce);
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="auto-lock-option"][data-state="selected"]
+  [data-ghostid-part="auto-lock-option-indicator"]::after {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--ghostid-spruce);
+  content: "";
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option-copy"] {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option-label"] {
+  color: var(--ghostid-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[data-ghostid-theme] [data-ghostid-part="auto-lock-option-description"] {
+  color: var(--ghostid-slate);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  > [data-ghostid-part="screen-actions"] {
+  gap: 10px;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  > [data-ghostid-part="screen-actions"]
+  button {
+  min-block-size: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="auto-lock-settings"], [data-ghostid-part="auto-lock-settings"])
+  [data-ghostid-part="save-button"] {
+  flex: 1;
+}
+
+[data-ghostid-theme] [data-ghostid-part="flow-loading"],
+[data-ghostid-theme] [data-ghostid-part="unknown-screen"] {
+  align-self: center;
+  justify-self: center;
+  max-inline-size: 28rem;
+  margin: 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--ghostid-border);
+  border-radius: var(--ghostid-radius);
+  color: var(--ghostid-slate);
+  background: var(--ghostid-paper);
+  font-size: 0.875rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="flow-loading"] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+[data-ghostid-theme] [data-ghostid-part="flow-loading"]::before {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 2px solid var(--ghostid-border);
+  border-block-start-color: var(--ghostid-spruce);
+  border-radius: 50%;
+  content: "";
+  animation: ghostid-reference-spin 800ms linear infinite;
+}
+
+[data-ghostid-theme] [data-ghostid-part="unknown-screen"] {
+  color: var(--ghostid-signal);
+  background: var(--ghostid-signal-bg);
+}
+
+@keyframes ghostid-reference-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4375rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ghostid-reference-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ghostid-reference-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-0.16rem);
+  }
+}
+
+@keyframes ghostid-reference-scan {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: translateY(140px);
+  }
+}
+
+@media (max-width: 40rem) {
+  [data-ghostid-theme]
+    :where(
+      [data-ghostid-screen],
+      [data-ghostid-part="welcome"],
+      [data-ghostid-part="choose-action"],
+      [data-ghostid-part="generate-seed"],
+      [data-ghostid-part="backup-prompt"],
+      [data-ghostid-part="verify-seed"],
+      [data-ghostid-part="restore-seed"],
+      [data-ghostid-part="name-identity"],
+      [data-ghostid-part="create-password"],
+      [data-ghostid-part="select-identity"],
+      [data-ghostid-part="enter-password"],
+      [data-ghostid-part="setup-complete"],
+      [data-ghostid-part="share-start"],
+      [data-ghostid-part="creating-session"],
+      [data-ghostid-part="share-code"],
+      [data-ghostid-part="awaiting-device"],
+      [data-ghostid-part="review-device"],
+      [data-ghostid-part="transferring"],
+      [data-ghostid-part="share-result"],
+      [data-ghostid-part="join-enter-key"],
+      [data-ghostid-part="join-connecting"],
+      [data-ghostid-part="join-compare-words"],
+      [data-ghostid-part="join-receiving"],
+      [data-ghostid-part="join-unlock"],
+      [data-ghostid-part="join-result"],
+      [data-ghostid-part="identity-home"],
+      [data-ghostid-part="rename-identity"],
+      [data-ghostid-part="change-password"],
+      [data-ghostid-part="reveal-seed"],
+      [data-ghostid-part="auto-lock-settings"],
+      [data-ghostid-part="flow-result"],
+      [data-ghostid-part="persisting"],
+      [data-ghostid-part="unlocking"]
+    ) {
+    align-self: start;
+    padding: 1.625rem 1.125rem 1.5rem;
+  }
+
   [data-ghostid-theme] [data-ghostid-part="screen-actions"] {
     display: grid;
+    grid-template-columns: 1fr;
   }
+
   [data-ghostid-theme] [data-ghostid-part="screen-actions"] button {
     inline-size: 100%;
   }
-  [data-ghostid-theme] [data-ghostid-part="seed-input-grid"] {
-    grid-template-columns: 1fr 1fr;
+
+  [data-ghostid-theme] [data-ghostid-part="seed-grid"],
+  [data-ghostid-theme] [data-ghostid-part="seed-input-grid"],
+  [data-ghostid-theme] [data-ghostid-part="placement-slots"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="seed-sheet"] [data-ghostid-part="seed-grid"] {
+    grid-template-columns: 1fr;
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="sas-words"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="unlock-form"][data-variant="split"] {
+    grid-template-columns: 1fr;
+    background: var(--ghostid-paper);
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="management-actions"] {
+    grid-template-columns: 1fr;
+  }
+
+  [data-ghostid-theme]
+    [data-ghostid-part="management-actions"]
+    [data-ghostid-part="delete-action"] {
+    grid-column: auto;
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="identity-card"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="identity-last-used"],
+  [data-ghostid-theme] [data-ghostid-part="last-used-badge"] {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: start;
+  }
+}
+
+@media (max-width: 24rem) {
+  [data-ghostid-theme] [data-ghostid-part="seed-grid"],
+  [data-ghostid-theme] [data-ghostid-part="seed-input-grid"],
+  [data-ghostid-theme] [data-ghostid-part="placement-slots"] {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  [data-ghostid-theme]
+    :is(
+      [data-ghostid-screen="share-start"],
+      [data-ghostid-screen="share-code"],
+      [data-ghostid-screen="review-device"],
+      [data-ghostid-screen="join-enter-key"],
+      [data-ghostid-screen="join-compare-words"],
+      [data-ghostid-screen="join-unlock"],
+      [data-ghostid-screen="share-result"],
+      [data-ghostid-screen="join-result"],
+      [data-ghostid-screen="identity-home"],
+      [data-ghostid-screen="rename-identity"],
+      [data-ghostid-screen="change-password"],
+      [data-ghostid-screen="reveal-seed"],
+      [data-ghostid-screen="auto-lock-settings"],
+      [data-ghostid-part="share-start"],
+      [data-ghostid-part="share-code"],
+      [data-ghostid-part="review-device"],
+      [data-ghostid-part="join-enter-key"],
+      [data-ghostid-part="join-compare-words"],
+      [data-ghostid-part="join-unlock"],
+      [data-ghostid-part="share-result"],
+      [data-ghostid-part="join-result"],
+      [data-ghostid-part="identity-home"],
+      [data-ghostid-part="rename-identity"],
+      [data-ghostid-part="change-password"],
+      [data-ghostid-part="reveal-seed"],
+      [data-ghostid-part="auto-lock-settings"]
+    ) {
+    align-self: start;
+    padding-inline: 18px;
+  }
+
+  [data-ghostid-theme]
+    :is(
+      [data-ghostid-screen="creating-session"],
+      [data-ghostid-screen="awaiting-device"],
+      [data-ghostid-screen="transferring"],
+      [data-ghostid-screen="join-connecting"],
+      [data-ghostid-screen="join-receiving"],
+      [data-ghostid-part="creating-session"],
+      [data-ghostid-part="awaiting-device"],
+      [data-ghostid-part="transferring"],
+      [data-ghostid-part="join-connecting"],
+      [data-ghostid-part="join-receiving"]
+    ) {
+    min-block-size: 100%;
+    padding: 32px 18px;
+  }
+
+  [data-ghostid-theme]
+    :is(
+      [data-ghostid-screen="review-device"],
+      [data-ghostid-screen="join-compare-words"],
+      [data-ghostid-part="review-device"],
+      [data-ghostid-part="join-compare-words"]
+    )
+    [data-ghostid-part="sas-words"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="revealed-seed-surface"] [data-ghostid-part="seed-grid"],
+  [data-ghostid-theme]
+    [data-ghostid-part="revealed-seed-surface"][data-word-count="24"]
+    [data-ghostid-part="seed-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-ghostid-theme]
+    :is(
+      [data-ghostid-screen="review-device"],
+      [data-ghostid-screen="join-compare-words"],
+      [data-ghostid-part="review-device"],
+      [data-ghostid-part="join-compare-words"]
+    )
+    > [data-ghostid-part="screen-actions"] {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  [data-ghostid-theme]
+    :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"]) {
+    grid-template-columns: 1fr;
+  }
+
+  [data-ghostid-theme]
+    :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+    [data-ghostid-part="scanner-preview"] {
+    block-size: 170px;
+    min-block-size: 170px;
+  }
+
+  [data-ghostid-theme]
+    :is([data-ghostid-screen="join-enter-key"], [data-ghostid-part="join-enter-key"])
+    :is([data-ghostid-part="cancel-button"], [data-ghostid-part="continue-button"]) {
+    grid-column: 1;
+  }
+
+  [data-ghostid-theme]
+    :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+    [data-ghostid-part="address-item"],
+  [data-ghostid-theme]
+    :is([data-ghostid-screen="identity-home"], [data-ghostid-part="identity-home"])
+    [data-ghostid-part="identity-overview"]
+    :is(dt, dd) {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 24rem) {
+  [data-ghostid-theme] [data-ghostid-part="revealed-seed-surface"] [data-ghostid-part="seed-grid"] {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -407,5 +6491,15 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="scanner-preview"]::before {
+    opacity: 0.45;
+    transform: none;
+    animation: none !important;
+  }
+
+  [data-ghostid-theme] [data-ghostid-part="scanner-video"] {
+    transition: none !important;
   }
 }

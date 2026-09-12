@@ -8,6 +8,7 @@ import {
   PasswordField,
   SeedWords,
   ShareStart,
+  Welcome,
   type GhostIdClientLike,
   type GhostIdUiConfig
 } from "../src/index.js";
@@ -49,8 +50,14 @@ describe("provider-scoped copy", () => {
       copy: {
         strings: {
           chooseActionTitle: "Create a private {identity}",
+          chooseActionEyebrow: "ADD A {Identity}",
           chooseActionDescription: "SETUP DESCRIPTION",
           chooseActionAriaLabel: "SETUP ARIA {identities}",
+          chooseCreateTitle: "NEW {Identity}",
+          chooseCreateDescription: "CREATE ROUTE DESCRIPTION",
+          welcomeWarningTitle: "WELCOME WARNING",
+          welcomeWarningDescription: "PROTECT THIS {identity}",
+          welcomeContinue: "WELCOME ACTION",
           shareStartTitle: "Send this {identity} elsewhere",
           shareStartWarning: "LINK WARNING",
           beginSharing: "LINK ACTION"
@@ -59,10 +66,32 @@ describe("provider-scoped copy", () => {
     };
     const setup = mountScreen(ChooseAction, {}, config);
     expect(setup.get('[data-ghostid-part="screen-title"]').text()).toBe("Create a private vault");
+    expect(setup.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("ADD A Vault");
     expect(setup.text()).toContain("SETUP DESCRIPTION");
     expect(setup.get('[data-ghostid-part="action-list"]').attributes("aria-label")).toBe(
       "SETUP ARIA vaults"
     );
+    expect(
+      setup
+        .get('[data-ghostid-part="create-action"]')
+        .get('[data-ghostid-part="action-title"]')
+        .text()
+    ).toBe("NEW Vault");
+    expect(
+      setup
+        .get('[data-ghostid-part="create-action"]')
+        .get('[data-ghostid-part="action-description"]')
+        .text()
+    ).toBe("CREATE ROUTE DESCRIPTION");
+
+    const welcome = mountScreen(Welcome, {}, config);
+    expect(welcome.get('[data-ghostid-part="welcome-warning-title"]').text()).toBe(
+      "WELCOME WARNING"
+    );
+    expect(welcome.get('[data-ghostid-part="welcome-warning-description"]').text()).toBe(
+      "PROTECT THIS vault"
+    );
+    expect(welcome.get('[data-ghostid-part="continue-button"]').text()).toBe("WELCOME ACTION");
 
     const linking = mountScreen(ShareStart, {}, config);
     expect(linking.get('[data-ghostid-part="screen-title"]').text()).toBe(
@@ -72,6 +101,7 @@ describe("provider-scoped copy", () => {
     expect(linking.get('[data-ghostid-part="begin-share-button"]').text()).toBe("LINK ACTION");
 
     setup.unmount();
+    welcome.unmount();
     linking.unmount();
   });
 
@@ -96,13 +126,18 @@ describe("provider-scoped copy", () => {
     };
     const management = mountScreen(
       IdentityHome,
-      { identity: { id: "identity_example", label: "Example", locked: true } },
+      { identity: { id: "identity_example", label: "Example", locked: true }, showDelete: true },
       config
     );
     expect(management.text()).toContain("MANAGE profile");
     expect(management.text()).toContain("STATE LABEL");
     expect(management.text()).toContain("LOCAL CIPHERTEXT");
-    expect(management.get('[data-ghostid-part="delete-action"]').text()).toBe("ERASE Profile");
+    expect(
+      management
+        .get('[data-ghostid-part="delete-action"]')
+        .get('[data-ghostid-part="management-action-label"]')
+        .text()
+    ).toBe("ERASE Profile");
 
     const seed = mountScreen(
       SeedWords,
@@ -146,7 +181,10 @@ describe("provider-scoped copy", () => {
     const defaults = mountScreen(ChooseAction, {}, {});
 
     expect(overridden.get('[data-ghostid-part="screen-title"]').text()).toBe("OVERRIDE account");
-    expect(defaults.get('[data-ghostid-part="screen-title"]').text()).toBe("Add an identity");
+    expect(defaults.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Three ways in. All of them end the same way."
+    );
+    expect(defaults.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Add an identity");
 
     overridden.unmount();
     defaults.unmount();

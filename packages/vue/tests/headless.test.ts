@@ -2,6 +2,9 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref, type Component, type VNodeChild } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import {
+  AutoLockSettings,
+  AwaitingDevice,
+  BackupPrompt,
   ChangePassword,
   ChooseAction,
   CreateIdentityFlowHost,
@@ -9,16 +12,23 @@ import {
   EnterPassword,
   GenerateSeed,
   GhostIdProvider,
+  IdentityHome,
   JoinCompareWords,
   JoinEnterKey,
   JoinIdentityFlowHost,
   JoinUnlock,
   NameIdentity,
+  RenameIdentity,
   RestoreIdentityFlowHost,
   RestoreSeed,
   RevealSeed,
   ReviewDevice,
+  ShareCode,
   ShareIdentityFlowHost,
+  ShareResult,
+  ShareStart,
+  SelectIdentity,
+  SetupComplete,
   UnlockFlowHost,
   VerifySeed,
   Welcome,
@@ -27,6 +37,8 @@ import {
   useIdentities,
   useIdentity,
   type FlowControllerLike,
+  type FlowHostAction,
+  type FlowHostSnapshot,
   type GhostIdClientLike,
   type GhostIdUiConfig
 } from "../src/index.js";
@@ -195,6 +207,10 @@ describe("headless Vue contract", () => {
       const host = mountScreen(GenerateSeed, { words: WORDS }, { seedReveal: variant });
       await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
       expect(host.get('[data-ghostid-part="seed-grid"]').attributes("data-variant")).toBe(variant);
+      expect(host.get('[data-ghostid-screen="generate-seed"]').attributes("data-variant")).toBe(
+        variant
+      );
+      expect(host.get('[data-ghostid-part="seed-grid"]').attributes("data-word-count")).toBe("12");
       host.unmount();
     }
 
@@ -207,6 +223,9 @@ describe("headless Vue contract", () => {
       expect(host.get('[data-ghostid-part="verification-status"]').attributes("data-variant")).toBe(
         variant
       );
+      expect(host.get('[data-ghostid-screen="verify-seed"]').attributes("data-variant")).toBe(
+        variant
+      );
       host.unmount();
     }
 
@@ -217,6 +236,9 @@ describe("headless Vue contract", () => {
         { unlock: variant }
       );
       expect(host.get('[data-ghostid-part="unlock-form"]').attributes("data-variant")).toBe(
+        variant
+      );
+      expect(host.get('[data-ghostid-screen="enter-password"]').attributes("data-variant")).toBe(
         variant
       );
       host.unmount();
@@ -271,8 +293,442 @@ describe("headless Vue contract", () => {
 
     const choose = mountScreen(ChooseAction, {}, config);
     expect(choose.text()).toContain("Add an account");
-    expect(choose.get('[data-ghostid-part="create-action"]').text()).toBe("Make an account");
+    expect(choose.text()).toContain("your account, encrypted");
+    expect(
+      choose
+        .get('[data-ghostid-part="create-action"]')
+        .get('[data-ghostid-part="action-title"]')
+        .text()
+    ).toBe("Make an account");
     choose.unmount();
+  });
+
+  it("exposes complete entry-screen anatomy while keeping acquisition routes equal", async () => {
+    const welcome = mountScreen(Welcome);
+    expect(welcome.get('[data-ghostid-part="welcome-mark"]').text()).toBe("G");
+    expect(welcome.get('[data-ghostid-part="welcome-mark"]').attributes("aria-hidden")).toBe(
+      "true"
+    );
+    expect(welcome.get('[data-ghostid-part="welcome-warning"]').attributes("role")).toBe("note");
+    expect(welcome.get('[data-ghostid-part="welcome-warning-title"]').text()).toBe(
+      "Read this before you start."
+    );
+    expect(welcome.get('[data-ghostid-part="welcome-warning-description"]').text()).toBe(
+      "You will be shown a list of words. That list is your identity. Anyone who sees it becomes you, and if you lose it, nobody — not us, not anyone — can give it back."
+    );
+    expect(welcome.get('[data-ghostid-part="continue-button"]').text()).toBe(
+      "I understand — get started"
+    );
+    welcome.unmount();
+
+    const choose = mountScreen(ChooseAction);
+    expect(choose.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Add an identity");
+    expect(choose.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Three ways in. All of them end the same way."
+    );
+    const actions = choose.findAll('[data-ghostid-part="action-list"] > [data-action]');
+    expect(actions).toHaveLength(3);
+    expect(actions.map((action) => action.attributes("data-intent"))).toEqual([
+      "secondary",
+      "secondary",
+      "secondary"
+    ]);
+    expect(actions.map((action) => action.attributes("data-action"))).toEqual([
+      "create",
+      "restore",
+      "link"
+    ]);
+    for (const action of actions) {
+      expect(action.find('[data-ghostid-part="action-icon"]').attributes("aria-hidden")).toBe(
+        "true"
+      );
+      expect(action.find('[data-ghostid-part="action-title"]').text()).not.toBe("");
+      expect(action.find('[data-ghostid-part="action-description"]').text()).not.toBe("");
+    }
+    await actions[0]!.trigger("click");
+    expect(choose.getComponent(ChooseAction).emitted("choose")?.[0]).toEqual(["create"]);
+    choose.unmount();
+  });
+
+  it("allows entry-screen marks and action-card content to be replaced through named slots", () => {
+    const welcome = mountScreen(
+      Welcome,
+      {},
+      {},
+      {
+        mark: () => h("span", { "data-custom-mark": "" }, "Custom mark"),
+        warningTitle: () => h("span", { "data-custom-warning": "" }, "Take care")
+      }
+    );
+    expect(welcome.get("[data-custom-mark]").text()).toBe("Custom mark");
+    expect(welcome.get("[data-custom-warning]").text()).toBe("Take care");
+    expect(welcome.get('[data-ghostid-part="welcome-warning"]').attributes("role")).toBe("note");
+    welcome.unmount();
+
+    const choose = mountScreen(
+      ChooseAction,
+      {},
+      {},
+      {
+        createIcon: () => h("svg", { "data-custom-create-icon": "" }),
+        createTitle: () => h("strong", { "data-custom-create-title": "" }, "Generate locally"),
+        createDescription: () => h("span", "Custom route details")
+      }
+    );
+    const createAction = choose.get('[data-ghostid-part="create-action"]');
+    expect(createAction.find("[data-custom-create-icon]").exists()).toBe(true);
+    expect(createAction.get("[data-custom-create-title]").text()).toBe("Generate locally");
+    expect(createAction.get('[data-ghostid-part="action-description"]').text()).toBe(
+      "Custom route details"
+    );
+    choose.unmount();
+  });
+
+  it("exposes prototype-ready anatomy across setup, restore, unlock, and completion", async () => {
+    const generated = mountScreen(
+      GenerateSeed,
+      { words: WORDS, wordCount: 12 },
+      {},
+      { revealIcon: () => h("svg", { "data-test-icon": "eye" }) }
+    );
+    expect(generated.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Write these 12 words down, in order, on paper."
+    );
+    expect(generated.find('[data-ghostid-part="seed-warning"]').exists()).toBe(false);
+    expect(
+      generated
+        .get('[data-ghostid-part="seed-cover"]')
+        .find('[data-ghostid-part="reveal-toggle"]')
+        .exists()
+    ).toBe(true);
+    expect(
+      generated.get('[data-ghostid-part="seed-concealed"]').attributes("data-word-count")
+    ).toBe("12");
+    expect(generated.find('[data-test-icon="eye"]').exists()).toBe(true);
+    generated.unmount();
+
+    const backup = mountScreen(BackupPrompt, { wordCount: 24 });
+    expect(
+      backup
+        .findAll('[data-ghostid-part="backup-notice"]')
+        .map((item) => item.attributes("data-tone"))
+    ).toEqual(["danger", "warning", "positive"]);
+    expect(backup.get('[data-ghostid-part="offline-backup-confirmation"]').text()).toContain(
+      "all 24 words"
+    );
+    expect(backup.get('[data-ghostid-part="back-button"]').text()).toBe("Show the words again");
+    backup.unmount();
+
+    const verify = mountScreen(VerifySeed, {
+      modelValue: ["abandon", "about", ...Array.from({ length: 10 }, () => "")]
+    });
+    expect(verify.get('[data-ghostid-part="seed-entry-progress"]').text()).toBe("2 of 12 entered");
+    expect(verify.findAll('[data-ghostid-part="seed-input-control"]')).toHaveLength(12);
+    expect(
+      verify.findAll('[data-ghostid-part="seed-word-validity"]')[0]?.attributes("data-state")
+    ).toBe("valid");
+    verify.unmount();
+
+    const restore = mountScreen(RestoreSeed, {
+      modelValue: Array.from({ length: 12 }, () => "")
+    });
+    expect(restore.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Restore an identity");
+    expect(restore.get('[data-ghostid-part="word-count-indicator"]').text()).toBe("12 words");
+    expect(restore.get('[data-ghostid-part="seed-mask-toggle"]').attributes("checked")).toBe("");
+    expect(restore.get('[data-ghostid-part="seed-entry-status"]').attributes("data-state")).toBe(
+      "incomplete"
+    );
+    restore.unmount();
+
+    const name = mountScreen(NameIdentity, { modelValue: "" });
+    expect(name.get('[data-ghostid-part="identity-name-input"]').attributes("maxlength")).toBe(
+      "32"
+    );
+    expect(name.findAll('[data-ghostid-part="name-suggestion"]')).toHaveLength(3);
+    await name.findAll('[data-ghostid-part="name-suggestion"]')[1]!.trigger("click");
+    expect(name.getComponent(NameIdentity).emitted("update:modelValue")?.at(-1)).toEqual(["Work"]);
+    name.unmount();
+
+    const password = mountScreen(CreatePassword, {
+      password: "four unrelated words are safer 4829",
+      confirmation: "four unrelated words are safer 4829",
+      assess: () => ({ valid: true, score: 4, message: "Strong local phrase." })
+    });
+    await flushPromises();
+    expect(password.get('[data-ghostid-part="strength-summary"]').attributes("data-score")).toBe(
+      "4"
+    );
+    expect(password.get('[data-ghostid-part="strength-label"]').text()).toBe("Strong");
+    expect(password.get('[data-ghostid-part="password-warning-title"]').text()).toBe(
+      "No reset exists."
+    );
+    password.unmount();
+
+    const identity = {
+      ...IDENTITY,
+      publicProfile: { addresses: [{ chainId: "kaspa:mainnet", address: "kaspa:qexample" }] }
+    };
+    const selection = mountScreen(
+      SelectIdentity,
+      { identities: [identity] },
+      {},
+      {
+        identityChevron: () => h("svg", { "data-test-icon": "chevron" })
+      }
+    );
+    expect(selection.get('[data-ghostid-part="identity-avatar"]').text()).toBe("TI");
+    expect(selection.get('[data-ghostid-part="identity-copy"]').text()).toContain(
+      "Encrypted on this device"
+    );
+    expect(selection.find('[data-test-icon="chevron"]').exists()).toBe(true);
+    expect(selection.get('[data-ghostid-part="create-action"]').text()).toBe("Create new");
+    selection.unmount();
+
+    const unlock = mountScreen(
+      EnterPassword,
+      { identity, modelValue: "", variant: "focus" },
+      {},
+      { unlockIcon: () => h("svg", { "data-test-icon": "arrow" }) }
+    );
+    expect(unlock.get('[data-ghostid-part="unlock-identity"]').text()).toContain("Test identity");
+    expect(unlock.get('[data-ghostid-part="local-affordance"]').text()).toBe("local only");
+    expect(unlock.get('[data-ghostid-part="unlock-secondary-actions"]').text()).toContain(
+      "Switch identity"
+    );
+    expect(unlock.find('[data-test-icon="arrow"]').exists()).toBe(true);
+    unlock.unmount();
+
+    const complete = mountScreen(
+      SetupComplete,
+      { identity },
+      {},
+      { resultIcon: () => h("svg", { "data-test-icon": "check" }) }
+    );
+    expect(complete.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "“Test identity” is yours, and it's on this device only."
+    );
+    expect(complete.findAll('[data-ghostid-part="setup-summary-row"]')).toHaveLength(3);
+    expect(complete.get('[data-ghostid-part="identity-id"]').text()).toBe(IDENTITY.id);
+    expect(complete.find('[data-test-icon="check"]').exists()).toBe(true);
+    expect(complete.get('[data-ghostid-part="complete-button"]').text()).toBe("Open my identity");
+    complete.unmount();
+  });
+
+  it("renders optional link context, waiting presentation, and authenticated reveal state", () => {
+    const share = mountScreen(ShareStart, { identityLabel: "Main Identity" });
+    expect(share.get('[data-ghostid-part="screen-description"]').text()).toContain(
+      "holder of “Main Identity”"
+    );
+    share.unmount();
+
+    const review = mountScreen(ReviewDevice, {
+      words: ["alpha", "bravo", "cactus", "daring"],
+      peer: { name: "Phone", app: "Ledger Desk" },
+      receives: "Main Identity — full copy"
+    });
+    expect(review.get('[data-ghostid-part="peer-receives"]').text()).toBe(
+      "Main Identity — full copy"
+    );
+    review.unmount();
+
+    const waiting = mountScreen(AwaitingDevice, { remainingSeconds: 93, progress: 42 });
+    expect(waiting.get('[data-ghostid-part="session-countdown"]').text()).toBe(
+      "93 seconds remaining"
+    );
+    expect(waiting.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("42");
+    waiting.unmount();
+
+    const expiry = mountScreen(ShareCode, {
+      value: "ghostid://link/v1/public",
+      expiresAt: 1_800_000_000
+    });
+    expect(expiry.get('[data-ghostid-part="session-expiry"]').attributes("datetime")).toContain(
+      "2027"
+    );
+    expiry.unmount();
+
+    const approval = mountScreen(JoinCompareWords, {
+      words: ["alpha", "bravo", "cactus", "daring"],
+      awaitingApproval: true
+    });
+    expect(approval.get('[data-ghostid-part="confirm-button"]').text()).toBe(
+      "They match — waiting for approval"
+    );
+    expect(approval.get('[data-ghostid-part="confirm-button"]').attributes("disabled")).toBe("");
+    approval.unmount();
+
+    const revealed = mountScreen(RevealSeed, { password: "", words: WORDS });
+    expect(revealed.findAll('[data-ghostid-part="seed-word-value"]')).toHaveLength(12);
+    expect(revealed.get('[data-ghostid-part="reveal-toggle"]').text()).toContain("Hide now");
+    revealed.unmount();
+  });
+
+  it("exposes prototype-ready management anatomy without coupling icons or styles", async () => {
+    const identity = {
+      ...IDENTITY,
+      locked: false,
+      autoLock: { mode: "duration" as const, durationMs: 900_000, resetOnActivity: true },
+      createdAt: "2026-03-04T00:00:00.000Z",
+      publicProfile: { addresses: [{ chainId: "kaspa", address: "kaspa:qexample" }] }
+    };
+    const home = mountScreen(
+      IdentityHome,
+      { identity },
+      {},
+      {
+        identityAvatar: ({ initials }) => h("span", { "data-test-avatar": "" }, String(initials)),
+        overviewIcon: () => h("svg", { "data-test-overview": "" }),
+        renameIcon: () => h("svg", { "data-test-rename": "" }),
+        actionChevron: ({ action }) => h("svg", { "data-test-chevron": String(action) })
+      }
+    );
+    expect(home.get('[data-ghostid-part="identity-status-value"]').text()).toContain(
+      "auto-locks after 15 minutes"
+    );
+    expect(home.get('[data-ghostid-part="public-data-title"]').text()).toBe(
+      "Readable without unlocking"
+    );
+    expect(home.get('[data-ghostid-part="chain-name"]').text()).toBe("Kaspa address");
+    expect(home.findAll('[data-ghostid-part="management-action-description"]')).toHaveLength(4);
+    expect(home.findAll('[data-ghostid-part="management-actions"] > button')).toHaveLength(4);
+    expect(home.get('[data-ghostid-part="lock-button"]').text()).toBe("Lock now");
+    expect(home.find('[data-ghostid-part="delete-action"]').exists()).toBe(false);
+    expect(home.find("[data-test-avatar]").exists()).toBe(true);
+    expect(home.find("[data-test-overview]").exists()).toBe(true);
+    expect(home.find('[data-test-chevron="rename"]').exists()).toBe(true);
+    home.unmount();
+
+    const destructive = mountScreen(IdentityHome, { identity }, { showDelete: true });
+    expect(destructive.findAll('[data-ghostid-part="management-actions"] > button')).toHaveLength(
+      5
+    );
+    expect(destructive.find('[data-ghostid-part="delete-action"]').exists()).toBe(true);
+    destructive.unmount();
+
+    const rename = mountScreen(RenameIdentity, { modelValue: "Main Identity" });
+    expect(rename.get('[data-ghostid-part="screen-title"]').text()).toBe("Rename this identity");
+    expect(rename.get('[data-ghostid-part="screen-description"]').text()).toBe(
+      "Changing the label doesn't touch the keystore, the seed, or the address. Nothing is decrypted to do this."
+    );
+    expect(rename.get('[data-ghostid-part="save-button"]').text()).toBe("Save name");
+    rename.unmount();
+
+    const password = mountScreen(ChangePassword, {
+      currentPassword: "current password",
+      nextPassword: "next password is long",
+      confirmation: "next password is long",
+      assess: () => ({ valid: true, score: 4 })
+    });
+    await flushPromises();
+    expect(password.find('[data-ghostid-part="password-divider"]').exists()).toBe(true);
+    expect(password.find('[data-ghostid-part="current-password-group"]').exists()).toBe(true);
+    expect(password.find('[data-ghostid-part="new-password-group"]').exists()).toBe(true);
+    expect(password.get('[data-ghostid-part="screen-description"]').text()).toBe(
+      "This re-locks the same identity with a new password. Your seed phrase does not change — the paper you wrote stays valid forever."
+    );
+    const toggles = password.findAll('[data-ghostid-part="reveal-toggle"]');
+    await toggles[0]!.trigger("click");
+    const inputs = password.findAll('[data-ghostid-part="password-input"]');
+    expect(inputs.map((input) => input.attributes("type"))).toEqual([
+      "text",
+      "password",
+      "password"
+    ]);
+    expect(password.get('[data-ghostid-part="save-button"]').text()).toBe(
+      "Re-encrypt with new password"
+    );
+    password.unmount();
+
+    const gate = mountScreen(RevealSeed, { password: "", words: [] });
+    expect(gate.get('[data-ghostid-part="reveal-eyebrow"]').text()).toBe("Highest consequence");
+    expect(gate.get('[data-ghostid-part="reveal-warning"]').text()).toContain("screen-share");
+    expect(gate.find('[data-ghostid-part="back-button"]').exists()).toBe(true);
+    gate.unmount();
+
+    const shown = mountScreen(RevealSeed, {
+      password: "",
+      words: WORDS,
+      identityLabel: "Main Identity",
+      remainingSeconds: 42
+    });
+    expect(shown.get('[data-ghostid-part="reveal-countdown"]').text()).toBe(
+      "Visible for 42 seconds"
+    );
+    expect(shown.get('[data-ghostid-part="screen-title"]').text()).toContain("Main Identity");
+    expect(shown.get('[data-ghostid-part="reveal-note"]').text()).toContain("Copy it by hand");
+    shown.unmount();
+
+    const autoLock = mountScreen(AutoLockSettings, { modelValue: null });
+    const options = autoLock.findAll('[data-ghostid-part="auto-lock-option"]');
+    expect(options.length).toBeGreaterThanOrEqual(4);
+    expect(options[0]!.attributes("data-state")).toBe("selected");
+    await options[1]!.get('[data-ghostid-part="auto-lock-radio"]').setValue(true);
+    expect(
+      autoLock.getComponent(AutoLockSettings).emitted("update:modelValue")?.at(-1)?.[0]
+    ).toEqual({ mode: "duration", durationMs: 300_000, resetOnActivity: true });
+    autoLock.unmount();
+
+    const inherited = mountScreen(
+      AutoLockSettings,
+      {
+        modelValue: null,
+        effectivePolicy: {
+          mode: "duration",
+          durationMs: 900_000,
+          resetOnActivity: true
+        }
+      },
+      {
+        autoLockOptions: [
+          {
+            label: "After 5 minutes",
+            policy: { mode: "duration", durationMs: 300_000, resetOnActivity: true }
+          },
+          {
+            label: "After 15 minutes",
+            policy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
+          },
+          {
+            label: "After 30 minutes",
+            policy: { mode: "duration", durationMs: 1_800_000, resetOnActivity: true }
+          },
+          { label: "Never, until I quit", policy: { mode: "never" } }
+        ]
+      }
+    );
+    const inheritedOptions = inherited.findAll('[data-ghostid-part="auto-lock-option"]');
+    expect(inheritedOptions[1]!.attributes("data-state")).toBe("selected");
+    expect(
+      inherited.get<HTMLSelectElement>('[data-ghostid-part="auto-lock-select"]').element.value
+    ).toBe("1");
+    await inherited.get('[data-ghostid-part="save-button"]').trigger("click");
+    expect(inherited.getComponent(AutoLockSettings).emitted("save")?.at(-1)).toEqual([null]);
+    inherited.unmount();
+  });
+
+  it("automatically clears an uncontrolled revealed seed when its safety window expires", async () => {
+    vi.useFakeTimers();
+    try {
+      const done = vi.fn();
+      const clear = vi.fn();
+      const revealed = mountScreen(RevealSeed, {
+        password: "",
+        words: WORDS,
+        revealDurationSeconds: 1,
+        onDone: done,
+        onClearSensitive: clear
+      });
+      expect(revealed.get('[data-ghostid-part="reveal-countdown"]').text()).toBe(
+        "Visible for 1 second"
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(clear).toHaveBeenCalledTimes(1);
+      revealed.unmount();
+      expect(clear).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("supports scoped slots while preserving semantic named parts", () => {
@@ -289,6 +745,7 @@ describe("headless Vue contract", () => {
     );
 
     expect(host.findAll('[data-ghostid-part="sas-word"]')).toHaveLength(4);
+    expect(host.get('[data-ghostid-part="sas-words"]').attributes("data-word-count")).toBe("4");
     expect(host.findAll("[data-test-word]").map((word) => word.text())).toEqual([
       "secure-alpha",
       "secure-bravo",
@@ -301,15 +758,72 @@ describe("headless Vue contract", () => {
   });
 
   it("exposes stable state attributes, alert semantics, and no brand styles", () => {
-    const host = mountScreen(Welcome, { error: "Controlled failure" });
+    const host = mountScreen(Welcome, {
+      error: "Controlled failure",
+      step: 2,
+      totalSteps: 4
+    });
     const screen = host.get('[data-ghostid-part="welcome"]');
+    expect(screen.attributes("data-ghostid-screen")).toBe("welcome");
     expect(screen.attributes("data-state")).toBe("error");
     expect(screen.attributes("aria-labelledby")).toBeTruthy();
     expect(screen.attributes("style")).toBeUndefined();
     expect(host.get('[data-ghostid-part="error-message"]').attributes("role")).toBe("alert");
     expect(host.get('[data-ghostid-part="screen-title"]').element.tagName).toBe("H2");
     expect(host.get('[data-ghostid-part="screen-actions"]').element.tagName).toBe("FOOTER");
+    expect(host.get('[data-ghostid-part="continue-button"]').attributes("data-intent")).toBe(
+      "primary"
+    );
+    expect(host.get('[data-ghostid-part="step-track"]').attributes("data-total-steps")).toBe("4");
+    expect(
+      host
+        .findAll('[data-ghostid-part="step-segment"]')
+        .map((segment) => segment.attributes("data-state"))
+    ).toEqual(["complete", "active", "upcoming", "upcoming"]);
     host.unmount();
+  });
+
+  it("provides stable QR, waiting, and result anatomy for optional themes", () => {
+    const fallback = mountScreen(ShareCode, { value: "ghostid://link/v1/test" });
+    expect(fallback.get('[data-ghostid-part="qr-container"]').attributes("data-state")).toBe(
+      "fallback"
+    );
+    expect(fallback.find('[data-ghostid-part="qr-fallback"]').exists()).toBe(true);
+    fallback.unmount();
+
+    const Qr = defineComponent({
+      inheritAttrs: false,
+      props: { value: { type: String, required: true } },
+      setup(props) {
+        return () => h("svg", { "data-test-qr": props.value });
+      }
+    });
+    const rendered = mountScreen(
+      ShareCode,
+      { value: "ghostid://link/v1/rendered" },
+      { qr: { component: Qr } }
+    );
+    expect(rendered.get('[data-ghostid-part="qr-container"]').attributes("data-state")).toBe(
+      "ready"
+    );
+    expect(rendered.find("[data-test-qr]").exists()).toBe(true);
+    rendered.unmount();
+
+    const waiting = mountScreen(AwaitingDevice);
+    expect(waiting.get('[data-ghostid-part="waiting-indicator"]').attributes("data-state")).toBe(
+      "active"
+    );
+    expect(waiting.findAll('[data-ghostid-part="waiting-pulse"]')).toHaveLength(3);
+    waiting.unmount();
+
+    const result = mountScreen(ShareResult, { success: true });
+    expect(result.get('[data-ghostid-part="result-indicator"]').attributes("data-state")).toBe(
+      "success"
+    );
+    expect(result.get('[data-ghostid-part="complete-button"]').attributes("data-intent")).toBe(
+      "primary"
+    );
+    result.unmount();
   });
 
   it("never enables SAS approval before explicit affirmation", async () => {
@@ -318,6 +832,8 @@ describe("headless Vue contract", () => {
       peer: { name: "Laptop", app: "Example" }
     });
     const approve = host.get('[data-ghostid-part="approve-button"]');
+    expect(approve.attributes("data-intent")).toBe("primary");
+    expect(host.get('[data-ghostid-part="deny-button"]').attributes("data-intent")).toBe("danger");
     expect(approve.attributes("disabled")).toBeDefined();
     await host.get('[data-ghostid-part="sas-confirmation"] input').setValue(true);
     expect(approve.attributes("disabled")).toBeUndefined();
@@ -606,11 +1122,193 @@ describe("headless Vue contract", () => {
     };
     const host = mountScreen(CreateIdentityFlowHost, { controller });
 
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Write these 12 words down, in order, on paper."
+    );
+    expect(host.get('[data-ghostid-part="step-indicator"]').text()).toBe(
+      "Step 1 of 5 · Your seed phrase"
+    );
+    expect(host.findAll('[data-ghostid-part="step-segment"]')).toHaveLength(5);
+
     await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
     await flushPromises();
 
     expect(revealSeed).toHaveBeenCalledOnce();
     expect(host.findAll('[data-ghostid-part="seed-word-value"]')).toHaveLength(12);
+    host.unmount();
+  });
+
+  it("injects canonical flow progress while preserving explicit screen overrides", () => {
+    const cases: ReadonlyArray<readonly [Component, Record<string, unknown>, string, string]> = [
+      [
+        RestoreIdentityFlowHost,
+        { flow: "restore", state: "restore-seed", knownIdentity: false },
+        "Step 3 of 5 · Restore",
+        "3"
+      ],
+      [
+        ShareIdentityFlowHost,
+        {
+          flow: "share",
+          state: "review-device",
+          identityId: IDENTITY.id,
+          sasWords: ["alpha", "bravo", "cactus", "daring"],
+          deviceName: "Phone",
+          wordsMatch: false,
+          importAcknowledged: false
+        },
+        "Sharing device · step 3 of 4 · Stop and check",
+        "3"
+      ],
+      [
+        JoinIdentityFlowHost,
+        {
+          flow: "join",
+          state: "compare-words",
+          sasWords: ["alpha", "bravo", "cactus", "daring"],
+          wordsMatch: false
+        },
+        "New device · step 2 of 4 · Stop and check",
+        "2"
+      ]
+    ];
+
+    for (const [component, snapshot, label, step] of cases) {
+      const controller: FlowControllerLike = {
+        snapshot: () => snapshot,
+        subscribe: (listener) => {
+          listener(snapshot);
+          return () => undefined;
+        },
+        send: vi.fn(),
+        dispose: vi.fn()
+      };
+      const host = mountScreen(component, { controller });
+      expect(host.get('[data-ghostid-part="step-indicator"]').text()).toBe(label);
+      expect(host.get('[data-ghostid-part="step-indicator"]').attributes("data-step")).toBe(step);
+      host.unmount();
+    }
+
+    const snapshot = {
+      flow: "create",
+      state: "generate-seed",
+      wordCount: 12,
+      revealed: false,
+      backupAcknowledged: false,
+      verificationAttempts: 0,
+      verified: false
+    };
+    const override = mountScreen(CreateIdentityFlowHost, {
+      controller: {
+        snapshot: () => snapshot,
+        subscribe: (listener: (value: typeof snapshot) => void) => {
+          listener(snapshot);
+          return () => undefined;
+        },
+        dispose: vi.fn()
+      },
+      screenProps: { step: 2, totalSteps: 2, stepLabel: "Custom progress" }
+    });
+    expect(override.get('[data-ghostid-part="step-indicator"]').text()).toBe("Custom progress");
+    expect(override.findAll('[data-ghostid-part="step-segment"]')).toHaveLength(2);
+    override.unmount();
+  });
+
+  it("derives share presentation labels from the provider client snapshot", async () => {
+    const contextualClient: GhostIdClientLike<{
+      readonly identities: readonly (typeof IDENTITY)[];
+    }> = {
+      ...client("share-context"),
+      snapshot: () => ({ identities: [IDENTITY] }),
+      subscribe: (listener) => {
+        listener({ identities: [IDENTITY] });
+        return () => undefined;
+      }
+    };
+    let snapshot: FlowHostSnapshot = {
+      flow: "share",
+      state: "share-start",
+      identityId: IDENTITY.id,
+      sasWords: []
+    };
+    const listeners = new Set<(value: FlowHostSnapshot) => void>();
+    const controller: FlowControllerLike<FlowHostSnapshot, FlowHostAction> = {
+      snapshot: () => snapshot,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        listener(snapshot);
+        return () => listeners.delete(listener);
+      },
+      send: vi.fn(),
+      dispose: vi.fn()
+    };
+    const host = mount(GhostIdProvider, {
+      props: { client: contextualClient, disposeOnUnmount: false },
+      slots: { default: () => h(ShareIdentityFlowHost, { controller }) }
+    });
+    expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain(
+      "holder of “Test identity”"
+    );
+
+    snapshot = {
+      ...snapshot,
+      state: "review-device",
+      sasWords: ["alpha", "bravo", "cactus", "daring"],
+      deviceName: "Phone",
+      appContext: "Desktop workbench"
+    };
+    for (const listener of listeners) listener(snapshot);
+    await nextTick();
+    expect(host.get('[data-ghostid-part="peer-receives"]').text()).toBe(
+      "Test identity — full copy"
+    );
+    expect(host.get('[data-ghostid-part="peer-context"]').text()).toContain("Desktop workbench");
+    host.unmount();
+  });
+
+  it("seeds a join link from screenProps and keeps subsequent input locally controlled", async () => {
+    let snapshot: FlowHostSnapshot = { flow: "join", state: "enter-key" };
+    const listeners = new Set<(value: FlowHostSnapshot) => void>();
+    const send = vi.fn();
+    const controller: FlowControllerLike<FlowHostSnapshot, FlowHostAction> = {
+      snapshot: () => snapshot,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        listener(snapshot);
+        return () => listeners.delete(listener);
+      },
+      send,
+      dispose: vi.fn()
+    };
+    const host = mountScreen(JoinIdentityFlowHost, {
+      controller,
+      screenProps: { modelValue: "ghostid://link/v1/prefilled" }
+    });
+    const input = host.get<HTMLInputElement>('[data-ghostid-part="join-value-input"]');
+    expect(input.element.value).toBe("ghostid://link/v1/prefilled");
+
+    await input.setValue("ghostid://link/v1/edited");
+    await nextTick();
+    expect(input.element.value).toBe("ghostid://link/v1/edited");
+    await host.get('[data-ghostid-part="continue-button"]').trigger("click");
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith({
+      type: "continue",
+      payload: "ghostid://link/v1/edited"
+    });
+
+    snapshot = {
+      flow: "join",
+      state: "join-unlock",
+      identityLabel: "Imported identity"
+    };
+    for (const listener of listeners) listener(snapshot);
+    await nextTick();
+    const password = host.get<HTMLInputElement>('[data-ghostid-part="password-input"]');
+    expect(password.element.value).toBe("");
+    await password.setValue("A local password only");
+    await nextTick();
+    expect(password.element.value).toBe("A local password only");
     host.unmount();
   });
 
@@ -738,6 +1436,28 @@ describe("headless Vue contract", () => {
     }
   });
 
+  it("emits restore from a denied join result without dispatching an unsupported action", async () => {
+    const snapshot: FlowHostSnapshot = { flow: "join", state: "denied" };
+    const send = vi.fn();
+    const controller: FlowControllerLike<FlowHostSnapshot, FlowHostAction> = {
+      snapshot: () => snapshot,
+      subscribe: (listener) => {
+        listener(snapshot);
+        return () => undefined;
+      },
+      send,
+      dispose: vi.fn()
+    };
+    const host = mountScreen(JoinIdentityFlowHost, { controller });
+
+    await host.get('[data-ghostid-part="restore-button"]').trigger("click");
+    await flushPromises();
+
+    expect(host.getComponent(JoinIdentityFlowHost).emitted("restore")).toEqual([[]]);
+    expect(send).not.toHaveBeenCalled();
+    host.unmount();
+  });
+
   it("clears a join-unlock password when the local unlock attempt fails", async () => {
     let snapshot = {
       state: "join-unlock",
@@ -801,7 +1521,35 @@ describe("headless Vue contract", () => {
     host.unmount();
   });
 
-  it("observes a rejected asynchronous flow factory during teardown", async () => {
+  it("returns to the host application immediately after a successful unlock", async () => {
+    let snapshot: FlowHostSnapshot = { state: "enter-password", identity: IDENTITY };
+    const listeners = new Set<(value: FlowHostSnapshot) => void>();
+    const send = vi.fn(async () => {
+      snapshot = { state: "complete", identity: IDENTITY };
+      for (const listener of listeners) listener(snapshot);
+    });
+    const controller: FlowControllerLike<FlowHostSnapshot, FlowHostAction> = {
+      snapshot: () => snapshot,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        listener(snapshot);
+        return () => listeners.delete(listener);
+      },
+      send,
+      dispose: vi.fn()
+    };
+    const host = mountScreen(UnlockFlowHost, { controller });
+
+    await host.get('[data-ghostid-part="password-input"]').setValue("secret passphrase");
+    await host.get('[data-ghostid-part="unlock-form"]').trigger("submit");
+    await flushPromises();
+
+    expect(send).toHaveBeenCalledWith({ type: "unlock", payload: "secret passphrase" });
+    expect(host.getComponent(UnlockFlowHost).emitted("exit")).toEqual([[]]);
+    host.unmount();
+  });
+
+  it("renders a recoverable error for a rejected asynchronous flow factory", async () => {
     const host = mount(GhostIdProvider, {
       props: {
         client: client("factory-failure"),
@@ -815,9 +1563,36 @@ describe("headless Vue contract", () => {
     });
 
     await flushPromises();
-    expect(host.get('[data-ghostid-part="flow-loading"]').attributes("role")).toBe("status");
+    expect(host.find('[data-ghostid-part="flow-loading"]').exists()).toBe(false);
+    expect(
+      host.get('[data-ghostid-part="flow-initialization-error"]').attributes("data-state")
+    ).toBe("error");
+    expect(host.get('[data-ghostid-part="error-message"]').text()).toBe(
+      "The action could not be completed."
+    );
+    expect(host.text()).not.toContain("Expected factory failure");
+    expect(host.find('[data-ghostid-part="exit-button"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="restart-button"]').exists()).toBe(true);
     host.unmount();
     await flushPromises();
+  });
+
+  it("contains synchronous flow-factory failures without breaking the provider", () => {
+    const host = mount(GhostIdProvider, {
+      props: {
+        client: client("sync-factory-failure"),
+        flowFactories: {
+          unlock: () => {
+            throw new Error("Synchronous factory canary");
+          }
+        }
+      },
+      slots: { default: () => h(UnlockFlowHost) }
+    });
+
+    expect(host.find('[data-ghostid-part="flow-initialization-error"]').exists()).toBe(true);
+    expect(host.text()).not.toContain("Synchronous factory canary");
+    host.unmount();
   });
 
   it("aborts an in-flight scanner when its screen exits while retaining paste UI", async () => {
@@ -845,6 +1620,69 @@ describe("headless Vue contract", () => {
     host.unmount();
     expect(observedSignal?.aborted).toBe(true);
     await flushPromises();
+  });
+
+  it("gives the scanner its rendered video element and exposes preview fallback anatomy", async () => {
+    let observedVideo: HTMLVideoElement | undefined;
+    const scanner = {
+      scan: vi.fn(
+        async (
+          _signal: AbortSignal,
+          context?: { readonly video?: HTMLVideoElement }
+        ): Promise<string> => {
+          observedVideo = context?.video;
+          return "ghostid://link/v1/scanned";
+        }
+      )
+    };
+    const host = mountScreen(JoinEnterKey, { modelValue: "" }, { scanner });
+    const preview = host.get('[data-ghostid-part="scanner-preview"]');
+    const video = host.get<HTMLVideoElement>('[data-ghostid-part="scanner-video"]');
+
+    expect(preview.attributes("data-state")).toBe("idle");
+    expect(video.element.tagName).toBe("VIDEO");
+    expect(host.find('[data-ghostid-part="scanner-overlay"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="scanner-guide"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="scanner-preview-label"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="manual-entry-divider"]').exists()).toBe(true);
+
+    await host.get('[data-ghostid-part="scan-button"]').trigger("click");
+    await flushPromises();
+
+    expect(scanner.scan).toHaveBeenCalledOnce();
+    expect(observedVideo).toBe(video.element);
+    expect(host.getComponent(JoinEnterKey).emitted("update:modelValue")).toContainEqual([
+      "ghostid://link/v1/scanned"
+    ]);
+    host.unmount();
+  });
+
+  it("ticks an expiresAt countdown and releases its interval on unmount", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_800_000_000_000);
+    let host: VueWrapper | undefined;
+    try {
+      host = mountScreen(ShareCode, {
+        value: "ghostid://link/v1/countdown",
+        expiresAt: 1_800_000_005_000
+      });
+      const countdown = () => host?.get('[data-ghostid-part="session-countdown"]');
+
+      expect(countdown()?.attributes("data-remaining-seconds")).toBe("5");
+      expect(vi.getTimerCount()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(1_000);
+      await nextTick();
+
+      expect(countdown()?.attributes("data-remaining-seconds")).toBe("4");
+      host.unmount();
+      host = undefined;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      host?.unmount();
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 
   it("maps create, restore, and unlock terminal states to accessible screens", () => {

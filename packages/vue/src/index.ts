@@ -10,6 +10,7 @@ export {
   useUnlock
 } from "./composables.js";
 export { GhostIdButton, PasswordField, ScreenFrame } from "./primitives.js";
+export type { GhostIdButtonIntent, ScreenStatus } from "./primitives.js";
 export { defaultPasswordAssessor } from "./password.js";
 export type { PasswordAssessment, PasswordAssessor } from "./password.js";
 export {
@@ -87,6 +88,7 @@ export type {
   QrAdapter,
   ResolvedGhostIdUiConfig,
   RestoreIdentityFlowAction,
+  ScannerContext,
   ScannerAdapter,
   SeedRevealVariant,
   ShareIdentityFlowAction,

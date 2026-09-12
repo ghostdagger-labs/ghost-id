@@ -11,6 +11,8 @@ import { formatSanitizedEvent } from "../src/event-log.js";
 import {
   createGalleryClient,
   identityFixture,
+  secondIdentityFixture,
+  thirdIdentityFixture,
   VALID_24_MNEMONIC,
   VALID_MNEMONIC
 } from "../src/gallery.js";
@@ -50,10 +52,32 @@ afterEach(() => {
 
 beforeEach(() => {
   createLiveClientMock.mockReset();
+  createLiveClientMock.mockImplementation(async () => ({
+    client: createGalleryClient(),
+    flowFactories: {}
+  }));
   TestBarcodeDetector.result = [];
 });
 
 describe("Tauri workbench", () => {
+  it("starts on an in-app configuration root before initializing real packages", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+
+    expect(host.find(".app-titlebar").exists()).toBe(false);
+    expect(host.find(".preview-titlebar").exists()).toBe(false);
+    expect(host.get("h1").text()).toBe("Configure Ledger Desk");
+    expect(createLiveClientMock).not.toHaveBeenCalled();
+
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+    expect(createLiveClientMock).toHaveBeenCalledTimes(1);
+    expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(true);
+    expect(host.find(".preferences-button").exists()).toBe(false);
+    expect(host.find(".preview-titlebar").exists()).toBe(false);
+    host.unmount();
+  });
+
   it("uses a published, internally consistent BIP-39 gallery vector", () => {
     expect(VALID_MNEMONIC).toBe(
       "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
@@ -70,18 +94,257 @@ describe("Tauri workbench", () => {
     expect(VALID_24_MNEMONIC.split(" ")).toHaveLength(24);
     expect(VALID_24_MNEMONIC).toMatch(/^abandon(?: abandon){22} art$/u);
     expect(validateMnemonic(VALID_24_MNEMONIC)).toBe(true);
+    expect(
+      [identityFixture, secondIdentityFixture, thirdIdentityFixture].map(({ label }) => label)
+    ).toEqual(["Main Identity", "Cold Storage", "Studio Treasury"]);
+    expect(
+      new Set([identityFixture, secondIdentityFixture, thirdIdentityFixture].map(({ id }) => id))
+        .size
+    ).toBe(3);
   });
 
   it("renders the valid published 24-word fixture when that configuration is selected", async () => {
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
     await host.get('[data-workbench-part="word-count"]').setValue("24");
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
     await host.get('[data-workbench-part="gallery-screen"]').setValue("GenerateSeed");
     await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
 
     const words = host.findAll('[data-ghostid-part="seed-word-value"]');
     expect(words).toHaveLength(24);
     expect(words.at(-1)?.text()).toBe("art");
+    host.unmount();
+  });
+
+  it("keeps the prototype's complete welcome actions in gallery mode", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    expect(host.get('[data-ghostid-part="continue-button"]').text()).toBe(
+      "I understand — get started"
+    );
+    expect(host.get('[data-ghostid-part="link-existing-button"]').text()).toBe(
+      "I already have an identity on another device"
+    );
+
+    await host.get('[data-ghostid-part="link-existing-button"]').trigger("click");
+    expect(host.find('[data-ghostid-part="join-enter-key"]').exists()).toBe(true);
+    host.unmount();
+  });
+
+  it("exposes the complete prototype linking rail with accurate step metadata", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
+    for (const [name, label] of [
+      ["ShareStart", "Step 1 of 4"],
+      ["ShareCode", "Step 2 of 4"],
+      ["ReviewDevice", "Step 3 of 4"],
+      ["JoinEnterKey", "Step 1 of 4"],
+      ["JoinCompareWords", "Step 2 of 4"],
+      ["JoinUnlock", "Step 4 of 4"]
+    ] as const) {
+      await screen.setValue(name);
+      expect(host.get('[data-ghostid-part="step-indicator"]').text()).toBe(label);
+    }
+
+    await screen.setValue("AwaitingDevice");
+    expect(host.find('[data-ghostid-part="awaiting-device"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="step-indicator"]').exists()).toBe(false);
+    expect(host.get('[data-ghostid-part="session-countdown"]').attributes()).toMatchObject({
+      "data-remaining-seconds": "272"
+    });
+    expect(
+      host
+        .findAll(".screen-rail button")
+        .some((button) => button.text().includes("Awaiting device"))
+    ).toBe(true);
+
+    await screen.setValue("ReviewDevice");
+    expect(host.get('[data-ghostid-part="peer-name"]').text()).toBe("Maria's iPhone 15");
+    expect(host.get('[data-ghostid-part="peer-app"]').text()).toBe("Ledger Desk 0.4.2");
+    expect(host.get('[data-ghostid-part="peer-receives"]').text()).toBe(
+      "Main Identity — full copy"
+    );
+    expect(host.find('[data-ghostid-part="peer-context"]').exists()).toBe(false);
+
+    await screen.setValue("SelectIdentity");
+    expect(
+      host.findAll('[data-ghostid-part="identity-name"]').map((identity) => identity.text())
+    ).toEqual(["Main Identity", "Cold Storage", "Studio Treasury"]);
+
+    await screen.setValue("Transferring");
+    expect(host.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("64");
+    expect(host.get('[data-ghostid-part="waiting-status"]').text()).toBe(
+      "Sending encrypted bytes…"
+    );
+    host.unmount();
+  });
+
+  it("includes the prototype boot and edge-case gallery surfaces", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+    const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
+
+    expect(screen.findAll("option").map((option) => option.attributes("value"))).toEqual(
+      expect.arrayContaining(["Boot", "CorruptKeystore", "LinkTimeout"])
+    );
+    await screen.setValue("Boot");
+    expect(host.get('[data-ghostid-part="boot"]').text()).toContain(
+      "Reading identities stored on this device"
+    );
+    await screen.setValue("CorruptKeystore");
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "This identity file couldn't be read."
+    );
+    expect(host.find('svg[data-workbench-icon="warning"]').exists()).toBe(true);
+    await screen.setValue("LinkTimeout");
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "The link timed out before the devices met."
+    );
+    expect(host.get('[data-ghostid-part="retry-button"]').text()).toBe("New code");
+    expect(host.find('svg[data-workbench-icon="timer"]').exists()).toBe(true);
+    host.unmount();
+  });
+
+  it("offers distinct password-gate and authenticated seed gallery states", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
+    await screen.setValue("RevealSeedGate");
+    expect(host.find('[data-ghostid-part="fresh-password-requirement"]').exists()).toBe(true);
+    expect(host.find('[data-ghostid-part="seed-word-value"]').exists()).toBe(false);
+
+    await screen.setValue("RevealSeedShown");
+    expect(host.findAll('[data-ghostid-part="seed-word-value"]')).toHaveLength(12);
+    expect(
+      host
+        .findAll(".screen-rail button")
+        .some((button) => button.text().includes("Reveal seed · gate"))
+    ).toBe(true);
+    expect(
+      host
+        .findAll(".screen-rail button")
+        .some((button) => button.text().includes("Reveal seed · shown"))
+    ).toBe(true);
+    host.unmount();
+  });
+
+  it("fills headless icon slots with deterministic prototype Lucide icons", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('input[value="focus"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
+    const state = host.get<HTMLSelectElement>('[data-workbench-part="gallery-state"]');
+    await screen.setValue("ShareResult");
+    await state.setValue("success");
+    expect(host.find('svg[data-workbench-icon="success"]').exists()).toBe(true);
+    await state.setValue("error");
+    expect(host.find('svg[data-workbench-icon="warning"]').exists()).toBe(true);
+    await state.setValue("normal");
+
+    await screen.setValue("JoinEnterKey");
+    expect(host.find('svg[data-workbench-icon="scan"]').exists()).toBe(true);
+
+    await screen.setValue("GenerateSeed");
+    expect(host.find('svg[data-workbench-icon="reveal"]').exists()).toBe(true);
+    await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
+    expect(host.find('svg[data-workbench-icon="hide"]').exists()).toBe(true);
+
+    await screen.setValue("BackupPrompt");
+    expect(host.findAll('svg[data-ghostid-part="notice-icon"]')).toHaveLength(3);
+    for (const icon of ["warning", "hide", "key"]) {
+      expect(host.find(`svg[data-workbench-icon="${icon}"]`).exists()).toBe(true);
+    }
+
+    await screen.setValue("SelectIdentity");
+    expect(host.find('svg[data-workbench-icon="chevron"]').exists()).toBe(true);
+
+    await screen.setValue("EnterPassword");
+    expect(host.find('svg[data-workbench-icon="lock"]').exists()).toBe(true);
+    expect(host.find('svg[data-workbench-icon="arrow"]').exists()).toBe(true);
+
+    await screen.setValue("IdentityHome");
+    for (const icon of ["rename", "key", "timer", "reveal", "chevron", "shield", "lock"]) {
+      expect(host.find(`svg[data-workbench-icon="${icon}"]`).exists()).toBe(true);
+    }
+    expect(host.find('svg[data-workbench-icon="trash"]').exists()).toBe(false);
+
+    await screen.setValue("RevealSeedGate");
+    expect(host.find('svg[data-ghostid-part="reveal-icon"]').exists()).toBe(true);
+    await screen.setValue("RevealSeedShown");
+    expect(host.find('svg[data-ghostid-part="hide-icon"]').exists()).toBe(true);
+    host.unmount();
+  });
+
+  it("uses the prototype's four auto-lock cards and selects the inherited app policy", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+    await host
+      .get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]')
+      .setValue("AutoLockSettings");
+
+    const options = host.findAll('[data-ghostid-part="auto-lock-option"]');
+    expect(
+      options.map((option) => option.get('[data-ghostid-part="auto-lock-option-label"]').text())
+    ).toEqual(["After 5 minutes", "After 15 minutes", "After 30 minutes", "Never, until I quit"]);
+    expect(
+      options.findIndex(
+        (option) => option.get<HTMLInputElement>('input[type="radio"]').element.checked
+      )
+    ).toBe(1);
+    host.unmount();
+  });
+
+  it("keeps password and auto-lock gallery controls fully controlled", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="gallery"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+    const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
+
+    await screen.setValue("EnterPassword");
+    await host.get('[data-ghostid-part="password-input"]').setValue("unlock locally");
+    expect(host.get<HTMLInputElement>('[data-ghostid-part="password-input"]').element.value).toBe(
+      "unlock locally"
+    );
+
+    await screen.setValue("JoinUnlock");
+    await host.get('[data-ghostid-part="password-input"]').setValue("finish import");
+    expect(host.get<HTMLInputElement>('[data-ghostid-part="password-input"]').element.value).toBe(
+      "finish import"
+    );
+
+    await screen.setValue("AutoLockSettings");
+    const choices = host.findAll<HTMLInputElement>('[data-ghostid-part="auto-lock-radio"]');
+    await choices[0]!.setValue(true);
+    expect(choices[0]!.element.checked).toBe(true);
+    expect(choices[1]!.element.checked).toBe(false);
     host.unmount();
   });
 
@@ -105,7 +368,7 @@ describe("Tauri workbench", () => {
       identifier: string;
       app: {
         withGlobalTauri: boolean;
-        windows: readonly { incognito: boolean }[];
+        windows: readonly { height: number; incognito: boolean; title: string; width: number }[];
         security: { csp: string };
       };
     };
@@ -113,6 +376,8 @@ describe("Tauri workbench", () => {
       readFileSync(resolve(process.cwd(), "src-tauri/capabilities/default.json"), "utf8")
     ) as { permissions: readonly string[] };
     expect(config.identifier).toBe("dev.ghostid.workbench");
+    expect(config.app.windows[0]?.title).toBe("Ledger Desk — GhostID demo");
+    expect(config.app.windows[0]).toMatchObject({ width: 980, height: 660 });
     expect(config.app.withGlobalTauri).toBe(false);
     expect(config.app.windows[0]?.incognito).toBe(false);
     expect(config.app.security.csp).toContain("object-src 'none'");
@@ -134,6 +399,8 @@ describe("Tauri workbench", () => {
     expect(Object.keys(ENDPOINT_PRESETS)).toEqual(["local-direct", "local-forced-turn", "custom"]);
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
     const originalProvider = host.get('[data-ghostid-part="provider"]').element;
     const preset = host.get<HTMLSelectElement>('[data-workbench-part="endpoint-preset"]');
     const relay = host.get<HTMLInputElement>('[data-workbench-part="relay-base-url"]');
@@ -151,19 +418,57 @@ describe("Tauri workbench", () => {
     host.unmount();
   });
 
-  it("disposes a live runtime exactly once when switching back to gallery", async () => {
+  it("runs the pairing lab as two real clients with isolated durable device scopes", async () => {
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="pairing"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    expect(createLiveClientMock).toHaveBeenCalledTimes(2);
+    expect(createLiveClientMock.mock.calls.map(([settings]) => settings)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ storageScope: "device-a", deviceName: "Workbench device A" }),
+        expect.objectContaining({ storageScope: "device-b", deviceName: "Workbench device B" })
+      ])
+    );
+    expect(host.findAll('[data-ghostid-part="provider"]')).toHaveLength(2);
+    expect(host.findAll('[data-ghostid-part="live-workbench"]')).toHaveLength(2);
+    host.unmount();
+  });
+
+  it.each([0, 1])("rolls back the other pairing runtime when device %i fails", async (failure) => {
+    const survivor = createGalleryClient();
+    survivor.dispose = vi.fn();
+    let call = 0;
+    createLiveClientMock.mockImplementation(async () => {
+      const index = call++;
+      if (index === failure) throw new Error("Expected isolated initialization failure");
+      return { client: survivor, flowFactories: {} };
+    });
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host.get('input[value="pairing"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+
+    await vi.waitFor(() => expect(survivor.dispose).toHaveBeenCalledTimes(1));
+    expect(host.findAll('[data-ghostid-part="provider"]')).toHaveLength(0);
+    expect(host.get('[role="alert"]').text()).toContain("Expected isolated initialization failure");
+    host.unmount();
+  });
+
+  it("disposes a live runtime exactly once when returning to the in-app root", async () => {
     const liveClient = createGalleryClient();
     liveClient.dispose = vi.fn();
     createLiveClientMock.mockResolvedValue({ client: liveClient, flowFactories: {} });
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
-
-    await host.get('input[value="live"]').setValue(true);
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
     expect(createLiveClientMock).toHaveBeenCalledTimes(1);
     expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(true);
 
-    await host.get('input[value="gallery"]').setValue(true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true }));
     await flushPromises();
     expect(liveClient.dispose).toHaveBeenCalledTimes(1);
     expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(false);

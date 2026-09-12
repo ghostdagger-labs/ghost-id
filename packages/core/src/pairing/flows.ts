@@ -62,6 +62,7 @@ function joinState(snapshot: JoinerPairingSnapshot): JoinFlowState {
     case "compare-sas":
       return "compare-words";
     case "waiting-for-approval":
+      return "compare-words";
     case "receiving":
     case "saved-locked":
       return "receiving";
@@ -192,15 +193,17 @@ export class LiveShareIdentityFlowController {
       state,
       busy: ["creating-session", "share-code", "awaiting-device", "transferring"].includes(state),
       ...(terminal
-        ? { sessionId: undefined, shareKey: undefined }
+        ? { sessionId: undefined, shareKey: undefined, expiresAt: undefined }
         : {
             ...(snapshot.sessionId ? { sessionId: snapshot.sessionId } : {}),
-            ...(snapshot.pairingLink ? { shareKey: snapshot.pairingLink } : {})
+            ...(snapshot.pairingLink ? { shareKey: snapshot.pairingLink } : {}),
+            ...(snapshot.expiresAt ? { expiresAt: snapshot.expiresAt } : {})
           }),
       ...(snapshot.joiner
         ? {
             deviceName: snapshot.joiner.deviceName,
-            ...(snapshot.joiner.appName ? { appName: snapshot.joiner.appName } : {})
+            ...(snapshot.joiner.appName ? { appName: snapshot.joiner.appName } : {}),
+            ...(snapshot.joiner.appContext ? { appContext: snapshot.joiner.appContext } : {})
           }
         : {}),
       sasWords: Object.freeze([...snapshot.sasWords]),
@@ -379,10 +382,15 @@ export class LiveJoinIdentityFlowController {
       this.#lifetimeAbortController.abort();
     }
     const state = joinState(snapshot);
+    const awaitingApproval =
+      state === "compare-words" &&
+      (snapshot.localSasConfirmed || snapshot.state === "waiting-for-approval");
     this.#transition({
       state,
-      busy: ["connecting", "receiving"].includes(state),
+      busy: ["connecting", "receiving"].includes(state) || awaitingApproval,
+      awaitingApproval,
       ...(snapshot.sessionId ? { sessionId: snapshot.sessionId } : {}),
+      ...(snapshot.expiresAt ? { expiresAt: snapshot.expiresAt } : {}),
       sasWords: Object.freeze([...snapshot.sasWords]),
       wordsMatch: snapshot.localSasConfirmed || this.#snapshot.wordsMatch,
       ...(snapshot.error ? { error: snapshot.error } : {})
@@ -397,8 +405,10 @@ export class LiveJoinIdentityFlowController {
       this.#transition({
         state: "join-unlock",
         busy: false,
+        awaitingApproval: false,
         identity,
         sessionId: undefined,
+        expiresAt: undefined,
         sasWords: Object.freeze([]),
         wordsMatch: false,
         error: undefined

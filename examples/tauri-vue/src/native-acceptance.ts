@@ -219,13 +219,34 @@ async function verifyCameraDenialMapping(): Promise<void> {
 }
 
 async function verifyWorkbenchRemountAndPasteFallback(): Promise<void> {
-  const provider = await waitForElement<HTMLElement>('[data-ghostid-part="provider"]');
+  const galleryMode = await waitForElement<HTMLInputElement>(
+    'input[name="experience"][value="gallery"], input[value="gallery"]'
+  );
+  galleryMode.click();
+  const open = await waitForElement<HTMLButtonElement>(
+    '[data-workbench-part="apply-configuration"]'
+  );
+  open.click();
+  await waitForCondition(
+    () => document.querySelector(".workbench-shell")?.getAttribute("data-route") === "experience",
+    "The workbench did not leave its configuration root."
+  );
+  await waitForElement<HTMLElement>('[data-ghostid-part="provider"]');
+
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", metaKey: true }));
+  await waitForCondition(
+    () => document.querySelector(".workbench-shell")?.getAttribute("data-route") === "root",
+    "The workbench preferences shortcut did not return to configuration."
+  );
+  const providerAtRoot = await waitForElement<HTMLElement>('[data-ghostid-part="provider"]');
   const remount = await waitForElement<HTMLButtonElement>(
     '[data-workbench-part="apply-configuration"]'
   );
   remount.click();
   await waitForCondition(
-    () => document.querySelector('[data-ghostid-part="provider"]') !== provider,
+    () =>
+      document.querySelector(".workbench-shell")?.getAttribute("data-route") === "experience" &&
+      document.querySelector('[data-ghostid-part="provider"]') !== providerAtRoot,
     "The scoped provider did not remount."
   );
 

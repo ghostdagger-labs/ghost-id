@@ -6,6 +6,7 @@ import {
   generateMnemonic,
   mnemonicFromEntropy
 } from "./mnemonic.js";
+import { DEFAULT_AUTO_LOCK_POLICY } from "./model.js";
 import type {
   AutoLockPolicy,
   IdentitySummary,
@@ -293,6 +294,31 @@ export class CreateIdentityFlowController extends FlowController<CreateFlowSnaps
     this.transition({ ...this.current(), state: "create-password", label: normalizeLabel(label) });
   }
 
+  back(): string | void {
+    const snapshot = this.current();
+    switch (snapshot.state) {
+      case "backup-prompt": {
+        if (!this.#entropy) throw new GhostIdError("OPERATION_FAILED");
+        const mnemonic = mnemonicFromEntropy(this.#entropy);
+        this.transition({ ...snapshot, state: "generate-seed", revealed: true, busy: false });
+        return mnemonic;
+      }
+      case "verify-seed":
+        this.transition({ ...snapshot, state: "backup-prompt", revealed: false, verified: false });
+        return;
+      case "name-identity":
+        this.transition({ ...snapshot, state: "verify-seed", revealed: false, verified: false });
+        return;
+      case "create-password":
+        this.transition({ ...snapshot, state: "name-identity", busy: false });
+        return;
+      default:
+        throw new GhostIdError("OPERATION_FAILED", {
+          message: "This action is not available in the current flow state."
+        });
+    }
+  }
+
   async submitPassword(password: string): Promise<StoredIdentity> {
     this.assertState("create-password");
     const label = this.current().label;
@@ -404,6 +430,30 @@ export class RestoreIdentityFlowController extends FlowController<RestoreFlowSna
     this.transition({ ...this.current(), state: "create-password", label: normalizeLabel(label) });
   }
 
+  back(): string | void {
+    const snapshot = this.current();
+    if (snapshot.state === "create-password") {
+      this.transition({ ...snapshot, state: "name-identity", busy: false });
+      return;
+    }
+    if (snapshot.state === "name-identity") {
+      if (!this.#entropy) throw new GhostIdError("OPERATION_FAILED");
+      const mnemonic = mnemonicFromEntropy(this.#entropy);
+      const next = {
+        ...snapshot,
+        state: "restore-seed" as const,
+        busy: false,
+        knownIdentity: false
+      };
+      Reflect.deleteProperty(next, "label");
+      this.transition(next);
+      return mnemonic;
+    }
+    throw new GhostIdError("OPERATION_FAILED", {
+      message: "This action is not available in the current flow state."
+    });
+  }
+
   async submitPassword(password: string): Promise<StoredIdentity> {
     this.assertState("create-password");
     if (!this.#entropy) throw new GhostIdError("OPERATION_FAILED");
@@ -501,15 +551,37 @@ export interface ManagementFlowSnapshot extends FlowBaseSnapshot<
   ManagementFlowState
 > {
   readonly identity: IdentitySummary;
+  /** Effective policy, including the app default when this identity has no override. */
+  readonly effectivePolicy: AutoLockPolicy;
   /** The editor which remains visible while an asynchronous save is in flight. */
   readonly savingFrom?: "identity-home" | "rename" | "change-password" | "auto-lock";
+}
+
+function effectiveAutoLockFor(
+  vault: Vault,
+  identity: IdentitySummary,
+  fallback: AutoLockPolicy = DEFAULT_AUTO_LOCK_POLICY
+): AutoLockPolicy {
+  const getter = (
+    vault as unknown as {
+      getEffectiveAutoLock?: (identityId: string) => AutoLockPolicy;
+    }
+  ).getEffectiveAutoLock;
+  return getter ? getter.call(vault, identity.id) : (identity.autoLock ?? fallback);
 }
 
 export class ManagementFlowController extends FlowController<ManagementFlowSnapshot> {
   readonly #vault: Vault;
 
-  constructor(vault: Vault, identity: IdentitySummary) {
-    super({ flow: "management", state: "identity-home", revision: 0, busy: false, identity });
+  constructor(vault: Vault, identity: IdentitySummary, effectivePolicy?: AutoLockPolicy) {
+    super({
+      flow: "management",
+      state: "identity-home",
+      revision: 0,
+      busy: false,
+      identity,
+      effectivePolicy: effectivePolicy ?? effectiveAutoLockFor(vault, identity)
+    });
     this.#vault = vault;
   }
 
@@ -620,7 +692,15 @@ export class ManagementFlowController extends FlowController<ManagementFlowSnaps
       if (refreshIdentity) this.assertOperationActive(controller);
       const snapshot = { ...this.current() };
       Reflect.deleteProperty(snapshot, "savingFrom");
-      this.transition({ ...snapshot, state: "complete", busy: false, identity });
+      this.transition({
+        ...snapshot,
+        state: "complete",
+        busy: false,
+        identity,
+        effectivePolicy: refreshIdentity
+          ? effectiveAutoLockFor(this.#vault, identity, snapshot.effectivePolicy)
+          : snapshot.effectivePolicy
+      });
     } catch (error) {
       if (this.shouldHandleOperationError(controller)) {
         const snapshot = { ...this.current() };
@@ -667,8 +747,10 @@ export interface ShareFlowSnapshot extends FlowBaseSnapshot<"share", ShareFlowSt
   readonly identityId: string;
   readonly sessionId?: string;
   readonly shareKey?: string;
+  readonly expiresAt?: number;
   readonly deviceName?: string;
   readonly appName?: string;
+  readonly appContext?: string;
   readonly sasWords: readonly string[];
   readonly wordsMatch: boolean;
   readonly importAcknowledged: boolean;
@@ -705,6 +787,7 @@ export class ShareIdentityFlowController extends FlowController<ShareFlowSnapsho
   reviewDevice(device: {
     readonly name: string;
     readonly app: string;
+    readonly appContext?: string;
     readonly sasWords: readonly string[];
   }): void {
     this.assertState("awaiting-device");
@@ -715,6 +798,7 @@ export class ShareIdentityFlowController extends FlowController<ShareFlowSnapsho
       busy: false,
       deviceName: device.name,
       appName: device.app,
+      ...(device.appContext ? { appContext: device.appContext } : {}),
       sasWords: [...device.sasWords],
       wordsMatch: false
     });
@@ -841,8 +925,11 @@ export type JoinFlowState =
 
 export interface JoinFlowSnapshot extends FlowBaseSnapshot<"join", JoinFlowState> {
   readonly sessionId?: string;
+  readonly expiresAt?: number;
   readonly sasWords: readonly string[];
   readonly wordsMatch: boolean;
+  /** True after this device confirms the SAS but before the sharing device approves. */
+  readonly awaitingApproval?: boolean;
   readonly identity?: IdentitySummary;
 }
 

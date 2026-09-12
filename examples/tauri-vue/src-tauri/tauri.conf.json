@@ -14,9 +14,9 @@
     "windows": [
       {
         "label": "main",
-        "title": "GhostID Workbench",
-        "width": 1280,
-        "height": 860,
+        "title": "Ledger Desk — GhostID demo",
+        "width": 980,
+        "height": 660,
         "minWidth": 800,
         "minHeight": 600,
         "incognito": false

@@ -17,7 +17,7 @@ export function probeCapabilities(): readonly Capability[] {
       Boolean(navigator.mediaDevices?.getUserMedia),
       "Optional QR scanning; paste always remains available"
     ],
-    ["QR decoder", "BarcodeDetector" in globalThis, "Native web QR decoding"]
+    ["QR decoder", true, "Bundled jsQR decoder; native BarcodeDetector is preferred when available"]
   ];
   return checks.map(([name, supported, detail]) => ({ name, supported, detail }));
 }

@@ -118,6 +118,28 @@ describe("IdentityFlowHost management routing", () => {
     editor.unmount();
   });
 
+  it("locks through the provider vault before leaving identity home", async () => {
+    const lock = vi.fn(async () => undefined);
+    const baseClient = providerClient();
+    const lockingClient: GhostIdClientLike = {
+      ...baseClient,
+      vault: { ...baseClient.vault, lock }
+    };
+    const controller = new ManagementFlowController(managementVault(), {
+      ...IDENTITY,
+      locked: false
+    });
+    const host = mountHost(controller, lockingClient);
+
+    expect(host.get('[data-ghostid-part="lock-button"]').text()).toBe("Lock now");
+    await host.get('[data-ghostid-part="lock-button"]').trigger("click");
+    await flushPromises();
+
+    expect(lock).toHaveBeenCalledWith(IDENTITY.id);
+    expect(host.getComponent(IdentityFlowHost).emitted("exit")).toHaveLength(1);
+    host.unmount();
+  });
+
   it("renders the originating editor while saving", async () => {
     let finishRename: (() => void) | undefined;
     const rename = vi.fn(
@@ -164,7 +186,7 @@ describe("IdentityFlowHost management routing", () => {
         })
     );
     const controller = new ManagementFlowController(managementVault({ deleteIdentity }), IDENTITY);
-    const host = mountHost(controller);
+    const host = mountHost(controller, providerClient(), { showDelete: true });
 
     await host.get('[data-ghostid-part="delete-action"]').trigger("click");
     await flushPromises();
@@ -267,7 +289,7 @@ describe("IdentityFlowHost management routing", () => {
       managementVault({ deleteIdentity: failure }),
       IDENTITY
     );
-    const deletion = mountHost(deleteController);
+    const deletion = mountHost(deleteController, providerClient(), { showDelete: true });
     await deletion.get('[data-ghostid-part="delete-action"]').trigger("click");
     await flushPromises();
     expect(deleteController.snapshot()).toMatchObject({

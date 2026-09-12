@@ -2,16 +2,87 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("GhostID Tauri/Vue workbench", () => {
+  test.describe.configure({ mode: "serial" });
+
   test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Tauri + Vue workbench" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
+  });
+
+  test("matches the prototype welcome and acquisition surfaces without simulated window chrome", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 980, height: 660 });
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const request = indexedDB.deleteDatabase("GhostIDDB:dev.ghostid.workbench");
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+          request.onblocked = () => reject(new Error("GhostID acceptance database is blocked."));
+        })
+    );
+
+    await page.getByRole("button", { name: "Open Ledger Desk" }).click();
+    const welcome = page.locator('[data-ghostid-screen="welcome"]');
+    await expect(welcome).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".app-titlebar, .preview-titlebar, .preferences-button")).toHaveCount(
+      0
+    );
+    await expect(page.locator("[data-workbench-flow-navigation]")).toHaveCount(0);
+    await expect(page.locator('[data-ghostid-part="screen-title"]')).toHaveText(
+      "An identity that nobody can take, freeze, or reset."
+    );
+    await expect(page.locator('[data-ghostid-part="welcome-warning-description"]')).toContainText(
+      "Anyone who sees it becomes you"
+    );
+
+    const welcomeGeometry = await welcome.evaluate((screen) => {
+      const button = screen.querySelector<HTMLElement>('[data-ghostid-part="continue-button"]');
+      const screenBox = screen.getBoundingClientRect();
+      const buttonBox = button?.getBoundingClientRect();
+      return {
+        screenWidth: screenBox.width,
+        screenCenter: screenBox.top + screenBox.height / 2,
+        buttonWidth: buttonBox?.width ?? 0
+      };
+    });
+    expect(welcomeGeometry.screenWidth).toBeCloseTo(560, 0);
+    expect(Math.abs(welcomeGeometry.screenCenter - 330)).toBeLessThanOrEqual(2);
+    expect(welcomeGeometry.buttonWidth).toBeCloseTo(508, 0);
+
+    await page.locator('[data-ghostid-part="continue-button"]').click();
+    const choose = page.locator('[data-ghostid-screen="choose-action"]');
+    await expect(choose).toBeVisible();
+    await expect(page.locator('[data-ghostid-part="screen-eyebrow"]')).toHaveText(
+      "Add an identity"
+    );
+    await expect(page.locator('[data-ghostid-part="screen-title"]')).toHaveText(
+      "Three ways in. All of them end the same way."
+    );
+    await expect(page.locator('[data-ghostid-part="action-description"]')).toHaveCount(3);
+    await expect(page.locator('[data-ghostid-part="action-icon"] svg')).toHaveCount(3);
+    const actionCards = page.locator('[data-ghostid-part="action-list"] button');
+    await expect(actionCards).toHaveCount(3);
+    const cardGeometry = await actionCards.first().evaluate((card) => {
+      const box = card.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    });
+    expect(cardGeometry.width).toBeCloseTo(508, 0);
+    expect(cardGeometry.height).toBeGreaterThanOrEqual(96);
   });
 
   test("renders semantic, configurable, headless gallery states without accessibility violations", async ({
     page
   }) => {
-    await page.getByLabel("Screen").selectOption("GenerateSeed");
-    await page.getByLabel("Seed reveal").selectOption("one-at-a-time");
+    await page.getByLabel("Gallery").check();
+    await page.getByRole("combobox", { name: "Screen", exact: true }).selectOption("GenerateSeed");
+    await page.locator(".workbench-controls").getByLabel("One word").check();
+    await page.locator(".workbench-controls").getByLabel("Dark").check();
+    await page.locator(".workbench-controls").getByLabel("Plum").check();
+    await page.locator(".workbench-controls").getByLabel("Mobile").check();
+    await page.getByRole("button", { name: "Open gallery" }).click();
     await page.locator('[data-ghostid-part="reveal-toggle"]').click();
 
     const seedGrid = page.locator('[data-ghostid-part="seed-grid"]');
@@ -22,11 +93,8 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       "active"
     );
 
-    await page.getByLabel("Theme").selectOption("dark");
-    await page.getByLabel("Accent").selectOption("violet");
-    await page.getByLabel("Preview").selectOption("mobile");
     await expect(page.locator(".preview-frame")).toHaveAttribute("data-ghostid-theme", "dark");
-    await expect(page.locator(".preview-frame")).toHaveAttribute("data-accent", "violet");
+    await expect(page.locator(".preview-frame")).toHaveAttribute("data-accent", "plum");
     await expect(page.locator(".workbench-stage")).toHaveAttribute("data-preview", "mobile");
 
     const accessibility = await new AxeBuilder({ page })
@@ -38,7 +106,8 @@ test.describe("GhostID Tauri/Vue workbench", () => {
 
   test("keeps every gallery screen and behavioral variant axe-clean", async ({ page }) => {
     test.setTimeout(180_000);
-    const screenSelect = page.getByLabel("Screen");
+    await page.getByLabel("Gallery").check();
+    const screenSelect = page.getByRole("combobox", { name: "Screen", exact: true });
     const stateSelect = page.getByLabel("State");
     const screens = await screenSelect
       .locator("option")
@@ -50,34 +119,51 @@ test.describe("GhostID Tauri/Vue workbench", () => {
         .analyze();
       expect(result.violations, context).toEqual([]);
     };
+    const openGallery = async () => {
+      await page.getByRole("button", { name: "Open gallery" }).click();
+    };
+    const openPreferences = async () => {
+      await page.keyboard.press("Control+,");
+      await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
+    };
 
     for (const screen of screens) {
       await screenSelect.selectOption(screen);
       await stateSelect.selectOption("normal");
+      await openGallery();
       await assertAxeClean(`${screen} normal state`);
+      await openPreferences();
       await stateSelect.selectOption("error");
+      await openGallery();
       await assertAxeClean(`${screen} error state`);
+      await openPreferences();
     }
 
     await stateSelect.selectOption("normal");
     await screenSelect.selectOption("GenerateSeed");
-    for (const variant of ["grid", "sheet", "one-at-a-time"] as const) {
-      await page.getByLabel("Seed reveal").selectOption(variant);
+    for (const variant of ["Grid", "Sheet", "One word"] as const) {
+      await page.locator(".workbench-controls").getByLabel(variant).check();
+      await openGallery();
       const reveal = page.locator('[data-ghostid-part="reveal-toggle"]');
       if ((await reveal.getAttribute("aria-pressed")) !== "true") await reveal.click();
       await assertAxeClean(`GenerateSeed ${variant} variant`);
+      await openPreferences();
     }
 
     await screenSelect.selectOption("VerifySeed");
-    for (const variant of ["type", "place"] as const) {
-      await page.getByLabel("Verification").selectOption(variant);
+    for (const variant of ["Type", "Place"] as const) {
+      await page.locator(".workbench-controls").getByLabel(variant).check();
+      await openGallery();
       await assertAxeClean(`VerifySeed ${variant} variant`);
+      await openPreferences();
     }
 
     await screenSelect.selectOption("EnterPassword");
-    for (const variant of ["card", "split", "focus"] as const) {
-      await page.getByLabel("Unlock layout").selectOption(variant);
+    for (const variant of ["Card", "Split", "Focus"] as const) {
+      await page.locator(".workbench-controls").getByLabel(variant).check();
+      await openGallery();
       await assertAxeClean(`EnterPassword ${variant} variant`);
+      if (variant !== "Focus") await openPreferences();
     }
   });
 
@@ -93,8 +179,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       await expect(item).toHaveAttribute("data-supported", "true");
     }
 
-    await page.getByLabel("Live packages").check();
-    await expect(page.getByText("Initializing real GhostID and Kaspa packages…")).toBeVisible();
+    await page.getByRole("button", { name: "Open Ledger Desk" }).click();
     await expect(page.locator('[data-ghostid-part="live-workbench"]')).toBeVisible({
       timeout: 30_000
     });
@@ -105,12 +190,17 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     });
     expect(names).toContain("GhostIDDB:dev.ghostid.workbench");
 
-    await page.getByRole("button", { name: "Apply configuration and remount" }).click();
+    await page.keyboard.press("Control+,");
+    await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
+    await page.getByRole("button", { name: "Open Ledger Desk" }).click();
     await expect(page.locator('[data-ghostid-part="live-workbench"]')).toBeVisible({
       timeout: 30_000
     });
+    await page.keyboard.press("Control+,");
+    await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
+    await page.getByText("Sanitized event log").click();
     await expect(
-      page.getByText("Interactions appear here; secret-bearing payloads are never shown.")
+      page.getByText("Interactions appear here; secret payloads are never shown.")
     ).toBeVisible();
   });
 
@@ -120,11 +210,12 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     test.setTimeout(120_000);
     const password = "Rugged cobalt galaxies orbit softly! 4829";
 
-    await page.getByLabel("Live packages").check();
+    await page.getByRole("button", { name: "Open Ledger Desk" }).click();
     await expect(page.locator('[data-ghostid-part="live-workbench"]')).toBeVisible({
       timeout: 30_000
     });
     await page.locator('[data-ghostid-part="continue-button"]').click();
+    await page.locator('[data-ghostid-part="create-action"]').click();
     await expect(page.locator('[data-ghostid-part="generate-seed"]')).toBeVisible();
 
     await page.locator('[data-ghostid-part="reveal-toggle"]').click();
@@ -154,22 +245,18 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await expect(page.getByText("Persistent acceptance", { exact: true }).first()).toBeVisible();
 
     await page.reload();
-    await page.getByLabel("Live packages").check();
+    await page.getByRole("button", { name: "Open Ledger Desk" }).click();
     await expect(page.locator('[data-ghostid-part="live-workbench"]')).toBeVisible({
       timeout: 30_000
     });
-    await page
-      .locator('[data-ghostid-part="identity-card"]', { hasText: "Persistent acceptance" })
-      .click();
     await expect(page.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
     await page.locator('[data-ghostid-part="password-input"]').fill(password);
     await page.locator('[data-ghostid-part="unlock-button"]').click();
-    await expect(page.locator('[data-ghostid-part="setup-complete"]')).toBeVisible({
+    await expect(page.locator('[data-app-screen="authenticated"]')).toBeVisible({
       timeout: 60_000
     });
-    await page.locator('[data-ghostid-part="complete-button"]').click();
 
-    await page.getByRole("button", { name: "Manage Persistent acceptance" }).click();
+    await page.getByRole("button", { name: "Manage identity" }).click();
     await page.locator('[data-ghostid-part="rename-action"]').click();
     await page.locator('[data-ghostid-part="identity-name-input"]').fill("Persistent renamed");
     await page.locator('[data-ghostid-part="save-button"]').click();

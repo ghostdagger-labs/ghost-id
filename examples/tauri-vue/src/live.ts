@@ -1,4 +1,4 @@
-import { createGhostId, type GhostIdClient } from "@ghostid/core";
+import { createGhostId, IndexedDbIdentityStore, type GhostIdClient } from "@ghostid/core";
 import { initializeKaspa, KaspaAdapter } from "@ghostid/kaspa";
 import {
   IceConfigurationResponseSchema,
@@ -13,6 +13,13 @@ export interface LiveSettings {
   readonly relayBaseUrl: string;
   readonly account: number;
   readonly index: number;
+  /**
+   * Optional device partition used by the in-app pairing lab. The protocol appId
+   * deliberately stays constant while each simulated device gets independent,
+   * durable browser storage.
+   */
+  readonly storageScope?: string;
+  readonly deviceName?: string;
 }
 
 export interface LiveClient {
@@ -138,6 +145,21 @@ export async function createLiveClient(settings: LiveSettings): Promise<LiveClie
   const signalingUrl = new URL("/v1/ws", relayBase);
   signalingUrl.protocol = relayBase.protocol === "https:" ? "wss:" : "ws:";
 
+  const storageScope = settings.storageScope?.trim();
+  const isolatedStorage = storageScope
+    ? {
+        store: new IndexedDbIdentityStore({
+          databaseName: `GhostIDDB:dev.ghostid.workbench:${storageScope}`
+        }),
+        // Two simulated devices must not invalidate one another merely because
+        // they share this browser origin. Real devices never share a channel.
+        broadcastChannelFactory: (name: string) =>
+          typeof BroadcastChannel === "function"
+            ? new BroadcastChannel(`${name}:${storageScope}`)
+            : undefined
+      }
+    : {};
+
   const client: GhostIdClient = createGhostId({
     appId: "dev.ghostid.workbench",
     adapters: [adapter],
@@ -148,15 +170,27 @@ export async function createLiveClient(settings: LiveSettings): Promise<LiveClie
         ? { mode: "never" }
         : { mode: "duration", durationMs: settings.autoLockMs, resetOnActivity: true },
     profilePaths: [{ chainId: settings.network, account: settings.account, index: settings.index }],
+    ...isolatedStorage,
     linking: {
       relayUrls: [signalingUrl.href],
       // Local coturn provides STUN without credentials. The transport appends
       // session-scoped TURN entries returned by fetchSessionIce().
-      iceServers: [{ urls: "stun:127.0.0.1:3478" }]
+      iceServers: [{ urls: "stun:127.0.0.1:3478" }],
+      ...(settings.deviceName ? { deviceName: settings.deviceName } : {}),
+      appName: "Ledger Desk",
+      // Storage scope simulates a separate physical device. Pairing context must
+      // remain application-scoped or the protocol will (correctly) reject the
+      // two workbench panes as different apps.
+      appContext: "dev.ghostid.workbench"
     },
     lifecycle: { lockOnHidden: true, lockOnNavigateAway: true }
   });
-  await client.ready();
+  try {
+    await client.ready();
+  } catch (error) {
+    await client.dispose();
+    throw error;
+  }
 
   const flowFactories: GhostIdFlowFactories = {
     create: () => client.createIdentityFlow({ wordCount: settings.wordCount }),

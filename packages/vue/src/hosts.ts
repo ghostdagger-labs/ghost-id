@@ -18,7 +18,12 @@ import {
   useUnlock
 } from "./composables.js";
 import { formatGhostIdCopy } from "./config.js";
-import type { FlowBinding, FlowControllerLike, ResolvedGhostIdUiConfig } from "./types.js";
+import type {
+  FlowBinding,
+  FlowControllerLike,
+  GhostIdStringCopy,
+  ResolvedGhostIdUiConfig
+} from "./types.js";
 import { GhostIdButton, ScreenFrame } from "./primitives.js";
 import {
   BackupPrompt,
@@ -93,6 +98,7 @@ const supportedEvents = [
   "confirm",
   "reject",
   "scan-error",
+  "lock",
   "rename",
   "change-password",
   "reveal-seed",
@@ -111,6 +117,54 @@ const supportedEvents = [
   "update:currentPassword",
   "update:nextPassword"
 ] as const;
+
+const progressByFlow: Readonly<
+  Record<
+    string,
+    Readonly<
+      Record<string, readonly [step: number, totalSteps: number, label: keyof GhostIdStringCopy]>
+    >
+  >
+> = {
+  create: {
+    "generate-seed": [1, 5, "createSeedStep"],
+    "backup-prompt": [2, 5, "backupStep"],
+    "verify-seed": [3, 5, "verifyStep"],
+    "name-identity": [4, 5, "nameStep"],
+    "create-password": [5, 5, "passwordStep"],
+    persisting: [5, 5, "passwordStep"]
+  },
+  restore: {
+    "restore-seed": [3, 5, "restoreStep"],
+    "name-identity": [4, 5, "nameStep"],
+    "create-password": [5, 5, "passwordStep"],
+    persisting: [5, 5, "passwordStep"]
+  },
+  share: {
+    "share-start": [1, 4, "shareStep"],
+    "creating-session": [2, 4, "shareStep"],
+    "share-code": [2, 4, "shareStep"],
+    "awaiting-device": [2, 4, "shareStep"],
+    "review-device": [3, 4, "shareReviewStep"],
+    transferring: [4, 4, "shareStep"]
+  },
+  join: {
+    "enter-key": [1, 4, "joinStep"],
+    connecting: [1, 4, "joinStep"],
+    "compare-words": [2, 4, "joinReviewStep"],
+    receiving: [3, 4, "joinStep"],
+    "join-unlock": [4, 4, "joinStep"]
+  }
+};
+
+const flowByHost: Readonly<Record<string, string>> = {
+  GhostIdCreateIdentityFlowHost: "create",
+  GhostIdRestoreIdentityFlowHost: "restore",
+  GhostIdUnlockFlowHost: "unlock",
+  GhostIdShareIdentityFlowHost: "share",
+  GhostIdJoinIdentityFlowHost: "join",
+  GhostIdIdentityFlowHost: "management"
+};
 
 const FlowTerminal = defineComponent({
   name: "GhostIdFlowTerminal",
@@ -143,25 +197,72 @@ const FlowTerminal = defineComponent({
         },
         {
           ...slots,
+          default: () => [
+            h(
+              "div",
+              {
+                "data-ghostid-part": "result-indicator",
+                "data-state": props.success ? "success" : props.error ? "error" : "idle",
+                "aria-hidden": "true"
+              },
+              h("span", { "data-ghostid-part": "result-symbol" })
+            ),
+            slots.default?.({ success: props.success, state: props.state })
+          ],
           actions: () =>
             props.error
               ? [
-                  h(GhostIdButton, { part: "exit-button", onClick: () => emit("exit") }, () =>
-                    formatGhostIdCopy(config.copy.strings.returnToIdentities, config.terminology)
+                  h(
+                    GhostIdButton,
+                    { part: "exit-button", intent: "secondary", onClick: () => emit("exit") },
+                    () =>
+                      formatGhostIdCopy(config.copy.strings.returnToIdentities, config.terminology)
                   ),
                   h(
                     GhostIdButton,
-                    { part: "restart-button", onClick: () => emit("restart") },
+                    {
+                      part: "restart-button",
+                      intent: "primary",
+                      onClick: () => emit("restart")
+                    },
                     () => config.copy.strings.startAgain
                   )
                 ]
-              : h(GhostIdButton, { part: "exit-button", onClick: () => emit("exit") }, () =>
-                  formatGhostIdCopy(config.copy.strings.returnToIdentities, config.terminology)
+              : h(
+                  GhostIdButton,
+                  { part: "exit-button", intent: "primary", onClick: () => emit("exit") },
+                  () =>
+                    formatGhostIdCopy(config.copy.strings.returnToIdentities, config.terminology)
                 )
         }
       );
   }
 });
+
+function waitingAnatomy(description: string) {
+  return [
+    h(
+      "div",
+      {
+        "data-ghostid-part": "waiting-indicator",
+        "data-state": "active",
+        "aria-hidden": "true"
+      },
+      Array.from({ length: 3 }, (_, index) =>
+        h("span", {
+          key: index,
+          "data-ghostid-part": "waiting-pulse",
+          "data-index": String(index + 1)
+        })
+      )
+    ),
+    h(
+      "p",
+      { role: "status", "aria-live": "polite", "data-ghostid-part": "waiting-status" },
+      description
+    )
+  ];
+}
 
 function eventProp(event: string): string {
   if (event.startsWith("update:")) return `onUpdate:${event.slice("update:".length)}`;
@@ -191,6 +292,43 @@ function renderHost(
 ) {
   const snapshot = binding.state.value;
   if (!snapshot) {
+    if (binding.initializationError?.value) {
+      return h(
+        ScreenFrame,
+        {
+          part: "flow-initialization-error",
+          title: config.copy.strings.flowStoppedTitle,
+          description: config.copy.strings.flowStoppedDescription,
+          state: "error",
+          error: config.copy.strings.actionFailed
+        },
+        handleEvent
+          ? {
+              actions: () => [
+                h(
+                  GhostIdButton,
+                  {
+                    part: "exit-button",
+                    intent: "secondary",
+                    onClick: () => runHostAction(() => handleEvent("exit", []))
+                  },
+                  () =>
+                    formatGhostIdCopy(config.copy.strings.returnToIdentities, config.terminology)
+                ),
+                h(
+                  GhostIdButton,
+                  {
+                    part: "restart-button",
+                    intent: "primary",
+                    onClick: () => runHostAction(() => handleEvent("restart", []))
+                  },
+                  () => config.copy.strings.startAgain
+                )
+              ]
+            }
+          : undefined
+      );
+    }
     return h(
       "div",
       { role: "status", "data-ghostid-part": "flow-loading", "data-state": "active" },
@@ -247,7 +385,7 @@ function createFlowHost(
 ) {
   return defineComponent({
     name,
-    emits: ["exit", "restart", "all-identities", "forgot-password", "copy"],
+    emits: ["exit", "restart", "restore", "all-identities", "forgot-password", "copy"],
     props: {
       controller: {
         type: Object as PropType<FlowControllerLike<FlowHostSnapshot, FlowHostAction>>,
@@ -270,7 +408,7 @@ function createFlowHost(
       }
     },
     setup(props, { emit, slots }) {
-      const { config, snapshot: clientSnapshot, event: clientEvent } = useGhostId();
+      const { client, config, snapshot: clientSnapshot, event: clientEvent } = useGhostId();
       const binding = useBinding(props.controller);
       // The core controller remains the source of truth for entropy. This short-lived
       // view copy exists only while words are actually rendered and is cleared on every exit.
@@ -284,6 +422,23 @@ function createFlowHost(
       let autoLockInitialized = false;
       let disposing = false;
       let exitingForLock = false;
+      let unlockExitEmitted = false;
+      watch(
+        [() => binding.state.value?.state, () => props.screenProps.modelValue],
+        ([state, suppliedValue], previous) => {
+          const [previousState, previousValue] = previous ?? [];
+          if (
+            state === "enter-key" &&
+            typeof suppliedValue === "string" &&
+            (state !== previousState || suppliedValue !== previousValue)
+          ) {
+            // Device links contain public session metadata and may be safely prefilled.
+            // After seeding, the local v-model remains authoritative while this screen lives.
+            modelValue.value = suppliedValue;
+          }
+        },
+        { immediate: true }
+      );
       const clearTransient = () => {
         transientWords.value = [];
         enteredWords.value = [];
@@ -328,6 +483,15 @@ function createFlowHost(
             ["complete", "success", "denied", "cancelled", "timeout", "error"].includes(state ?? "")
           ) {
             clearTransient();
+          }
+          if (
+            state === "complete" &&
+            name === "GhostIdUnlockFlowHost" &&
+            !disposing &&
+            !unlockExitEmitted
+          ) {
+            unlockExitEmitted = true;
+            emit("exit");
           }
         }
       );
@@ -428,6 +592,15 @@ function createFlowHost(
           return;
         }
         if (
+          event === "restore" &&
+          name === "GhostIdJoinIdentityFlowHost" &&
+          ["denied", "timeout", "error"].includes(terminalState ?? "")
+        ) {
+          clearTransient();
+          emit("restore");
+          return;
+        }
+        if (
           event === "exit" ||
           ((event === "complete" || event === "retry") &&
             ["complete", "success", "denied", "cancelled", "timeout", "error"].includes(
@@ -441,6 +614,24 @@ function createFlowHost(
         const activeSnapshot = binding.state.value as
           (FlowHostSnapshot & Record<string, unknown>) | undefined;
         const activeIdentity = activeSnapshot?.identity as { readonly id?: string } | undefined;
+        if (
+          name === "GhostIdIdentityFlowHost" &&
+          event === "lock" &&
+          activeSnapshot?.state === "identity-home" &&
+          activeIdentity?.id
+        ) {
+          exitingForLock = true;
+          clearTransient();
+          try {
+            await client.vault.lock(activeIdentity.id);
+            await binding.dispose();
+            emit("exit");
+          } catch (error) {
+            exitingForLock = false;
+            throw error;
+          }
+          return;
+        }
         if (
           name === "GhostIdIdentityFlowHost" &&
           event === "back" &&
@@ -493,6 +684,11 @@ function createFlowHost(
           }
         }
         const resultingState = binding.state.value?.state;
+        if (event === "back" && typeof result === "string") {
+          const words = result.split(/\s+/u);
+          if (resultingState === "generate-seed") transientWords.value = words;
+          if (resultingState === "restore-seed") enteredWords.value = words;
+        }
         if (
           ["unlock", "approve", "deny", "confirm", "reject"].includes(event) ||
           (event === "verified" && resultingState !== "verify-seed") ||
@@ -521,7 +717,6 @@ function createFlowHost(
             ? snapshot.savingFrom
             : state;
         const viewProps: Record<string, unknown> = {
-          ...props.screenProps,
           words:
             state === "generate-seed"
               ? transientWords.value
@@ -536,10 +731,26 @@ function createFlowHost(
           success: state === "success" || state === "complete",
           verificationAttempts: snapshot?.verificationAttempts ?? 0,
           verificationResult: snapshot?.verificationAttempts ? snapshot?.verified : undefined,
+          initiallyRevealed: state === "generate-seed" && snapshot?.revealed === true,
           ...(transientWords.value.length > 0 ? { placementWords: transientWords.value } : {})
         };
+        const flow =
+          typeof snapshot?.flow === "string" ? snapshot.flow : (flowByHost[name] ?? "unknown");
+        const progress = renderedState ? progressByFlow[flow]?.[renderedState] : undefined;
+        // Provider defaults fill missing controller presentation metadata only. Explicit
+        // screenProps remain the final authority, including opting out with null.
+        if (progress && viewProps.step === undefined) viewProps.step = progress[0];
+        if (progress && viewProps.totalSteps === undefined) viewProps.totalSteps = progress[1];
+        if (progress && viewProps.stepLabel === undefined)
+          viewProps.stepLabel = formatGhostIdCopy(
+            config.copy.strings[progress[2]],
+            config.terminology,
+            { step: progress[0], total: progress[1] }
+          );
         if (snapshot?.wordCount) viewProps.wordCount = snapshot.wordCount;
         if (snapshot?.shareKey) viewProps.value = snapshot.shareKey;
+        if (snapshot?.effectivePolicy && typeof snapshot.effectivePolicy === "object")
+          viewProps.effectivePolicy = snapshot.effectivePolicy;
         if (snapshot?.identity && typeof snapshot.identity === "object") {
           viewProps.identity = snapshot.identity;
           viewProps.identityLabel = (snapshot.identity as { label?: string }).label;
@@ -550,16 +761,53 @@ function createFlowHost(
             autoLockInitialized = true;
           }
         }
+        if (
+          name === "GhostIdShareIdentityFlowHost" &&
+          ["share-start", "review-device"].includes(renderedState ?? "") &&
+          typeof snapshot?.identityId === "string"
+        ) {
+          const identities = (
+            clientSnapshot.value as {
+              readonly identities?: readonly { readonly id: string; readonly label: string }[];
+            }
+          ).identities;
+          const sharedIdentity = identities?.find(({ id }) => id === snapshot.identityId);
+          if (
+            sharedIdentity &&
+            renderedState === "share-start" &&
+            viewProps.identityLabel === undefined
+          )
+            viewProps.identityLabel = sharedIdentity.label;
+          if (
+            sharedIdentity &&
+            renderedState === "review-device" &&
+            viewProps.receives === undefined
+          )
+            viewProps.receives = formatGhostIdCopy(
+              config.copy.strings.fullCopyValue,
+              config.terminology,
+              { label: sharedIdentity.label }
+            );
+        }
         if (state === "name-identity" && !modelValue.value)
           modelValue.value = String(snapshot?.label ?? "");
         if (snapshot?.deviceName) {
           viewProps.peer = {
             name: snapshot.deviceName,
             app: snapshot.appName,
-            context: snapshot.context
+            context: snapshot.appContext ?? snapshot.context
           };
         }
         if (renderedState === "auto-lock") viewProps.modelValue = autoLock.value;
+        // App-supplied presentation props are final. JoinEnterKey is initialized from its
+        // supplied public link above, then intentionally stays controlled by local edits.
+        Object.assign(viewProps, props.screenProps);
+        if (name === "GhostIdJoinIdentityFlowHost") {
+          // The host treats screenProps.modelValue as a one-time public-link seed.
+          // Never reapply that value to the later password screen; all join inputs
+          // remain locally controlled and are cleared between states.
+          viewProps.modelValue = modelValue.value;
+        }
         return renderHost(binding, screens, slots, props.mapAction, config, viewProps, handleEvent);
       };
     }
@@ -586,16 +834,22 @@ const setupScreens: Readonly<Record<string, Component>> = {
     name: "GhostIdPersisting",
     setup() {
       const { config } = useGhostId();
-      return () =>
-        h(ScreenFrame, {
-          part: "persisting",
-          title: config.copy.strings.persistingTitle,
-          description: formatGhostIdCopy(
-            config.copy.strings.persistingDescription,
-            config.terminology
-          ),
-          busy: true
-        });
+      return () => {
+        const description = formatGhostIdCopy(
+          config.copy.strings.persistingDescription,
+          config.terminology
+        );
+        return h(
+          ScreenFrame,
+          {
+            part: "persisting",
+            title: config.copy.strings.persistingTitle,
+            description,
+            busy: true
+          },
+          { default: () => waitingAnatomy(description) }
+        );
+      };
     }
   }),
   complete: SetupComplete,
@@ -613,12 +867,16 @@ const unlockScreens: Readonly<Record<string, Component>> = {
     setup() {
       const { config } = useGhostId();
       return () =>
-        h(ScreenFrame, {
-          part: "unlocking",
-          title: config.copy.strings.unlockingTitle,
-          description: config.copy.strings.unlockingDescription,
-          busy: true
-        });
+        h(
+          ScreenFrame,
+          {
+            part: "unlocking",
+            title: config.copy.strings.unlockingTitle,
+            description: config.copy.strings.unlockingDescription,
+            busy: true
+          },
+          { default: () => waitingAnatomy(config.copy.strings.unlockingDescription) }
+        );
     }
   }),
   complete: SetupComplete,
