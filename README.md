@@ -129,6 +129,7 @@ packages/                 Packable public libraries
   theme-ghost/            Official preset and separately imported layered CSS
 services/signaling/       Self-hostable Bun WebSocket introduction relay
 examples/tauri-vue/       Private Tauri 2/Vue 3 test workbench
+website/                  Public Vue 3 landing page and bundled UI prototype
 infra/local/              Local relay and coturn integration stack
 docs/                     Normative design, security, and protocol material
 ```
@@ -145,5 +146,7 @@ bun run test:integration
 ```
 
 The Tauri example is a deliberately thin host: GhostID logic remains in the TypeScript packages, and the Rust shell has no filesystem, shell, HTTP, keychain, or crypto plugin. Start its browser workbench with `bun run dev`, or its native macOS host with `bun run dev:tauri`. For a complete interactive native session, `bun run dev:stack` starts the local relay and coturn, waits for health, opens Tauri, and removes the containers when Tauri exits; use `bun run dev:stack:forced-turn` to require relay candidates. The workbench starts in a dedicated configuration window with Live packages and Place verification selected. Open Ledger Desk launches a separate, production-style app window containing the real GhostID flows; Pairing Lab and Gallery also launch independently. Choose the matching Local endpoint preset before device-link testing, or select Gallery for deterministic component states. The launcher refuses to replace an existing `ghostid-local` Compose project so it cannot tear down separately managed containers. `bun run test:tauri:smoke` builds the macOS bundle, runs real Argon2/Kaspa/IndexedDB, restore, child-window launch/settings, camera-denial, sanitized-log, and loopback-DataChannel checks inside WKWebView, then relaunches it to prove persistence and unlock. Manual relay/TURN instructions live in [`infra/local`](infra/local).
+
+The public landing page is an independent static Vue application under [`website`](website). Run it with `bun run dev:website`, produce its deployable `website/dist` output with `bun run build:website`, and exercise its cross-browser, accessibility, motion, and visual-parity suite with `bun run test:website:browser`. Its `/prototype/` route publishes the design prototype directly from `docs/design/UI`; the design files remain immutable source material and are not modified by the website build.
 
 Packages are versioned `0.1.0` and remain `UNLICENSED` until a project license is selected. The release tooling creates npm tarballs under `artifacts/packages`, inspects their public contents, runs packaged Argon2 and Kaspa WASM from a clean Bun consumer, and builds a clean Tauri/Vite consumer; the macOS acceptance job also bundles and launches that clean fixture twice, proving packaged worker, WASM, CSS, and IndexedDB behavior across relaunch. It does not publish the tarballs.

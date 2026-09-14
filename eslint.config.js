@@ -12,6 +12,7 @@ export default tseslint.config(
       "artifacts/**",
       "coverage/**",
       "docs/design/UI/support.js",
+      "docs/design/Website/**",
       "eslint.config.js",
       "packages/kaspa/vendor/**"
     ]

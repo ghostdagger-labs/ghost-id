@@ -12,15 +12,18 @@
   "workspaces": [
     "packages/*",
     "services/*",
-    "examples/*"
+    "examples/*",
+    "website"
   ],
   "scripts": {
-    "build": "bun run build:packages && bun run build:service && bun run build:workbench",
+    "build": "bun run build:packages && bun run build:service && bun run build:workbench && bun run --filter '@ghostid/website' build",
     "build:packages": "bun run --filter '@ghostid/signaling-protocol' build && bun run --filter '@ghostid/core' build && bun run --filter '@ghostid/ui-contract' build && bun run --filter '@ghostid/kaspa' build && bun run --filter '@ghostid/vue' build && bun run --filter '@ghostid/theme-ghost' build",
     "build:service": "bun run --filter '@ghostid/signaling-service' build",
     "build:workbench": "bun run --filter '@ghostid/example-tauri-vue' build",
+    "build:website": "bun run --filter '@ghostid/theme-ghost' build && bun run --filter '@ghostid/website' build",
     "build:tauri": "bun run build:packages && bun run --filter '@ghostid/example-tauri-vue' tauri:build",
     "dev": "bun run build:packages && bun run --filter '@ghostid/example-tauri-vue' dev",
+    "dev:website": "bun run build:packages && bun run --filter '@ghostid/website' dev",
     "dev:tauri": "bun run build:packages && bun run --filter '@ghostid/example-tauri-vue' tauri:dev",
     "dev:stack": "bun run tools/dev-stack.ts",
     "dev:stack:forced-turn": "bun run tools/dev-stack.ts --forced-turn",
@@ -34,10 +37,11 @@
     "test:tools": "bun test tools",
     "test:workspaces": "bun run --filter '*' test",
     "test:browser": "bun run build:packages && playwright test",
+    "test:website:browser": "bun run build:packages && bun run --filter '@ghostid/website' test:e2e",
     "test:integration": "bun run tools/run-forced-turn.ts",
     "test:tauri:rust": "cargo test --manifest-path examples/tauri-vue/src-tauri/Cargo.toml --locked",
     "test:tauri:smoke": "bun run build:tauri && bun run tools/tauri-smoke.ts",
-    "check": "bun run format:check && bun run lint && bun run build:packages && bun run typecheck:workspaces && bun run test:tools && bun run test:workspaces && bun run build:service && bun run build:workbench",
+    "check": "bun run format:check && bun run lint && bun run build:packages && bun run typecheck:workspaces && bun run test:tools && bun run test:workspaces && bun run build:service && bun run build:workbench && bun run --filter '@ghostid/website' build",
     "pack": "bun run tools/pack-packages.ts",
     "check:packages": "bun run pack && bun run tools/verify-packages.ts",
     "audit:dependencies": "bun audit --audit-level=high",

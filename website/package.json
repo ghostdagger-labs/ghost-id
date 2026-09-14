@@ -1,0 +1,36 @@
+{
+  "name": "@ghostid/website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c playwright.config.ts"
+  },
+  "dependencies": {
+    "@ghostid/theme-ghost": "workspace:*",
+    "three": "0.160.0",
+    "vue": "3.5.21"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.13.4",
+    "@types/three": "0.160.0",
+    "@vitejs/plugin-vue": "6.0.8",
+    "@vue/test-utils": "2.4.6",
+    "happy-dom": "20.14.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.0",
+    "vitest": "5.0.0",
+    "vue-tsc": "3.3.11"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "bun": ">=1.4.2",
+    "node": ">=20.19"
+  }
+}

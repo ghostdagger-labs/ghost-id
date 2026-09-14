@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-11
+- **Superseded in part by:** [ADR 0003](0003-public-website-workspace.md)
 
 ## Decision
 
