@@ -6773,6 +6773,34 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  [data-ghostid-theme]
+    :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+    [data-ghostid-part="identity-card"] {
+    grid-template-columns: 38px minmax(0, 1fr) 18px;
+  }
+
+  [data-ghostid-theme]
+    :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+    [data-ghostid-part="identity-chevron"] {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+  }
+
+  [data-ghostid-theme]
+    :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+    > [data-ghostid-part="screen-actions"] {
+    display: flex;
+  }
+
+  [data-ghostid-theme]
+    :where([data-ghostid-screen="select-identity"], [data-ghostid-part="select-identity"])
+    > [data-ghostid-part="screen-actions"]
+    button {
+    inline-size: auto;
+  }
+
   [data-ghostid-theme] [data-ghostid-part="identity-last-used"],
   [data-ghostid-theme] [data-ghostid-part="last-used-badge"] {
     grid-column: 1;

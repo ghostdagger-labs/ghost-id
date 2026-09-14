@@ -113,6 +113,50 @@ test.describe("GhostID prototype visual parity", () => {
     });
   }
 
+  test("keeps mobile identity chevrons centered in the card row", async ({ page }) => {
+    await page.setViewportSize({ width: 438, height: 788 });
+    await configureGallery(page, "SelectIdentity", { window: "Mobile" });
+
+    const cards = page.locator('[data-ghostid-part="identity-card"]');
+    await expect(cards).toHaveCount(3);
+    const geometry = await cards.evaluateAll((elements) =>
+      elements.map((element) => {
+        const card = element.getBoundingClientRect();
+        const chevron = element
+          .querySelector<HTMLElement>('[data-ghostid-part="identity-chevron"]')!
+          .getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const chevronStyle = getComputedStyle(
+          element.querySelector<HTMLElement>('[data-ghostid-part="identity-chevron"]')!
+        );
+        return {
+          columns: style.gridTemplateColumns.split(" ").length,
+          row: chevronStyle.gridRowStart,
+          centerDelta: Math.abs(chevron.top + chevron.height / 2 - (card.top + card.height / 2))
+        };
+      })
+    );
+    for (const card of geometry) {
+      expect(card.columns).toBe(3);
+      expect(card.row).toBe("1");
+      expect(card.centerDelta).toBeLessThanOrEqual(1);
+    }
+
+    const actions = page.locator(
+      '[data-ghostid-part="select-identity"] > [data-ghostid-part="screen-actions"]'
+    );
+    await expect(actions).toHaveCSS("display", "flex");
+    const actionGeometry = await actions.locator("button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect();
+        return { top: box.top, width: box.width };
+      })
+    );
+    expect(actionGeometry).toHaveLength(3);
+    expect(new Set(actionGeometry.map(({ top }) => Math.round(top))).size).toBe(1);
+    for (const action of actionGeometry) expect(action.width).toBeGreaterThan(80);
+  });
+
   test("matches seed, verification, and unlock variants", async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 980, height: 660 });
