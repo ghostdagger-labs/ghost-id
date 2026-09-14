@@ -106,6 +106,8 @@ describe("reference theme", () => {
       "waiting-indicator",
       "waiting-status",
       "transfer-progress",
+      "transfer-progress-track",
+      "transfer-progress-fill",
       "result-indicator",
       "result-icon",
       "result-detail",

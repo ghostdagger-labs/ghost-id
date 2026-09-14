@@ -14,6 +14,7 @@ import {
   GhostIdProvider,
   IdentityHome,
   JoinCompareWords,
+  JoinConnecting,
   JoinEnterKey,
   JoinIdentityFlowHost,
   JoinUnlock,
@@ -594,6 +595,29 @@ describe("headless Vue contract", () => {
     );
     expect(waiting.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("42");
     waiting.unmount();
+
+    const connecting = mountScreen(JoinConnecting, {
+      progress: 38,
+      progressLabel: "Connecting",
+      title: "Verifying the pairing keys…",
+      cancelDisabled: true
+    });
+    expect(connecting.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Verifying the pairing keys…"
+    );
+    expect(connecting.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe(
+      "38"
+    );
+    expect(
+      connecting
+        .get<HTMLElement>('[data-ghostid-part="transfer-progress-fill"]')
+        .element.style.getPropertyValue("--ghostid-transfer-progress")
+    ).toBe("0.38");
+    expect(connecting.get('[data-ghostid-part="waiting-status"]').text()).toContain(
+      "opening a private connection"
+    );
+    expect(connecting.get('[data-ghostid-part="cancel-button"]').attributes("disabled")).toBe("");
+    connecting.unmount();
 
     const expiry = mountScreen(ShareCode, {
       value: "ghostid://link/v1/public",

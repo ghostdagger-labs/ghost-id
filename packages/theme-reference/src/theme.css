@@ -4557,8 +4557,10 @@
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   ) {
   gap: 20px;
@@ -4567,8 +4569,10 @@
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   )
   [data-ghostid-part="waiting-indicator"] {
@@ -4578,12 +4582,17 @@
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   )
   [data-ghostid-part="transfer-progress-group"] {
   order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
   inline-size: min(100%, 360px);
 }
 
@@ -4592,7 +4601,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-block-end: 9px;
+  margin: 0;
   color: var(--ghostid-slate);
   font-family: var(--ghostid-font-mono);
   font-size: 11px;
@@ -4609,42 +4618,51 @@
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   )
-  [data-ghostid-part="transfer-progress"] {
+  [data-ghostid-part="transfer-progress-track"] {
   order: 1;
+  display: block;
   inline-size: min(100%, 360px);
   block-size: 6px;
   overflow: hidden;
   border: 0;
   border-radius: 4px;
   background: var(--ghostid-border-soft);
-  accent-color: var(--ghostid-spruce);
-  appearance: none;
 }
 
-[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-webkit-progress-bar {
-  border-radius: 4px;
-  background: var(--ghostid-border-soft);
-}
-
-[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-webkit-progress-value {
+[data-ghostid-theme] [data-ghostid-part="transfer-progress-fill"] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   border-radius: 4px;
   background: var(--ghostid-spruce);
+  transform: scaleX(var(--ghostid-transfer-progress, 0));
+  transform-origin: left center;
+  transition: transform 140ms linear;
+  will-change: transform;
 }
 
-[data-ghostid-theme] [data-ghostid-part="transfer-progress"]::-moz-progress-bar {
-  border-radius: 4px;
-  background: var(--ghostid-spruce);
+[data-ghostid-theme] [data-ghostid-part="transfer-progress"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   )
   [data-ghostid-part="screen-title"] {
@@ -4656,8 +4674,10 @@
 [data-ghostid-theme]
   :is(
     [data-ghostid-screen="transferring"],
+    [data-ghostid-screen="join-connecting"],
     [data-ghostid-screen="join-receiving"],
     [data-ghostid-part="transferring"],
+    [data-ghostid-part="join-connecting"],
     [data-ghostid-part="join-receiving"]
   )
   [data-ghostid-part="waiting-status"] {

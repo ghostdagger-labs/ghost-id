@@ -113,9 +113,11 @@ function createWaitingScreen(
     name,
     props: {
       ...statusProps,
+      title: { type: String, default: undefined },
       status: { type: String, default: undefined },
       progress: { type: Number, default: undefined },
       progressLabel: { type: String, default: undefined },
+      cancelDisabled: Boolean,
       remainingSeconds: { type: Number, default: undefined },
       expiresAt: {
         type: [Number, String] as PropType<number | string | undefined>,
@@ -130,7 +132,8 @@ function createWaitingScreen(
         () => props.expiresAt
       );
       return () => {
-        const title = formatGhostIdCopy(config.copy.strings[titleKey], config.terminology);
+        const title =
+          props.title ?? formatGhostIdCopy(config.copy.strings[titleKey], config.terminology);
         const description = formatGhostIdCopy(
           config.copy.strings[descriptionKey],
           config.terminology
@@ -204,20 +207,29 @@ function createWaitingScreen(
                               config.terminology
                             )
                           : title)
-                    })
+                    }),
+                    h(
+                      "span",
+                      {
+                        "data-ghostid-part": "transfer-progress-track",
+                        "aria-hidden": "true"
+                      },
+                      h("span", {
+                        "data-ghostid-part": "transfer-progress-fill",
+                        style: { "--ghostid-transfer-progress": String(progress / 100) }
+                      })
+                    )
                   ]),
               slots.default?.() ??
-                (progress === undefined || props.status
-                  ? h(
-                      "p",
-                      {
-                        role: "status",
-                        "aria-live": "polite",
-                        "data-ghostid-part": "waiting-status"
-                      },
-                      props.status ?? description
-                    )
-                  : undefined),
+                h(
+                  "p",
+                  {
+                    role: "status",
+                    "aria-live": "polite",
+                    "data-ghostid-part": "waiting-status"
+                  },
+                  props.status ?? description
+                ),
               renderSessionCountdown(
                 remainingSeconds.value,
                 expiry,
@@ -230,7 +242,12 @@ function createWaitingScreen(
               slots.actions?.() ??
               h(
                 GhostIdButton,
-                { part: "cancel-button", intent: "secondary", onClick: () => emit("cancel") },
+                {
+                  part: "cancel-button",
+                  intent: "secondary",
+                  disabled: props.cancelDisabled,
+                  onClick: () => emit("cancel")
+                },
                 () => config.copy.actions.cancel
               )
           }

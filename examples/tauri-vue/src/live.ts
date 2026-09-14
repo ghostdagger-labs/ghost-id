@@ -5,6 +5,7 @@ import {
   type IceConfigurationResponse
 } from "@ghostid/signaling-protocol";
 import type { GhostIdClientLike, GhostIdFlowFactories } from "@ghostid/vue";
+import { withPairingPresentation } from "./pairing-presentation.js";
 
 export interface LiveSettings {
   readonly network: "kaspa:mainnet" | "kaspa:testnet-10";
@@ -197,8 +198,8 @@ export async function createLiveClient(settings: LiveSettings): Promise<LiveClie
     restore: () => client.createRestoreFlow(),
     unlock: () => client.createUnlockFlow(),
     identity: () => client.createManagementFlow(),
-    share: () => client.createShareFlow(),
-    join: () => client.createJoinFlow()
+    share: () => withPairingPresentation(client.createShareFlow()),
+    join: () => withPairingPresentation(client.createJoinFlow())
   };
   return { client, flowFactories };
 }

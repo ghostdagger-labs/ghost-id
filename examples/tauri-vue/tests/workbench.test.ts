@@ -337,9 +337,17 @@ describe("Tauri workbench", () => {
 
     await screen.setValue("Transferring");
     expect(host.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("64");
-    expect(host.get('[data-ghostid-part="waiting-status"]').text()).toBe(
-      "Sending encrypted bytes…"
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Sending encrypted bytes…");
+    expect(host.get('[data-ghostid-part="transfer-progress-label"]').text()).toBe(
+      "Sending encrypted identity"
     );
+
+    await screen.setValue("JoinConnecting");
+    expect(host.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("64");
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Verifying the pairing keys…"
+    );
+    expect(host.get('[data-ghostid-part="transfer-progress-label"]').text()).toBe("Connecting");
     host.unmount();
   });
 

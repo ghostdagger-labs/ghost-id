@@ -325,9 +325,26 @@ const galleryProps = computed<Record<string, unknown>>(() => {
         receives: `${identityFixture.label} — full copy`
       };
     case "Transferring":
-      return { ...common, progress: 64, status: "Sending encrypted bytes…" };
+      return {
+        ...common,
+        progress: 64,
+        progressLabel: "Sending encrypted identity",
+        title: "Sending encrypted bytes…"
+      };
+    case "JoinConnecting":
+      return {
+        ...common,
+        progress: 64,
+        progressLabel: "Connecting",
+        title: "Verifying the pairing keys…"
+      };
     case "JoinReceiving":
-      return { ...common, progress: 64, status: "Sending encrypted bytes…" };
+      return {
+        ...common,
+        progress: 64,
+        progressLabel: "Receiving",
+        title: "Validating the locked keystore…"
+      };
     case "ShareResult": {
       const success = visualState.value !== "error";
       return {
