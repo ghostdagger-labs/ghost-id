@@ -346,6 +346,54 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
   });
 
+  test("checks password strength inside the isolated pairing lab", async ({ page }) => {
+    test.setTimeout(120_000);
+    const password = "Rugged cobalt galaxies orbit softly! 4829";
+    const failures: string[] = [];
+    page.on("requestfailed", (request) =>
+      failures.push(`${request.url()} (${request.failure()?.errorText ?? "unknown error"})`)
+    );
+
+    await page.goto("/?surface=pairing&verification=type");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const devices = page.locator(".device-preview");
+    const sharing = devices.first();
+    await expect(devices).toHaveCount(2);
+    await expect(sharing).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(sharing.locator('[data-ghostid-screen="welcome"]')).toBeVisible({
+      timeout: 30_000
+    });
+
+    await sharing.locator('[data-ghostid-part="continue-button"]').click();
+    await sharing.locator('[data-ghostid-part="create-action"]').click();
+    await sharing.locator('[data-ghostid-part="reveal-toggle"]').click();
+    const words = await sharing.locator('[data-ghostid-part="seed-word-value"]').allTextContents();
+    await sharing.locator('[data-ghostid-part="continue-button"]').click();
+    await sharing.locator('[data-ghostid-part="offline-backup-confirmation"] input').check();
+    await sharing.locator('[data-ghostid-part="continue-button"]').click();
+    const seedInputs = sharing.locator('[data-ghostid-part="seed-word-input"]');
+    for (const [index, word] of words.entries()) await seedInputs.nth(index).fill(word!);
+    await sharing.locator('[data-ghostid-part="verify-button"]').click();
+    await sharing
+      .locator('[data-ghostid-part="identity-name-input"]')
+      .fill("Pairing password test");
+    await sharing.locator('[data-ghostid-part="continue-button"]').click();
+
+    const passwordInputs = sharing.locator('[data-ghostid-part="password-input"]');
+    await passwordInputs.nth(0).fill(password);
+    await passwordInputs.nth(1).fill(password);
+    await expect(sharing.locator('[data-ghostid-part="password-guidance"]')).toHaveText(
+      "Password meets the local strength policy.",
+      { timeout: 20_000 }
+    );
+    await expect(sharing.locator('[data-ghostid-part="strength-summary"]')).toHaveAttribute(
+      "data-valid",
+      "true"
+    );
+    await expect(sharing.locator('[data-ghostid-part="continue-button"]')).toBeEnabled();
+    expect(failures).toEqual([]);
+  });
+
   test("creates, persists, unlocks, and manages a real IndexedDB identity across reload", async ({
     page
   }) => {

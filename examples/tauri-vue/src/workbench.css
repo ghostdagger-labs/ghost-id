@@ -475,6 +475,7 @@ select {
 
 .device-preview {
   min-inline-size: 0;
+  background: transparent;
 }
 
 .device-preview > header {
