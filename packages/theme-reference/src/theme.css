@@ -5604,10 +5604,12 @@
   )
   [data-ghostid-part="screen-description"] {
   order: 3;
+  inline-size: 100%;
   max-inline-size: none;
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
+  text-wrap: wrap;
 }
 
 [data-ghostid-theme]
