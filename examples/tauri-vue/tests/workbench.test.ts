@@ -17,6 +17,7 @@ import {
   VALID_MNEMONIC
 } from "../src/gallery.js";
 import { ENDPOINT_PRESETS, LiveRuntimeCoordinator, type LiveClient } from "../src/live.js";
+import { parseWorkbenchLocation } from "../src/windowing.js";
 import App from "../src/App.vue";
 
 const createLiveClientMock = vi.hoisted(() => vi.fn());
@@ -26,6 +27,15 @@ vi.mock("../src/live.js", async (importOriginal) => {
 });
 
 const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+
+function setSurface(
+  surface: "configuration" | "ledger" | "pairing" | "gallery",
+  values: Readonly<Record<string, string>> = {}
+) {
+  const params = new URLSearchParams(values);
+  if (surface !== "configuration") params.set("surface", surface);
+  window.history.replaceState({}, "", `/${params.size ? `?${params}` : ""}`);
+}
 
 function setGetUserMedia(
   implementation: (constraints: MediaStreamConstraints) => Promise<MediaStream>
@@ -48,6 +58,8 @@ afterEach(() => {
   if (originalMediaDevices) Object.defineProperty(navigator, "mediaDevices", originalMediaDevices);
   else Reflect.deleteProperty(navigator, "mediaDevices");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  setSurface("configuration");
 });
 
 beforeEach(() => {
@@ -56,26 +68,107 @@ beforeEach(() => {
     client: createGalleryClient(),
     flowFactories: {}
   }));
+  setSurface("configuration");
+  vi.spyOn(window, "open").mockReturnValue({ opener: null } as Window);
   TestBarcodeDetector.result = [];
 });
 
 describe("Tauri workbench", () => {
-  it("starts on an in-app configuration root before initializing real packages", async () => {
+  it("starts in a configuration-only window and opens Ledger Desk separately", async () => {
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
 
     expect(host.find(".app-titlebar").exists()).toBe(false);
     expect(host.find(".preview-titlebar").exists()).toBe(false);
     expect(host.get("h1").text()).toBe("Configure Ledger Desk");
+    expect(host.get<HTMLInputElement>('input[value="place"]').element.checked).toBe(true);
     expect(createLiveClientMock).not.toHaveBeenCalled();
 
     await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
-    expect(createLiveClientMock).toHaveBeenCalledTimes(1);
-    expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(true);
-    expect(host.find(".preferences-button").exists()).toBe(false);
-    expect(host.find(".preview-titlebar").exists()).toBe(false);
+    expect(window.open).toHaveBeenCalledTimes(1);
+    const launchedUrl = new URL(vi.mocked(window.open).mock.calls[0]![0] as string);
+    expect(launchedUrl.searchParams.get("surface")).toBe("ledger");
+    expect(launchedUrl.searchParams.get("verification")).toBe("place");
+    expect(createLiveClientMock).not.toHaveBeenCalled();
+    expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(false);
+    expect(host.get(".workbench-shell").attributes("data-route")).toBe("root");
+    expect(
+      host.get('[data-workbench-part="apply-configuration"]').attributes("data-launch-state")
+    ).toBe("opened");
     host.unmount();
+  });
+
+  it("mounts the production-style GhostID host only in a Ledger Desk window", async () => {
+    setSurface("ledger");
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+
+    expect(createLiveClientMock).toHaveBeenCalledTimes(1);
+    expect(host.get(".workbench-shell").attributes("data-route")).toBe("experience");
+    expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(true);
+    expect(host.find(".ledger-home__preferences").exists()).toBe(false);
+    host.unmount();
+  });
+
+  it("shows a compact authenticated address without changing its canonical value", async () => {
+    const galleryClient = createGalleryClient();
+    createLiveClientMock.mockResolvedValueOnce({
+      client: {
+        ...galleryClient,
+        vault: {
+          ...galleryClient.vault,
+          getActiveIdentityId: () => identityFixture.id,
+          getUnlockedIdentityId: () => identityFixture.id
+        }
+      },
+      flowFactories: {}
+    });
+    setSurface("ledger");
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+
+    const fullAddress = identityFixture.publicProfile?.addresses[0]?.address;
+    const address = host.get(".ledger-home__identity code");
+    expect(address.text()).toBe("kaspa:qqd6e65y…3qt0lqeh");
+    expect(address.attributes("title")).toBe(fullAddress);
+    expect(address.attributes("aria-label")).toBe(fullAddress);
+    expect(host.find(".ledger-home__preferences").exists()).toBe(true);
+    host.unmount();
+  });
+
+  it("keeps configuration visible and reports a blocked browser window", async () => {
+    vi.mocked(window.open).mockReturnValueOnce(null);
+    const host = mount(App, { attachTo: document.body });
+
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+
+    expect(host.get('[role="alert"]').text()).toContain("Allow pop-ups");
+    expect(host.get(".workbench-shell").attributes("data-route")).toBe("root");
+    expect(
+      host.get('[data-workbench-part="apply-configuration"]').attributes("data-launch-state")
+    ).toBe("error");
+    host.unmount();
+  });
+
+  it("uses Place by default and safely rejects malformed window settings", () => {
+    expect(parseWorkbenchLocation("").settings.verification).toBe("place");
+    expect(
+      parseWorkbenchLocation(
+        "?surface=ledger&verification=invalid&wordCount=36&account=-1&addressIndex=2.5"
+      )
+    ).toEqual(
+      expect.objectContaining({
+        surface: "ledger",
+        settings: expect.objectContaining({
+          verification: "place",
+          wordCount: 12,
+          account: 0,
+          addressIndex: 0
+        })
+      })
+    );
   });
 
   it("uses a published, internally consistent BIP-39 gallery vector", () => {
@@ -104,13 +197,9 @@ describe("Tauri workbench", () => {
   });
 
   it("renders the valid published 24-word fixture when that configuration is selected", async () => {
+    setSurface("gallery", { wordCount: "24", screenName: "GenerateSeed" });
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="word-count"]').setValue("24");
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
-    await flushPromises();
-    await host.get('[data-workbench-part="gallery-screen"]').setValue("GenerateSeed");
     await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
 
     const words = host.findAll('[data-ghostid-part="seed-word-value"]');
@@ -120,10 +209,8 @@ describe("Tauri workbench", () => {
   });
 
   it("keeps the prototype's complete welcome actions in gallery mode", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
 
     expect(host.get('[data-ghostid-part="continue-button"]').text()).toBe(
@@ -139,10 +226,8 @@ describe("Tauri workbench", () => {
   });
 
   it("exposes the complete prototype linking rail with accurate step metadata", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
 
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
@@ -192,10 +277,8 @@ describe("Tauri workbench", () => {
   });
 
   it("includes the prototype boot and edge-case gallery surfaces", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
 
@@ -221,10 +304,8 @@ describe("Tauri workbench", () => {
   });
 
   it("offers distinct password-gate and authenticated seed gallery states", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
 
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
@@ -248,11 +329,8 @@ describe("Tauri workbench", () => {
   });
 
   it("fills headless icon slots with deterministic prototype Lucide icons", async () => {
+    setSurface("gallery", { unlock: "focus" });
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('input[value="focus"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
 
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
@@ -299,10 +377,8 @@ describe("Tauri workbench", () => {
   });
 
   it("uses the prototype's four auto-lock cards and selects the inherited app policy", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
     await host
       .get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]')
@@ -321,10 +397,8 @@ describe("Tauri workbench", () => {
   });
 
   it("keeps password and auto-lock gallery controls fully controlled", async () => {
+    setSurface("gallery");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="gallery"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
 
@@ -374,10 +448,13 @@ describe("Tauri workbench", () => {
     };
     const capability = JSON.parse(
       readFileSync(resolve(process.cwd(), "src-tauri/capabilities/default.json"), "utf8")
-    ) as { permissions: readonly string[] };
+    ) as { permissions: readonly string[]; windows: readonly string[] };
+    const experienceCapability = JSON.parse(
+      readFileSync(resolve(process.cwd(), "src-tauri/capabilities/experience.json"), "utf8")
+    ) as { permissions: readonly string[]; windows: readonly string[] };
     expect(config.identifier).toBe("dev.ghostid.workbench");
-    expect(config.app.windows[0]?.title).toBe("Ledger Desk — GhostID demo");
-    expect(config.app.windows[0]).toMatchObject({ width: 980, height: 660 });
+    expect(config.app.windows[0]?.title).toBe("GhostID Workbench Configuration");
+    expect(config.app.windows[0]).toMatchObject({ label: "main", width: 860, height: 720 });
     expect(config.app.withGlobalTauri).toBe(false);
     expect(config.app.windows[0]?.incognito).toBe(false);
     expect(config.app.security.csp).toContain("object-src 'none'");
@@ -392,16 +469,22 @@ describe("Tauri workbench", () => {
     }
     expect(config.app.security.csp).not.toMatch(/(?:^|\s)(?:stun|stuns|turn|turns):(?:\s|;)/u);
     expect(config.app.security.csp).not.toContain("https:");
-    expect(capability.permissions).toEqual(["core:default"]);
+    expect(capability.windows).toEqual(["main"]);
+    expect(capability.permissions).toEqual([
+      "core:default",
+      "core:webview:allow-create-webview-window"
+    ]);
+    expect(experienceCapability.windows).toEqual(["ledger-*", "pairing-*", "gallery-*"]);
+    expect(experienceCapability.permissions).toEqual([
+      "core:default",
+      "core:window:allow-set-focus"
+    ]);
   });
 
-  it("offers direct, forced-TURN, and custom endpoint presets and remounts configuration", async () => {
+  it("serializes direct, forced-TURN, and custom endpoint settings into new windows", async () => {
     expect(Object.keys(ENDPOINT_PRESETS)).toEqual(["local-direct", "local-forced-turn", "custom"]);
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
-    await flushPromises();
-    const originalProvider = host.get('[data-ghostid-part="provider"]').element;
     const preset = host.get<HTMLSelectElement>('[data-workbench-part="endpoint-preset"]');
     const relay = host.get<HTMLInputElement>('[data-workbench-part="relay-base-url"]');
 
@@ -410,19 +493,23 @@ describe("Tauri workbench", () => {
     expect(host.get('[data-workbench-part="ice-policy-expectation"]').text()).toContain("relay");
     await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
-    expect(host.get('[data-ghostid-part="provider"]').element).not.toBe(originalProvider);
+    let launched = new URL(vi.mocked(window.open).mock.calls.at(-1)![0] as string);
+    expect(launched.searchParams.get("endpointPreset")).toBe("local-forced-turn");
 
     await relay.setValue("http://127.0.0.1:9876");
     expect(preset.element.value).toBe("custom");
     expect(relay.element.value).toBe("http://127.0.0.1:9876");
+    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
+    await flushPromises();
+    launched = new URL(vi.mocked(window.open).mock.calls.at(-1)![0] as string);
+    expect(launched.searchParams.get("endpointPreset")).toBe("custom");
+    expect(launched.searchParams.get("relayBaseUrl")).toBe("http://127.0.0.1:9876");
     host.unmount();
   });
 
   it("runs the pairing lab as two real clients with isolated durable device scopes", async () => {
+    setSurface("pairing");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('input[value="pairing"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
 
     expect(createLiveClientMock).toHaveBeenCalledTimes(2);
@@ -446,10 +533,9 @@ describe("Tauri workbench", () => {
       if (index === failure) throw new Error("Expected isolated initialization failure");
       return { client: survivor, flowFactories: {} };
     });
+    setSurface("pairing");
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
-    await host.get('input[value="pairing"]').setValue(true);
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
 
     await vi.waitFor(() => expect(survivor.dispose).toHaveBeenCalledTimes(1));
     expect(host.findAll('[data-ghostid-part="provider"]')).toHaveLength(0);
@@ -457,22 +543,18 @@ describe("Tauri workbench", () => {
     host.unmount();
   });
 
-  it("disposes a live runtime exactly once when returning to the in-app root", async () => {
+  it("disposes a live runtime exactly once when its Ledger Desk window unmounts", async () => {
     const liveClient = createGalleryClient();
     liveClient.dispose = vi.fn();
     createLiveClientMock.mockResolvedValue({ client: liveClient, flowFactories: {} });
+    setSurface("ledger");
     const host = mount(App, { attachTo: document.body });
-    await flushPromises();
-    await host.get('[data-workbench-part="apply-configuration"]').trigger("click");
     await flushPromises();
     expect(createLiveClientMock).toHaveBeenCalledTimes(1);
     expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(true);
 
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true }));
-    await flushPromises();
-    expect(liveClient.dispose).toHaveBeenCalledTimes(1);
-    expect(host.find('[data-ghostid-part="live-workbench"]').exists()).toBe(false);
     host.unmount();
+    await flushPromises();
     expect(liveClient.dispose).toHaveBeenCalledTimes(1);
   });
 

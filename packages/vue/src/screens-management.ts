@@ -15,6 +15,7 @@ import { useGhostId } from "./context.js";
 import { GhostIdButton, PasswordField, ScreenFrame as TypedScreenFrame } from "./primitives.js";
 import {
   defaultPasswordAssessor,
+  passwordStrengthPresentation,
   usePasswordAssessment,
   type PasswordAssessor
 } from "./password.js";
@@ -600,19 +601,21 @@ export const ChangePassword = defineComponent({
                 }
               ),
               (() => {
-                const score = Math.max(0, Math.min(4, assessment.value.score ?? 0));
-                const labels = [
-                  config.copy.strings.passwordStrengthEmpty,
-                  config.copy.strings.passwordStrengthWeak,
-                  config.copy.strings.passwordStrengthFair,
-                  config.copy.strings.passwordStrengthGood,
-                  config.copy.strings.passwordStrengthStrong
-                ];
+                const strength = passwordStrengthPresentation(props.nextPassword, assessment.value);
+                const labels = {
+                  empty: config.copy.strings.passwordStrengthEmpty,
+                  "too-short": config.copy.strings.passwordStrengthTooShort,
+                  weak: config.copy.strings.passwordStrengthWeak,
+                  fair: config.copy.strings.passwordStrengthFair,
+                  good: config.copy.strings.passwordStrengthGood,
+                  strong: config.copy.strings.passwordStrengthStrong
+                };
                 return h(
                   "div",
                   {
                     "data-ghostid-part": "strength-summary",
-                    "data-score": String(score),
+                    "data-score": String(strength.score),
+                    "data-state": strength.state,
                     "data-valid": String(assessment.value.valid)
                   },
                   [
@@ -621,17 +624,23 @@ export const ChangePassword = defineComponent({
                       {
                         min: 0,
                         max: 4,
-                        value: score,
+                        value: strength.meterValue,
                         "data-ghostid-part": "strength-meter",
                         "aria-label": config.copy.strings.newPasswordStrengthLabel
                       },
-                      String(score)
+                      String(strength.meterValue)
                     ),
                     h(
                       "span",
-                      { "data-ghostid-part": "strength-label", "data-score": String(score) },
-                      slots.strengthLabel?.({ score, assessment: assessment.value }) ??
-                        labels[score]
+                      {
+                        "data-ghostid-part": "strength-label",
+                        "data-score": String(strength.score),
+                        "data-state": strength.state
+                      },
+                      slots.strengthLabel?.({
+                        score: strength.score,
+                        assessment: assessment.value
+                      }) ?? labels[strength.state]
                     )
                   ]
                 );

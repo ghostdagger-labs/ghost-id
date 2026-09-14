@@ -161,6 +161,7 @@ export interface GhostIdStringCopy {
   readonly confirmPasswordLabel: string;
   readonly passwordStrengthLabel: string;
   readonly passwordStrengthEmpty: string;
+  readonly passwordStrengthTooShort: string;
   readonly passwordStrengthWeak: string;
   readonly passwordStrengthFair: string;
   readonly passwordStrengthGood: string;

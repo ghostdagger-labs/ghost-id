@@ -81,6 +81,16 @@ const selectedIdentity = computed(() => {
   const id = selectedId.value ?? runtimeSnapshot.value.activeIdentityId;
   return identities.value.find((identity) => identity.id === id);
 });
+const selectedAddress = computed(
+  () => selectedIdentity.value?.publicProfile?.addresses[0]?.address ?? "Deriving…"
+);
+
+function formatAddressPreview(address: string): string {
+  const separator = address.indexOf(":");
+  const prefix = separator >= 0 ? address.slice(0, separator + 1) : "";
+  const payload = separator >= 0 ? address.slice(separator + 1) : address;
+  return payload.length > 17 ? prefix + payload.slice(0, 8) + "…" + payload.slice(-8) : address;
+}
 
 function vaultSelection(): {
   readonly active: string | undefined;
@@ -333,7 +343,7 @@ onBeforeUnmount(() => {
           type="button"
           class="ledger-home__preferences"
           aria-label="Preferences"
-          title="Preferences (⌘,)"
+          title="Show configuration (⌘,)"
           @click="emit('preferences')"
         >
           <Settings aria-hidden="true" />
@@ -354,8 +364,8 @@ onBeforeUnmount(() => {
           <div>
             <dt>Kaspa address</dt>
             <dd>
-              <code>{{
-                selectedIdentity.publicProfile?.addresses[0]?.address ?? "Deriving…"
+              <code :title="selectedAddress" :aria-label="selectedAddress">{{
+                formatAddressPreview(selectedAddress)
               }}</code>
             </dd>
           </div>

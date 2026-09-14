@@ -42,8 +42,15 @@ import {
 import LivePanel, { type LiveIntent, type LiveIntentName } from "./LivePanel.vue";
 import { PrototypeIcon } from "./prototype-icons.js";
 import { workbenchQrAdapter } from "./qr.js";
+import {
+  buildExperienceUrl,
+  focusConfigurationWindow,
+  openExperienceWindow,
+  parseWorkbenchLocation,
+  type WorkbenchMode,
+  type WorkbenchSettings
+} from "./windowing.js";
 
-type Mode = "live" | "pairing" | "gallery";
 type Preview = "desktop" | "mobile";
 
 interface GalleryRailGroup {
@@ -144,24 +151,26 @@ const prototypeAutoLockOptions: readonly AutoLockOption[] = Object.freeze([
   })
 ]);
 
-const mode = ref<Mode>("live");
-const appRoute = ref<"root" | "experience">("root");
-const screenName = ref("Welcome");
-const visualState = ref<"normal" | "busy" | "error" | "success">("normal");
-const preview = ref<Preview>("desktop");
-const seedReveal = ref<"grid" | "sheet" | "one-at-a-time">("grid");
-const verification = ref<"type" | "place">("type");
-const unlock = ref<"card" | "split" | "focus">("card");
-const terminology = ref<"identity" | "wallet" | "profile">("identity");
-const theme = ref<"light" | "dark">("light");
-const accent = ref<"spruce" | "teal" | "indigo" | "plum">("spruce");
-const network = ref<"kaspa:mainnet" | "kaspa:testnet-10">("kaspa:testnet-10");
-const wordCount = ref<12 | 24>(12);
-const autoLock = ref<"5" | "15" | "30" | "never">("15");
-const account = ref(0);
-const addressIndex = ref(0);
-const endpointPreset = ref<EndpointPresetId>("local-direct");
-const relayBaseUrl = ref("http://127.0.0.1:8787");
+const initialLocation = parseWorkbenchLocation(window.location.search);
+const appRoute = initialLocation.surface === "configuration" ? "root" : "experience";
+const initialSettings = initialLocation.settings;
+const mode = ref<WorkbenchMode>(initialSettings.mode);
+const screenName = ref(initialSettings.screenName);
+const visualState = ref<"normal" | "busy" | "error" | "success">(initialSettings.visualState);
+const preview = ref<Preview>(initialSettings.preview);
+const seedReveal = ref<"grid" | "sheet" | "one-at-a-time">(initialSettings.seedReveal);
+const verification = ref<"type" | "place">(initialSettings.verification);
+const unlock = ref<"card" | "split" | "focus">(initialSettings.unlock);
+const terminology = ref<"identity" | "wallet" | "profile">(initialSettings.terminology);
+const theme = ref<"light" | "dark">(initialSettings.theme);
+const accent = ref<"spruce" | "teal" | "indigo" | "plum">(initialSettings.accent);
+const network = ref<"kaspa:mainnet" | "kaspa:testnet-10">(initialSettings.network);
+const wordCount = ref<12 | 24>(initialSettings.wordCount);
+const autoLock = ref<"5" | "15" | "30" | "never">(initialSettings.autoLock);
+const account = ref(initialSettings.account);
+const addressIndex = ref(initialSettings.addressIndex);
+const endpointPreset = ref<EndpointPresetId>(initialSettings.endpointPreset);
+const relayBaseUrl = ref(initialSettings.relayBaseUrl);
 const generation = ref(0);
 const eventLog = ref<readonly string[]>([]);
 const liveError = ref("");
@@ -170,6 +179,9 @@ const liveClient = shallowRef<GhostIdClientLike>();
 const liveFlowFactories = shallowRef<GhostIdFlowFactories>({});
 const companionClient = shallowRef<GhostIdClientLike>();
 const companionFlowFactories = shallowRef<GhostIdFlowFactories>({});
+const windowLaunchPending = ref(false);
+const windowLaunchError = ref("");
+const windowLaunchState = ref<"idle" | "opening" | "opened" | "error">("idle");
 const galleryClient = shallowRef(createGalleryClient());
 const phraseInput = ref<readonly string[]>(VALID_WORDS);
 const nameInput = ref("Main Identity");
@@ -480,31 +492,49 @@ function captureShareLink(value: string) {
   record("pairing-link-ready");
 }
 
-async function launchExperience() {
-  appRoute.value = "experience";
-  await remount();
+function currentWorkbenchSettings(): WorkbenchSettings {
+  return {
+    mode: mode.value,
+    preview: preview.value,
+    seedReveal: seedReveal.value,
+    verification: verification.value,
+    unlock: unlock.value,
+    terminology: terminology.value,
+    theme: theme.value,
+    accent: accent.value,
+    network: network.value,
+    wordCount: wordCount.value,
+    autoLock: autoLock.value,
+    account: account.value,
+    addressIndex: addressIndex.value,
+    endpointPreset: endpointPreset.value,
+    relayBaseUrl: relayBaseUrl.value,
+    screenName: screenName.value,
+    visualState: visualState.value
+  };
 }
 
-async function returnToRoot() {
-  generation.value += 1;
-  appRoute.value = "root";
-  transferredLink.value = "";
-  primaryIntent.value = undefined;
-  companionIntent.value = undefined;
-  livePending.value = false;
-  liveError.value = "";
-  liveClient.value = undefined;
-  companionClient.value = undefined;
-  liveFlowFactories.value = {};
-  companionFlowFactories.value = {};
-  await Promise.all([liveRuntime.clear(), companionRuntime.clear()]);
+const experienceUrl = computed(() => buildExperienceUrl(currentWorkbenchSettings()).href);
+
+async function launchExperience() {
+  windowLaunchPending.value = true;
+  windowLaunchError.value = "";
+  windowLaunchState.value = "opening";
+  try {
+    await openExperienceWindow(currentWorkbenchSettings());
+    windowLaunchState.value = "opened";
+  } catch (reason) {
+    windowLaunchError.value = reason instanceof Error ? reason.message : String(reason);
+    windowLaunchState.value = "error";
+  } finally {
+    windowLaunchPending.value = false;
+  }
 }
 
 function handlePreferencesShortcut(event: KeyboardEvent) {
-  if (appRoute.value !== "experience" || (!event.metaKey && !event.ctrlKey) || event.key !== ",")
-    return;
+  if (appRoute !== "experience" || (!event.metaKey && !event.ctrlKey) || event.key !== ",") return;
   event.preventDefault();
-  void returnToRoot();
+  void focusConfigurationWindow();
 }
 
 async function remount() {
@@ -578,7 +608,18 @@ async function remount() {
 watch(wordCount, () => {
   phraseInput.value = fixtureWords.value;
 });
-onMounted(() => window.addEventListener("keydown", handlePreferencesShortcut));
+onMounted(() => {
+  document.title =
+    appRoute === "root"
+      ? "GhostID Workbench Configuration"
+      : mode.value === "live"
+        ? "Ledger Desk"
+        : mode.value === "pairing"
+          ? "GhostID Pairing Lab"
+          : "GhostID Component Gallery";
+  if (appRoute === "experience") void remount();
+  window.addEventListener("keydown", handlePreferencesShortcut);
+});
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handlePreferencesShortcut);
   generation.value += 1;
@@ -711,7 +752,11 @@ onBeforeUnmount(() => {
         </nav>
       </template>
 
-      <nav v-else class="screen-rail" aria-label="Real package flows">
+      <nav
+        v-else-if="appRoute === 'experience'"
+        class="screen-rail"
+        aria-label="Real package flows"
+      >
         <section>
           <h2>{{ mode === "pairing" ? "Device A · sharing" : "Application" }}</h2>
           <button type="button" @click="requestFlow('primary', 'home')">
@@ -811,15 +856,27 @@ onBeforeUnmount(() => {
         </p>
       </details>
 
-      <button data-workbench-part="apply-configuration" type="button" @click="launchExperience">
+      <button
+        data-workbench-part="apply-configuration"
+        type="button"
+        :data-launch-url="experienceUrl"
+        :data-launch-state="windowLaunchState"
+        :disabled="windowLaunchPending"
+        @click="launchExperience"
+      >
         {{
-          mode === "live"
-            ? "Open Ledger Desk"
-            : mode === "pairing"
-              ? "Open pairing lab"
-              : "Open gallery"
+          windowLaunchPending
+            ? "Opening…"
+            : mode === "live"
+              ? "Open Ledger Desk"
+              : mode === "pairing"
+                ? "Open pairing lab"
+                : "Open gallery"
         }}
       </button>
+      <p v-if="windowLaunchError" class="window-launch-error" role="alert">
+        {{ windowLaunchError }}
+      </p>
 
       <details class="workbench-details">
         <summary>Capability diagnostics</summary>
@@ -835,7 +892,11 @@ onBeforeUnmount(() => {
         </ul>
       </details>
 
-      <details class="workbench-details event-log" :open="Boolean(eventLog.length)">
+      <details
+        v-if="appRoute === 'experience'"
+        class="workbench-details event-log"
+        :open="Boolean(eventLog.length)"
+      >
         <summary>Sanitized event log</summary>
         <p v-if="!eventLog.length">Interactions appear here; secret payloads are never shown.</p>
         <ol v-else>
@@ -846,7 +907,12 @@ onBeforeUnmount(() => {
       </details>
     </aside>
 
-    <main class="workbench-stage" :data-preview="preview" :data-mode="mode">
+    <main
+      v-if="appRoute === 'experience'"
+      class="workbench-stage"
+      :data-preview="preview"
+      :data-mode="mode"
+    >
       <p v-if="livePending" class="runtime-status" role="status">
         Initializing real GhostID, Argon2, and Kaspa packages…
       </p>
@@ -874,7 +940,7 @@ onBeforeUnmount(() => {
               :word-count="wordCount"
               device-label="This device"
               @event="record"
-              @preferences="returnToRoot"
+              @preferences="focusConfigurationWindow"
               @share-link="captureShareLink"
             />
           </GhostIdProvider>
@@ -1019,7 +1085,7 @@ onBeforeUnmount(() => {
                   :word-count="wordCount"
                   device-label="Device A"
                   @event="record"
-                  @preferences="returnToRoot"
+                  @preferences="focusConfigurationWindow"
                   @share-link="captureShareLink"
                 />
               </GhostIdProvider>
@@ -1037,7 +1103,7 @@ onBeforeUnmount(() => {
                   device-label="Device B"
                   :prefill-link="transferredLink"
                   @event="record"
-                  @preferences="returnToRoot"
+                  @preferences="focusConfigurationWindow"
                 />
               </GhostIdProvider>
             </div>

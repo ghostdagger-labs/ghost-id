@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "experience-windows",
+  "description": "Minimal capability for production-style example and workbench experience windows.",
+  "windows": ["ledger-*", "pairing-*", "gallery-*"],
+  "permissions": ["core:default", "core:window:allow-set-focus"]
+}

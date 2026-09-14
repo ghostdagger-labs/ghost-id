@@ -16,6 +16,7 @@ import { useGhostId } from "./context.js";
 import { GhostIdButton, PasswordField, ScreenFrame as TypedScreenFrame } from "./primitives.js";
 import {
   defaultPasswordAssessor,
+  passwordStrengthPresentation,
   usePasswordAssessment,
   type PasswordAssessor
 } from "./password.js";
@@ -1122,19 +1123,21 @@ export const CreatePassword = defineComponent({
                 }
               ),
               (() => {
-                const score = Math.max(0, Math.min(4, assessment.value.score ?? 0));
-                const labels = [
-                  config.copy.strings.passwordStrengthEmpty,
-                  config.copy.strings.passwordStrengthWeak,
-                  config.copy.strings.passwordStrengthFair,
-                  config.copy.strings.passwordStrengthGood,
-                  config.copy.strings.passwordStrengthStrong
-                ];
+                const strength = passwordStrengthPresentation(props.password, assessment.value);
+                const labels = {
+                  empty: config.copy.strings.passwordStrengthEmpty,
+                  "too-short": config.copy.strings.passwordStrengthTooShort,
+                  weak: config.copy.strings.passwordStrengthWeak,
+                  fair: config.copy.strings.passwordStrengthFair,
+                  good: config.copy.strings.passwordStrengthGood,
+                  strong: config.copy.strings.passwordStrengthStrong
+                };
                 return h(
                   "div",
                   {
                     "data-ghostid-part": "strength-summary",
-                    "data-score": String(score),
+                    "data-score": String(strength.score),
+                    "data-state": strength.state,
                     "data-valid": String(assessment.value.valid)
                   },
                   [
@@ -1143,17 +1146,23 @@ export const CreatePassword = defineComponent({
                       {
                         min: 0,
                         max: 4,
-                        value: score,
+                        value: strength.meterValue,
                         "data-ghostid-part": "strength-meter",
                         "aria-label": config.copy.strings.passwordStrengthLabel
                       },
-                      String(score)
+                      String(strength.meterValue)
                     ),
                     h(
                       "span",
-                      { "data-ghostid-part": "strength-label", "data-score": String(score) },
-                      slots.strengthLabel?.({ score, assessment: assessment.value }) ??
-                        labels[score]
+                      {
+                        "data-ghostid-part": "strength-label",
+                        "data-score": String(strength.score),
+                        "data-state": strength.state
+                      },
+                      slots.strengthLabel?.({
+                        score: strength.score,
+                        assessment: assessment.value
+                      }) ?? labels[strength.state]
                     )
                   ]
                 );
@@ -1173,19 +1182,23 @@ export const CreatePassword = defineComponent({
                   )
                 : undefined
             ]),
-            h("aside", { "data-ghostid-part": "password-warning", role: "note" }, [
-              h(
-                "strong",
-                { "data-ghostid-part": "password-warning-title" },
-                slots.warningTitle?.() ?? config.copy.strings.passwordNoResetTitle
-              ),
-              " ",
-              h(
-                "span",
-                { "data-ghostid-part": "password-warning-description" },
-                slots.warningDescription?.() ?? config.copy.strings.passwordNoResetDescription
-              )
-            ])
+            h(
+              "aside",
+              { "data-ghostid-part": "password-warning", role: "note" },
+              h("span", { "data-ghostid-part": "password-warning-copy" }, [
+                h(
+                  "strong",
+                  { "data-ghostid-part": "password-warning-title" },
+                  slots.warningTitle?.() ?? config.copy.strings.passwordNoResetTitle
+                ),
+                " ",
+                h(
+                  "span",
+                  { "data-ghostid-part": "password-warning-description" },
+                  slots.warningDescription?.() ?? config.copy.strings.passwordNoResetDescription
+                )
+              ])
+            )
           ],
           actions: () =>
             slots.actions?.({ assessment: assessment.value, matches: matches.value }) ?? [
@@ -1264,6 +1277,14 @@ function formatDisplayAddress(address: string, leading: number, trailing: number
   return address.length > leading + trailing + 1
     ? `${address.slice(0, leading)}…${address.slice(-trailing)}`
     : address;
+}
+
+function formatDisplayIdentityId(identityId: string): string {
+  const prefix = "identity_";
+  const value = identityId.startsWith(prefix) ? identityId.slice(prefix.length) : identityId;
+  return value.length > 16
+    ? `${identityId.startsWith(prefix) ? prefix : ""}${value.slice(0, 8)}…${value.slice(-8)}`
+    : identityId;
 }
 
 function displayAddress(address: string, leading: number, trailing: number) {
@@ -1768,7 +1789,15 @@ export const SetupComplete = defineComponent({
                       h(
                         "dd",
                         { "data-ghostid-part": "summary-value" },
-                        h("code", { "data-ghostid-part": "identity-id" }, props.identity.id)
+                        h(
+                          "code",
+                          {
+                            "data-ghostid-part": "identity-id",
+                            title: props.identity.id,
+                            "aria-label": props.identity.id
+                          },
+                          formatDisplayIdentityId(props.identity.id)
+                        )
                       )
                     ]
                   ),

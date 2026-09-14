@@ -11,6 +11,14 @@ export interface PasswordAssessment {
   readonly message?: string;
 }
 
+export type PasswordStrengthState = "empty" | "too-short" | "weak" | "fair" | "good" | "strong";
+
+export interface PasswordStrengthPresentation {
+  readonly meterValue: number;
+  readonly score: number;
+  readonly state: PasswordStrengthState;
+}
+
 export type PasswordAssessor = (
   password: string
 ) => PasswordAssessment | Promise<PasswordAssessment>;
@@ -19,8 +27,10 @@ export async function defaultPasswordAssessor(password: string): Promise<Passwor
   const result = await assessCorePassword(password);
   let message: string;
   if (result.valid) message = "Password meets the local strength policy.";
-  else if (result.codePoints < MIN_PASSWORD_CODE_POINTS) {
-    message = `Use at least ${MIN_PASSWORD_CODE_POINTS} characters.`;
+  else if (result.codePoints === 0) {
+    message = "12 characters minimum. A few unrelated words is the easiest strong choice.";
+  } else if (result.codePoints < MIN_PASSWORD_CODE_POINTS) {
+    message = `Needs at least ${MIN_PASSWORD_CODE_POINTS} characters. Blocked until it is.`;
   } else if (result.bytes > MAX_PASSWORD_BYTES) {
     message = `Use no more than ${MAX_PASSWORD_BYTES} UTF-8 bytes.`;
   } else {
@@ -30,6 +40,28 @@ export async function defaultPasswordAssessor(password: string): Promise<Passwor
       "Choose a longer, less predictable password.";
   }
   return Object.freeze({ valid: result.valid, score: result.score, message });
+}
+
+/** Converts policy and estimator results into the continuous meter used by the reference UI. */
+export function passwordStrengthPresentation(
+  password: string,
+  assessment: PasswordAssessment
+): PasswordStrengthPresentation {
+  const codePoints = [...password.normalize("NFC")].length;
+  const score = Math.max(0, Math.min(4, assessment.score ?? 0));
+  if (codePoints === 0) return Object.freeze({ meterValue: 0, score, state: "empty" });
+  if (codePoints < MIN_PASSWORD_CODE_POINTS) {
+    return Object.freeze({
+      meterValue: Math.min(codePoints * 0.11, 1.12),
+      score,
+      state: "too-short"
+    });
+  }
+  return Object.freeze({
+    meterValue: Math.max(score, 0.5),
+    score,
+    state: score <= 1 ? "weak" : score === 2 ? "fair" : score === 3 ? "good" : "strong"
+  });
 }
 
 const checkingAssessment: PasswordAssessment = Object.freeze({

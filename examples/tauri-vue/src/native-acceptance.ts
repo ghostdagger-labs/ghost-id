@@ -100,6 +100,7 @@ function logValuesContainSecret(values: readonly unknown[]): boolean {
 export async function runNativeAcceptance(logGuard: NativeAcceptanceLogGuard): Promise<void> {
   try {
     if (!isTauri()) return;
+    if (new URLSearchParams(window.location.search).has("surface")) return;
     const stage = await invoke<AcceptanceStage | null>("native_acceptance_stage");
     if (stage === null) return;
 
@@ -193,8 +194,7 @@ async function verifyStage(checks: string[]): Promise<void> {
     checks.push("camera-api");
     await verifyCameraDenialMapping();
     checks.push("camera-denial");
-    await verifyWorkbenchRemountAndPasteFallback();
-    checks.push("config-remount", "paste-fallback");
+    await verifySeparateWindowLaunch(checks);
   } finally {
     await client.dispose();
   }
@@ -218,57 +218,39 @@ async function verifyCameraDenialMapping(): Promise<void> {
   }
 }
 
-async function verifyWorkbenchRemountAndPasteFallback(): Promise<void> {
+async function verifySeparateWindowLaunch(checks: string[]): Promise<void> {
   const galleryMode = await waitForElement<HTMLInputElement>(
     'input[name="experience"][value="gallery"], input[value="gallery"]'
   );
   galleryMode.click();
-  const open = await waitForElement<HTMLButtonElement>(
-    '[data-workbench-part="apply-configuration"]'
-  );
-  open.click();
-  await waitForCondition(
-    () => document.querySelector(".workbench-shell")?.getAttribute("data-route") === "experience",
-    "The workbench did not leave its configuration root."
-  );
-  await waitForElement<HTMLElement>('[data-ghostid-part="provider"]');
-
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", metaKey: true }));
-  await waitForCondition(
-    () => document.querySelector(".workbench-shell")?.getAttribute("data-route") === "root",
-    "The workbench preferences shortcut did not return to configuration."
-  );
-  const providerAtRoot = await waitForElement<HTMLElement>('[data-ghostid-part="provider"]');
-  const remount = await waitForElement<HTMLButtonElement>(
-    '[data-workbench-part="apply-configuration"]'
-  );
-  remount.click();
-  await waitForCondition(
-    () =>
-      document.querySelector(".workbench-shell")?.getAttribute("data-route") === "experience" &&
-      document.querySelector('[data-ghostid-part="provider"]') !== providerAtRoot,
-    "The scoped provider did not remount."
-  );
-
   const screen = await waitForElement<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
   screen.value = "JoinEnterKey";
   screen.dispatchEvent(new Event("change", { bubbles: true }));
-  const paste = await waitForElement<HTMLTextAreaElement>('[data-ghostid-part="join-value-input"]');
-  const deviceLink = "ghostid://link/v1/native-acceptance-public-value";
-  paste.value = deviceLink;
-  paste.dispatchEvent(new Event("input", { bubbles: true }));
-  const continueButton = await waitForElement<HTMLButtonElement>(
-    '[data-ghostid-part="continue-button"]'
+  const open = await waitForElement<HTMLButtonElement>(
+    '[data-workbench-part="apply-configuration"]'
   );
-  await waitForCondition(
-    () => !continueButton.disabled,
-    "The pasted device-link action did not become available."
-  );
-  continueButton.click();
   await waitForCondition(() => {
-    const log = document.querySelector(".event-log")?.textContent ?? "";
-    return log.includes("[payload omitted]") && !log.includes(deviceLink);
-  }, "The permanent paste path did not produce a sanitized event.");
+    const launchUrl = open.dataset.launchUrl;
+    if (!launchUrl) return false;
+    const parsed = new URL(launchUrl);
+    return (
+      parsed.searchParams.get("surface") === "gallery" &&
+      parsed.searchParams.get("screenName") === "JoinEnterKey" &&
+      parsed.searchParams.get("verification") === "place"
+    );
+  }, "The configuration was not serialized for the gallery window.");
+  checks.push("launch-settings");
+  open.click();
+  await waitForCondition(
+    () =>
+      open.dataset.launchState === "opened" &&
+      document.querySelector(".workbench-shell")?.getAttribute("data-route") === "root",
+    "The separate gallery window did not finish opening from configuration."
+  );
+  checks.push("window-launch");
+  if (document.querySelector('[data-ghostid-part="provider"]')) {
+    throw new Error("The configuration window mounted a GhostID provider.");
+  }
 }
 
 async function waitForElement<T extends Element>(selector: string): Promise<T> {

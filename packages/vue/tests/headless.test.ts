@@ -496,6 +496,9 @@ describe("headless Vue contract", () => {
     expect(password.get('[data-ghostid-part="password-warning-title"]').text()).toBe(
       "No reset exists."
     );
+    expect(password.get('[data-ghostid-part="password-warning-copy"]').text()).toBe(
+      "No reset exists. Forget this password and the only way back in is your seed phrase. That is deliberate: a reset would mean someone else could do it too."
+    );
     password.unmount();
 
     const fullAddress = "kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sphy67gwwd0vdaumzdt4tc9s3qt0lqeh";
@@ -539,9 +542,11 @@ describe("headless Vue contract", () => {
     expect(unlock.find('[data-test-icon="arrow"]').exists()).toBe(true);
     unlock.unmount();
 
+    const fullIdentityId =
+      "identity_B690735F6FA658805D17567D9BF43F6F9EB73EFB52D4B3A87492AA05C08DB511";
     const complete = mountScreen(
       SetupComplete,
-      { identity },
+      { identity: { ...identity, id: fullIdentityId } },
       {},
       { resultIcon: () => h("svg", { "data-test-icon": "check" }) }
     );
@@ -552,7 +557,13 @@ describe("headless Vue contract", () => {
     expect(complete.get('[data-ghostid-part="address-preview"]').text()).toBe(
       "kaspa:qqd6e65yefepe9wk…3qt0lqeh"
     );
-    expect(complete.get('[data-ghostid-part="identity-id"]').text()).toBe(IDENTITY.id);
+    const identityId = complete.get('[data-ghostid-part="identity-id"]');
+    expect(identityId.text()).toBe("identity_B690735F…C08DB511");
+    expect(identityId.attributes("title")).toBe(fullIdentityId);
+    expect(identityId.attributes("aria-label")).toBe(fullIdentityId);
+    expect(complete.get('[data-field="keystore"] [data-ghostid-part="summary-value"]').text()).toBe(
+      "Encrypted · Argon2id + AES-256-GCM"
+    );
     expect(complete.find('[data-test-icon="check"]').exists()).toBe(true);
     expect(complete.get('[data-ghostid-part="complete-button"]').text()).toBe("Open my identity");
     complete.unmount();
@@ -937,6 +948,19 @@ describe("headless Vue contract", () => {
         .findAll('[data-ghostid-part="seed-input-item"]')
         .map((item) => item.attributes("data-match"))
     ).toEqual(Array.from({ length: 12 }, () => "unknown"));
+    host.unmount();
+  });
+
+  it("renders empty placement slots as dots while preserving their accessible labels", () => {
+    const host = mountScreen(VerifySeed, {
+      variant: "place",
+      modelValue: Array.from({ length: 12 }, () => ""),
+      placementWords: WORDS
+    });
+    const slots = host.findAll('[data-ghostid-part="placement-slot"]');
+    expect(slots).toHaveLength(12);
+    expect(slots[0]?.text()).toBe("01 ·");
+    expect(slots[0]?.attributes("aria-label")).toBe("Position 1, empty");
     host.unmount();
   });
 
@@ -1417,6 +1441,22 @@ describe("headless Vue contract", () => {
   });
 
   it("uses the exact core password policy by default and compares confirmations after NFC", async () => {
+    const short = mountScreen(CreatePassword, {
+      password: "tiny",
+      confirmation: ""
+    });
+    await vi.waitFor(() => {
+      expect(short.get('[data-ghostid-part="strength-summary"]').attributes("data-state")).toBe(
+        "too-short"
+      );
+      expect(short.get('[data-ghostid-part="strength-meter"]').attributes("value")).toBe("0.44");
+      expect(short.get('[data-ghostid-part="strength-label"]').text()).toBe("Too short");
+      expect(short.get('[data-ghostid-part="password-guidance"]').text()).toBe(
+        "Needs at least 12 characters. Blocked until it is."
+      );
+    });
+    short.unmount();
+
     const weak = mountScreen(CreatePassword, {
       password: "aaaaaaaaaaaa",
       confirmation: "aaaaaaaaaaaa"
@@ -1425,7 +1465,8 @@ describe("headless Vue contract", () => {
       expect(
         weak.get('[data-ghostid-part="continue-button"]').attributes("disabled")
       ).toBeDefined();
-      expect(weak.get('[data-ghostid-part="strength-meter"]').attributes("value")).toBe("0");
+      expect(weak.get('[data-ghostid-part="strength-meter"]').attributes("value")).toBe("0.5");
+      expect(weak.get('[data-ghostid-part="strength-label"]').text()).toBe("Weak");
     });
     weak.unmount();
 

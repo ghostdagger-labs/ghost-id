@@ -49,11 +49,6 @@ async function waitForStableRendering(page: Page): Promise<void> {
   await page.mouse.move(1, 1);
 }
 
-async function openPreferences(page: Page): Promise<void> {
-  await page.keyboard.press("Control+,");
-  await expect(page.getByRole("heading", { name: "Configure Ledger Desk" })).toBeVisible();
-}
-
 async function configureGallery(
   page: Page,
   screen: string,
@@ -68,31 +63,24 @@ async function configureGallery(
     readonly wordCount?: "12" | "24";
   } = {}
 ): Promise<void> {
-  await page.getByLabel("Gallery", { exact: true }).check();
-  const screenSelect = page.locator('[data-workbench-part="gallery-screen"]');
-  const stateSelect = page.locator('[data-workbench-part="gallery-state"]');
-  await expect(screenSelect).toBeVisible();
-  await screenSelect.selectOption(screen);
-  await stateSelect.selectOption(options.state ?? "normal");
-  await page.getByLabel(options.theme ?? "Light", { exact: true }).check();
-  const accent = options.accent ?? "spruce";
-  await page
-    .getByLabel(`${accent.charAt(0).toUpperCase()}${accent.slice(1)}`, { exact: true })
-    .check();
-  await page.getByLabel(options.window ?? "Desktop", { exact: true }).check();
-  if (options.seedReveal) await page.getByLabel(options.seedReveal, { exact: true }).check();
-  if (options.verification) await page.getByLabel(options.verification, { exact: true }).check();
-  if (options.unlock) await page.getByLabel(options.unlock, { exact: true }).check();
-  if (options.wordCount) {
-    const appConfiguration = page
-      .locator("details.workbench-details")
-      .filter({ has: page.getByText("App configuration", { exact: true }) });
-    await appConfiguration.evaluate((details: HTMLDetailsElement) => {
-      details.open = true;
-    });
-    await page.locator('[data-workbench-part="word-count"]').selectOption(options.wordCount);
+  const params = new URLSearchParams({
+    surface: "gallery",
+    screenName: screen,
+    visualState: options.state ?? "normal",
+    theme: (options.theme ?? "Light").toLowerCase(),
+    accent: options.accent ?? "spruce",
+    preview: (options.window ?? "Desktop").toLowerCase()
+  });
+  if (options.seedReveal) {
+    params.set(
+      "seedReveal",
+      options.seedReveal === "One word" ? "one-at-a-time" : options.seedReveal.toLowerCase()
+    );
   }
-  await page.getByRole("button", { name: "Open gallery", exact: true }).click();
+  if (options.verification) params.set("verification", options.verification.toLowerCase());
+  if (options.unlock) params.set("unlock", options.unlock.toLowerCase());
+  if (options.wordCount) params.set("wordCount", options.wordCount);
+  await page.goto(`/?${params}`);
   await waitForStableRendering(page);
 }
 
@@ -121,7 +109,6 @@ test.describe("GhostID prototype visual parity", () => {
         await expect
           .soft(page.locator(".preview-frame"), `${screen} ${preview}`)
           .toHaveScreenshot(`${preview.toLowerCase()}-${screen}.png`, screenshotOptions);
-        await openPreferences(page);
       }
     });
   }
@@ -149,7 +136,6 @@ test.describe("GhostID prototype visual parity", () => {
         `seed-${variant.toLowerCase().replaceAll(" ", "-")}-${wordCount}-revealed.png`,
         screenshotOptions
       );
-      await openPreferences(page);
     }
 
     for (const variant of ["Type", "Place"] as const) {
@@ -158,7 +144,6 @@ test.describe("GhostID prototype visual parity", () => {
         `verify-${variant.toLowerCase()}.png`,
         screenshotOptions
       );
-      await openPreferences(page);
     }
 
     for (const variant of ["Card", "Split", "Focus"] as const) {
@@ -167,7 +152,6 @@ test.describe("GhostID prototype visual parity", () => {
         `unlock-${variant.toLowerCase()}.png`,
         screenshotOptions
       );
-      await openPreferences(page);
     }
   });
 
@@ -197,7 +181,6 @@ test.describe("GhostID prototype visual parity", () => {
       screenshotOptions
     );
     await page.mouse.up();
-    await openPreferences(page);
 
     await configureGallery(page, "RestoreSeed");
     await page.locator('[data-ghostid-part="seed-word-input"]').first().fill("");
@@ -205,7 +188,6 @@ test.describe("GhostID prototype visual parity", () => {
       "state-disabled-incomplete.png",
       screenshotOptions
     );
-    await openPreferences(page);
 
     for (const [screen, state, name] of [
       ["Transferring", "busy", "state-busy"],
@@ -221,7 +203,6 @@ test.describe("GhostID prototype visual parity", () => {
         `${name}.png`,
         screenshotOptions
       );
-      await openPreferences(page);
     }
   });
 
@@ -237,7 +218,6 @@ test.describe("GhostID prototype visual parity", () => {
           `theme-${theme.toLowerCase()}-${accent}.png`,
           screenshotOptions
         );
-        await openPreferences(page);
       }
     }
   });

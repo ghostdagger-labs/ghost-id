@@ -18,8 +18,8 @@ const EXPECTED_CHECKS = Object.freeze({
     "webrtc",
     "camera-api",
     "camera-denial",
-    "config-remount",
-    "paste-fallback",
+    "launch-settings",
+    "window-launch",
     "secret-log",
     "disposed"
   ]
@@ -247,7 +247,10 @@ export async function verifyTauriHostConfiguration(projectRoot: string): Promise
   const manifest = await readFile(join(tauriRoot, "Cargo.toml"), "utf8");
   const capability = JSON.parse(
     await readFile(join(tauriRoot, "capabilities", "default.json"), "utf8")
-  ) as { readonly permissions?: readonly string[] };
+  ) as { readonly permissions?: readonly string[]; readonly windows?: readonly string[] };
+  const experienceCapability = JSON.parse(
+    await readFile(join(tauriRoot, "capabilities", "experience.json"), "utf8")
+  ) as { readonly permissions?: readonly string[]; readonly windows?: readonly string[] };
   const config = JSON.parse(await readFile(join(tauriRoot, "tauri.conf.json"), "utf8")) as {
     readonly identifier?: string;
     readonly app?: {
@@ -263,8 +266,31 @@ export async function verifyTauriHostConfiguration(projectRoot: string): Promise
       "The workbench host must not add filesystem, shell, HTTP, keychain, or crypto plugins."
     );
   }
-  if (capability.permissions?.length !== 1 || capability.permissions[0] !== "core:default") {
-    throw new Error("The workbench capability must remain limited to core:default.");
+  const expectedPermissions = ["core:default", "core:webview:allow-create-webview-window"];
+  if (
+    capability.permissions?.length !== expectedPermissions.length ||
+    expectedPermissions.some((permission) => !capability.permissions?.includes(permission))
+  ) {
+    throw new Error(
+      "The workbench capability must remain limited to core defaults plus child-window creation."
+    );
+  }
+  if (capability.windows?.length !== 1 || capability.windows[0] !== "main") {
+    throw new Error("Only the configuration window may create child windows.");
+  }
+  if (
+    experienceCapability.permissions?.length !== 2 ||
+    !experienceCapability.permissions.includes("core:default") ||
+    !experienceCapability.permissions.includes("core:window:allow-set-focus")
+  ) {
+    throw new Error(
+      "Experience windows must remain limited to core defaults plus focusing configuration."
+    );
+  }
+  for (const window of ["ledger-*", "pairing-*", "gallery-*"]) {
+    if (!experienceCapability.windows?.includes(window)) {
+      throw new Error(`The workbench capability does not cover ${window}.`);
+    }
   }
   if (
     config.identifier !== "dev.ghostid.workbench" ||
