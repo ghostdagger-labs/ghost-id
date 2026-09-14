@@ -41,20 +41,26 @@ graph TB
     ADP[BlockchainAdapter interface]
   end
   KAS["@ghostid/kaspa (Kaspa adapter, WASM SDK)"]
+  UI["@ghostid/ui-contract (theme + content contract)"]
   PROTO["@ghostid/signaling-protocol (wire schemas + pairing-link codec)"]
   VUE["@ghostid/vue (headless composables + components, may use Reka UI)"]
-  THEME["@ghostid/theme-reference (opt-in CSS)"]
+  THEME["@ghostid/theme-ghost (official preset + opt-in CSS)"]
   SIGNAL["services/signaling (untrusted Bun WebSocket relay)"]
   KAS -. implements .-> ADP
   XPORT --> PROTO
   SIGNAL --> PROTO
   VUE --> core
+  VUE --> UI
+  KAS -. presentation .-> UI
+  THEME --> UI
   THEME -. styles .-> VUE
 ```
 
 - **`@ghostid/core`** — all logic; no framework, no brand styling; browser APIs only (Web Crypto, WebRTC, IndexedDB); test under Bun.
 - **`@ghostid/kaspa`** — the Kaspa `BlockchainAdapter`; the only chain-specific code.
+- **`@ghostid/ui-contract`** — framework- and chain-neutral theme/content types, default copy, template formatting, and deterministic content merging.
 - **`@ghostid/vue`** — headless composables (`useIdentities`, `useCreateIdentity`, `useRestoreIdentity`, `useUnlock`, `useShareIdentity`, `useJoinIdentity`, `useIdentity`) and headless components; MAY build on Reka UI. Styling is the consumer's (Document 2 §3).
+- **`@ghostid/theme-ghost`** — the official `ghostTheme` preset and complete layered stylesheet. Community themes share the same two-entry-point shape.
 - **`@ghostid/signaling-protocol`** — strict, versioned link and relay schemas shared by the client and reference relay; no vault or secret logic.
 - **`services/signaling`** — separately deployable, in-memory Bun relay. It is replaceable and outside the cryptographic trust boundary.
 - The vault never imports chain or transport types; UI never holds authorization logic.

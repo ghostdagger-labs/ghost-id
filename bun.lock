@@ -30,7 +30,7 @@
         "@ghostid/core": "workspace:*",
         "@ghostid/kaspa": "workspace:*",
         "@ghostid/signaling-protocol": "workspace:*",
-        "@ghostid/theme-reference": "workspace:*",
+        "@ghostid/theme-ghost": "workspace:*",
         "@ghostid/vue": "workspace:*",
         "@lucide/vue": "1.44.0",
         "@tauri-apps/api": "2.8.0",
@@ -74,6 +74,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@ghostid/core": "workspace:*",
+        "@ghostid/ui-contract": "workspace:*",
         "@scure/bip39": "2.4.0",
       },
       "devDependencies": {
@@ -92,11 +93,23 @@
         "typescript": "5.9.3",
       },
     },
-    "packages/theme-reference": {
-      "name": "@ghostid/theme-reference",
+    "packages/theme-ghost": {
+      "name": "@ghostid/theme-ghost",
+      "version": "0.1.0",
+      "dependencies": {
+        "@ghostid/ui-contract": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "5.9.3",
+        "vitest": "5.0.0",
+      },
+    },
+    "packages/ui-contract": {
+      "name": "@ghostid/ui-contract",
       "version": "0.1.0",
       "devDependencies": {
-        "vitest": "5.0.0",
+        "@types/bun": "1.4.2",
+        "typescript": "5.9.3",
       },
     },
     "packages/vue": {
@@ -104,6 +117,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@ghostid/core": "workspace:*",
+        "@ghostid/ui-contract": "workspace:*",
         "@scure/bip39": "2.4.0",
       },
       "devDependencies": {
@@ -205,7 +219,9 @@
 
     "@ghostid/signaling-service": ["@ghostid/signaling-service@workspace:services/signaling"],
 
-    "@ghostid/theme-reference": ["@ghostid/theme-reference@workspace:packages/theme-reference"],
+    "@ghostid/theme-ghost": ["@ghostid/theme-ghost@workspace:packages/theme-ghost"],
+
+    "@ghostid/ui-contract": ["@ghostid/ui-contract@workspace:packages/ui-contract"],
 
     "@ghostid/vue": ["@ghostid/vue@workspace:packages/vue"],
 

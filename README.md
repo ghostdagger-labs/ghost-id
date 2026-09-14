@@ -122,10 +122,11 @@ The workspace is intentionally split by ownership:
 ```text
 packages/                 Packable public libraries
   core/                   Framework-agnostic vault and flow controllers
-  kaspa/                  Official-WASM-backed Kaspa adapter
+  ui-contract/            Framework- and chain-neutral theme/content contract
+  kaspa/                  Official-WASM-backed Kaspa adapter + presentation preset
   signaling-protocol/     Shared link and relay wire contracts
   vue/                    Headless Vue 3 bindings and components
-  theme-reference/        Optional, separately imported reference CSS
+  theme-ghost/            Official preset and separately imported layered CSS
 services/signaling/       Self-hostable Bun WebSocket introduction relay
 examples/tauri-vue/       Private Tauri 2/Vue 3 test workbench
 infra/local/              Local relay and coturn integration stack

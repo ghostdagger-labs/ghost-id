@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@ghostid/core": "workspace:*",
+    "@ghostid/ui-contract": "workspace:*",
     "@scure/bip39": "2.4.0"
   },
   "peerDependencies": {

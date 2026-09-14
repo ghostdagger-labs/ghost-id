@@ -1,4 +1,5 @@
 export { formatGhostIdCopy, resolveGhostIdUiConfig } from "./config.js";
+export * from "@ghostid/ui-contract";
 export { GhostIdProvider, useGhostId } from "./context.js";
 export {
   useCreateIdentity,
@@ -72,13 +73,10 @@ export type {
   FlowControllerLike,
   FlowKind,
   GhostIdClientLike,
-  GhostIdCopy,
-  GhostIdStringCopy,
   GhostIdFlowActionByKind,
   GhostIdFlowController,
   GhostIdFlowFactories,
   GhostIdFlowSnapshotByKind,
-  GhostIdTerminology,
   GhostIdUiConfig,
   GhostIdVueContext,
   IdentitiesBinding,

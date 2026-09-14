@@ -15,7 +15,7 @@
     "@ghostid/core": "workspace:*",
     "@ghostid/kaspa": "workspace:*",
     "@ghostid/signaling-protocol": "workspace:*",
-    "@ghostid/theme-reference": "workspace:*",
+    "@ghostid/theme-ghost": "workspace:*",
     "@ghostid/vue": "workspace:*",
     "@lucide/vue": "1.44.0",
     "@tauri-apps/api": "2.8.0",

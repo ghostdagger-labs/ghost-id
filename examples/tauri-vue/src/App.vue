@@ -9,6 +9,8 @@ import {
   type GhostIdFlowFactories,
   type GhostIdUiConfig
 } from "@ghostid/vue";
+import { kaspaContent } from "@ghostid/kaspa/presentation";
+import { ghostTheme } from "@ghostid/theme-ghost";
 import { KeyRound, Keyboard, Smartphone } from "@lucide/vue";
 import {
   computed,
@@ -252,11 +254,6 @@ const uiConfig = computed<GhostIdUiConfig>(() => ({
   terminology: {
     identity: terminology.value,
     identities: TERMINOLOGY_PLURALS[terminology.value]
-  },
-  copy: {
-    welcomeTitle: "An identity that nobody can take, freeze, or reset.",
-    welcomeDescription:
-      "GhostID keeps your identity on this device, encrypted, and on the Kaspa network under your own keys. There is no account, no company in the middle, and no password reset — which is exactly why it is yours."
   },
   autoLockOptions: prototypeAutoLockOptions,
   qr: workbenchQrAdapter,
@@ -950,8 +947,9 @@ onBeforeUnmount(() => {
       <div
         v-else-if="mode !== 'pairing'"
         class="preview-frame"
-        :data-ghostid-theme="theme"
-        :data-accent="accent === 'spruce' ? undefined : accent"
+        data-ghostid-theme="ghost"
+        :data-ghostid-color-scheme="theme"
+        :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
       >
         <div class="preview-viewport">
           <GhostIdProvider
@@ -959,6 +957,10 @@ onBeforeUnmount(() => {
             :key="generation"
             :client="liveClient"
             :config="uiConfig"
+            :theme="ghostTheme"
+            :content="kaspaContent"
+            :color-scheme="theme"
+            :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
             :dispose-on-unmount="false"
             :flow-factories="liveFlowFactories"
           >
@@ -975,6 +977,10 @@ onBeforeUnmount(() => {
             :key="generation"
             :client="galleryClient"
             :config="uiConfig"
+            :theme="ghostTheme"
+            :content="kaspaContent"
+            :color-scheme="theme"
+            :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
           >
             <Welcome v-if="screenName === 'Welcome'" v-bind="galleryProps">
               <template #actions>
@@ -1092,8 +1098,9 @@ onBeforeUnmount(() => {
           v-for="device in ['primary', 'companion'] as const"
           :key="device"
           class="device-preview"
-          :data-ghostid-theme="theme"
-          :data-accent="accent === 'spruce' ? undefined : accent"
+          data-ghostid-theme="ghost"
+          :data-ghostid-color-scheme="theme"
+          :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
         >
           <header>{{ device === "primary" ? "Device A · sharing" : "Device B · joining" }}</header>
           <div class="preview-frame preview-frame--device">
@@ -1103,6 +1110,10 @@ onBeforeUnmount(() => {
                 :key="`a:${generation}`"
                 :client="liveClient"
                 :config="uiConfig"
+                :theme="ghostTheme"
+                :content="kaspaContent"
+                :color-scheme="theme"
+                :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="liveFlowFactories"
               >
@@ -1119,6 +1130,10 @@ onBeforeUnmount(() => {
                 :key="`b:${generation}`"
                 :client="companionClient"
                 :config="uiConfig"
+                :theme="ghostTheme"
+                :content="kaspaContent"
+                :color-scheme="theme"
+                :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="companionFlowFactories"
               >

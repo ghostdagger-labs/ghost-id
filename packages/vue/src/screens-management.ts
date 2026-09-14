@@ -423,7 +423,14 @@ export const RenameIdentity = defineComponent({
   emits: ["update:modelValue", "save", "cancel"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    const valid = computed(() => props.modelValue.trim().length > 0);
+    const draft = ref(props.modelValue);
+    watch(
+      () => props.modelValue,
+      (value) => {
+        draft.value = value;
+      }
+    );
+    const valid = computed(() => draft.value.trim().length > 0);
     return () =>
       h(
         ScreenFrame,
@@ -440,12 +447,14 @@ export const RenameIdentity = defineComponent({
             h("label", { "data-ghostid-part": "field-label" }, [
               formatGhostIdCopy(config.copy.strings.identityNameLabel, config.terminology),
               h("input", {
-                value: props.modelValue,
+                value: draft.value,
                 required: true,
                 autocomplete: "off",
                 "data-ghostid-part": "identity-name-input",
-                onInput: (event: Event) =>
-                  emit("update:modelValue", (event.target as HTMLInputElement).value)
+                onInput: (event: Event) => {
+                  draft.value = (event.target as HTMLInputElement).value;
+                  emit("update:modelValue", draft.value);
+                }
               })
             ]),
           actions: () =>
@@ -467,7 +476,7 @@ export const RenameIdentity = defineComponent({
                   intent: "primary",
                   disabled: !valid.value || props.busy,
                   onClick: () => {
-                    if (valid.value) emit("save", props.modelValue.trim());
+                    if (valid.value) emit("save", draft.value.trim());
                   }
                 },
                 () => config.copy.strings.saveIdentityName

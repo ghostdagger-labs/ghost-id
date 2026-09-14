@@ -6,6 +6,7 @@
     "sourceMap": true,
     "outDir": "dist",
     "rootDir": "src",
+    "paths": {},
     "types": []
   },
   "include": ["src/**/*.ts"],

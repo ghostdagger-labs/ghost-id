@@ -1,0 +1,154 @@
+/* The official Ghost theme: bundled fonts and semantic light/dark/accent tokens. */
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/source-sans-3-latin-400-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/ibm-plex-mono-latin-600.woff2") format("woff2");
+}
+
+[data-ghostid-theme="ghost"] {
+  color-scheme: light;
+
+  --ghostid-font-interface:
+    "Source Sans 3", "Avenir Next", Avenir, Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ghostid-font-data:
+    "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --ghostid-color-shell: #e6e0d4;
+  --ghostid-color-surface: #ffffff;
+  --ghostid-color-paper: #f2eee6;
+  --ghostid-color-field: #faf8f4;
+  --ghostid-color-text: #12171a;
+  --ghostid-color-text-secondary: #39474e;
+  --ghostid-color-text-muted: #39474e;
+  --ghostid-color-border: rgb(18 23 26 / 14%);
+  --ghostid-color-border-soft: rgb(18 23 26 / 7%);
+  --ghostid-color-border-strong: rgb(18 23 26 / 28%);
+  --ghostid-color-accent: #0e5a50;
+  --ghostid-color-accent-subtle: #e3eeeb;
+  --ghostid-color-on-accent: #ffffff;
+  --ghostid-color-consequence: #8a6323;
+  --ghostid-color-consequence-subtle: #f4eada;
+  --ghostid-color-on-consequence: #ffffff;
+  --ghostid-color-danger: #a8302f;
+  --ghostid-color-danger-subtle: #f8e9e7;
+  --ghostid-color-on-danger: #ffffff;
+  --ghostid-color-titlebar: #efeae1;
+  --ghostid-color-chrome: #f7f4ee;
+  --ghostid-color-focus-ring: #0e5a50;
+
+  --ghostid-radius-sm: 0.5rem;
+  --ghostid-radius-md: 0.625rem;
+  --ghostid-radius-lg: 0.875rem;
+  --ghostid-shadow-surface: 0 1.5rem 3.75rem -1.25rem rgb(18 23 26 / 38%);
+  --ghostid-shadow-control: 0 0.4rem 1rem -0.7rem rgb(18 23 26 / 35%);
+  --ghostid-control-min-size: 2.875rem;
+  --ghostid-field-min-size: 3.125rem;
+  --ghostid-screen-width: 35rem;
+  --ghostid-screen-width-wide: 44rem;
+  --ghostid-space-unit: 0.25rem;
+  --ghostid-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"] {
+  color-scheme: dark;
+  --ghostid-color-shell: #0a0d0f;
+  --ghostid-color-surface: #14191c;
+  --ghostid-color-paper: #1b2226;
+  --ghostid-color-field: #1a2024;
+  --ghostid-color-text: #efeae0;
+  --ghostid-color-text-secondary: #aebcc1;
+  --ghostid-color-text-muted: #a4b4ba;
+  --ghostid-color-border: rgb(239 234 224 / 16%);
+  --ghostid-color-border-soft: rgb(239 234 224 / 8%);
+  --ghostid-color-border-strong: rgb(239 234 224 / 30%);
+  --ghostid-color-accent: #3aa695;
+  --ghostid-color-accent-subtle: #12302c;
+  --ghostid-color-on-accent: #08100f;
+  --ghostid-color-consequence: #d8ab66;
+  --ghostid-color-consequence-subtle: #2c2416;
+  --ghostid-color-on-consequence: #1c1407;
+  --ghostid-color-danger: #e4837c;
+  --ghostid-color-danger-subtle: #33191a;
+  --ghostid-color-on-danger: #1c0707;
+  --ghostid-color-titlebar: #1a2024;
+  --ghostid-color-chrome: #101517;
+  --ghostid-color-focus-ring: #67c3b5;
+  --ghostid-shadow-surface: 0 1.5rem 3.75rem -1.25rem rgb(0 0 0 / 70%);
+  --ghostid-shadow-control: 0 0.4rem 1rem -0.7rem rgb(0 0 0 / 80%);
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-accent="spruce"] {
+  --ghostid-color-accent: #0e5a50;
+  --ghostid-color-accent-subtle: #e3eeeb;
+  --ghostid-color-focus-ring: #0e5a50;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-accent="teal"] {
+  --ghostid-color-accent: #0a6e75;
+  --ghostid-color-accent-subtle: #e0eef0;
+  --ghostid-color-focus-ring: #0a6e75;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-accent="indigo"] {
+  --ghostid-color-accent: #264b7a;
+  --ghostid-color-accent-subtle: #e5eaf2;
+  --ghostid-color-focus-ring: #264b7a;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-accent="plum"] {
+  --ghostid-color-accent: #6f3559;
+  --ghostid-color-accent-subtle: #f1e7ee;
+  --ghostid-color-focus-ring: #6f3559;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"][data-ghostid-accent="spruce"] {
+  --ghostid-color-accent: #3aa695;
+  --ghostid-color-accent-subtle: #12302c;
+  --ghostid-color-focus-ring: #67c3b5;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"][data-ghostid-accent="teal"] {
+  --ghostid-color-accent: #3ea7ae;
+  --ghostid-color-accent-subtle: #0f2e31;
+  --ghostid-color-focus-ring: #69c0c5;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"][data-ghostid-accent="indigo"] {
+  --ghostid-color-accent: #5e8fc4;
+  --ghostid-color-accent-subtle: #16232f;
+  --ghostid-color-focus-ring: #83add9;
+}
+
+[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"][data-ghostid-accent="plum"] {
+  --ghostid-color-accent: #b57ba0;
+  --ghostid-color-accent-subtle: #2a1824;
+  --ghostid-color-focus-ring: #d09bbb;
+}

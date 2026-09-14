@@ -435,6 +435,7 @@ function createFlowHost(
       const wordCount = ref<12 | 24>();
       const autoLock = shallowRef<unknown>(null);
       let autoLockInitialized = false;
+      let renameInitialized = false;
       let disposing = false;
       let exitingForLock = false;
       let unlockExitEmitted = false;
@@ -464,6 +465,7 @@ function createFlowHost(
         wordCount.value = undefined;
         autoLock.value = null;
         autoLockInitialized = false;
+        renameInitialized = false;
       };
       onBeforeUnmount(() => {
         disposing = true;
@@ -789,8 +791,11 @@ function createFlowHost(
         if (snapshot?.identity && typeof snapshot.identity === "object") {
           viewProps.identity = snapshot.identity;
           viewProps.identityLabel = (snapshot.identity as { label?: string }).label;
-          if (renderedState === "rename" && !modelValue.value)
+          if (renderedState !== "rename") renameInitialized = false;
+          if (renderedState === "rename" && !renameInitialized) {
             modelValue.value = String((snapshot.identity as { label?: string }).label ?? "");
+            renameInitialized = true;
+          }
           if (renderedState === "auto-lock" && !autoLockInitialized) {
             autoLock.value = (snapshot.identity as { autoLock?: unknown }).autoLock ?? null;
             autoLockInitialized = true;

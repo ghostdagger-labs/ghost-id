@@ -2,9 +2,9 @@
 
 Headless Vue 3 bindings for GhostID. The package owns provider-scoped flow subscriptions, semantic structure, accessibility wiring, security gates, and stable `data-ghostid-part` / state attributes. It ships no CSS.
 
-Pass a `GhostIdClient` to `GhostIdProvider`. Developer behavior choices (`seedReveal`, `verification`, `unlock`, copy/terminology, auto-lock choices, QR, and scanner adapters) resolve once per provider. Remounting the provider applies a new configuration and tears down its client, subscriptions, flow controllers, camera work, timers, and transient values.
+Pass a `GhostIdClient` to `GhostIdProvider`. Behavioral choices (`seedReveal`, `verification`, `unlock`, auto-lock choices, QR, and scanner adapters) resolve once per provider. Theme, content, copy, terminology, template values, and color scheme update reactively without replacing the client or current flow. Remount the provider only when changing behavior.
 
-Use the seven composables for custom markup or the exported flow hosts and individual screen components. Import `@ghostid/theme-reference/theme.css` separately only if the illustrative theme is desired.
+Use the seven composables for custom markup or the exported flow hosts and individual screen components. For the supported batteries-included experience, compose the stock flows with `ghostTheme` and import `@ghostid/theme-ghost/theme.css` separately.
 
 ## Styling contract
 
@@ -23,11 +23,13 @@ Use the seven composables for custom markup or the exported flow hosts and indiv
 - Management screens expose prototype-ready, style-free groups for the identity heading/status, public addresses and metadata, descriptive action rows, current/new password sections, the reveal warning and time-limited revealed surface, and auto-lock card radios. Identity home provides a working `lock-button` / `lockIcon` header action (`showLock` can disable it); the destructive row is omitted by default and can be enabled per screen with `showDelete` or provider-wide with `GhostIdUiConfig.showDelete`. Apps may provide `IdentityHome.status` / `autoLockLabel` / `effectivePolicy`, `AutoLockSettings.effectivePolicy`, `RevealSeed.identityLabel` / `remainingSeconds` / `revealDurationSeconds`, and optional `AutoLockOption.description` values. The effective policy selects an inherited timeout without turning it into a per-identity override. Named slots cover identity/overview/action icons, independent password toggles, reveal warnings, and reveal/hide icons.
 - Flow-host `screenProps` are final presentation overrides. The join host safely seeds its editable `modelValue` from a supplied public device link without reapplying it over user edits, and the share host projects the validated `appContext` into `ReviewDevice` rather than reading app-global state.
 
-All hooks are attributes only: they add no inline styles, classes, remote assets, or global state. The optional `@ghostid/theme-reference` package uses the same public contract and can be imported as a one-line starting point, then overridden or replaced by an application theme.
+All hooks are attributes only: they add no inline styles, classes, remote assets, or global state. Web bindings share these parts and states so the same theme can serve Vue and future React or Solid packages. `GhostIdProvider` emits the selected `data-ghostid-theme` and explicit `data-ghostid-color-scheme`; other attributes such as `data-ghostid-accent` are forwarded.
 
-Every stock UI string is typed and provider-scoped. Override action labels with
+`@ghostid/ui-contract` is canonical for themes and presentation presets; this package re-exports its types and helpers. Every stock UI string is typed and provider-scoped. Override action labels with
 `config.copy.actions` and screen, seed, accessibility, status, and management text with
 `config.copy.strings`. Templates support `{identity}`, `{identities}`, `{Identity}`,
 `{Identities}`, `{anIdentity}`, and `{AnIdentity}` plus value placeholders used by the default
-(for example `{label}`, `{count}`, `{position}`, `{step}`, and `{total}`).
-`config.terminology` supplies the domain-term forms consistently without module-global state.
+(for example `{chainName}`, `{addressLabel}`, `{label}`, `{count}`, `{position}`, `{step}`, and
+`{total}`). `config.terminology`, `config.copyValues`, and `config.copy` are the final layer after
+framework defaults, theme content, and each `content` preset in array order. Later values win per
+key; unknown placeholders are preserved for component-local formatting.

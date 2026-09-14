@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-describe("reference theme", () => {
-  const css = readFileSync(new URL("../src/theme.css", import.meta.url), "utf8");
+describe("official Ghost theme", () => {
+  const css = ["theme.css", "foundation.css", "ghost.css"]
+    .map((file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"))
+    .join("\n");
 
   it("is explicitly scoped and includes accessibility affordances", () => {
     expect(css).toContain("[data-ghostid-theme]");
@@ -13,33 +15,42 @@ describe("reference theme", () => {
 
   it("contains no remote assets", () => {
     expect(css).not.toMatch(/url\(\s*["']?https?:/u);
-    expect(css).not.toContain("@import");
     expect(css.match(/@font-face/gu)).toHaveLength(4);
     expect(css).toContain('url("./fonts/source-sans-3-latin-400-700.woff2")');
     expect(css).toContain('url("./fonts/ibm-plex-mono-latin-600.woff2")');
   });
 
-  it("carries the normative prototype palette and layout tokens", () => {
-    const base = variablesForSelector("[data-ghostid-theme]");
+  it("carries the official semantic palette and layout tokens", () => {
+    const base = variablesForSelector('[data-ghostid-theme="ghost"]');
     expect(base).toMatchObject({
-      shell: "#e6e0d4",
-      surface: "#ffffff",
-      paper: "#f2eee6",
-      field: "#faf8f4",
-      ink: "#12171a",
-      slate: "#39474e",
-      spruce: "#0e5a50",
-      "spruce-bg": "#e3eeeb",
-      brass: "#8a6323",
-      "brass-bg": "#f4eada",
-      signal: "#a8302f",
-      "signal-bg": "#f8e9e7",
-      titlebar: "#efeae1",
-      chrome: "#f7f4ee"
+      "color-shell": "#e6e0d4",
+      "color-surface": "#ffffff",
+      "color-paper": "#f2eee6",
+      "color-field": "#faf8f4",
+      "color-text": "#12171a",
+      "color-text-secondary": "#39474e",
+      "color-accent": "#0e5a50",
+      "color-accent-subtle": "#e3eeeb",
+      "color-consequence": "#8a6323",
+      "color-consequence-subtle": "#f4eada",
+      "color-danger": "#a8302f",
+      "color-danger-subtle": "#f8e9e7",
+      "color-on-danger": "#ffffff",
+      "color-titlebar": "#efeae1",
+      "color-chrome": "#f7f4ee"
     });
-    expect(css).toContain("--ghostid-shadow:");
-    expect(css).toContain("--ghostid-font-sans:");
-    expect(css).toContain("--ghostid-font-mono:");
+    expect(css).toContain("--ghostid-shadow-surface:");
+    expect(css).toContain("var(--ghostid-shadow-control)");
+    expect(css).toContain("--ghostid-font-interface:");
+    expect(css).toContain("--ghostid-font-data:");
+    expect(css).toContain("var(--ghostid-control-min-size)");
+    expect(css).toContain("var(--ghostid-field-min-size)");
+    expect(css).toContain("var(--ghostid-screen-width)");
+    expect(css).toContain("var(--ghostid-screen-width-wide)");
+    expect(css).toContain("var(--ghostid-space-unit)");
+    expect(css).not.toContain("--ghostid-shadow-surface-control");
+    expect(css).not.toContain("--gid-");
+    expect(css).toContain("@layer ghostid.base, ghostid.theme");
   });
 
   it("uses a dedicated screen hook and collision-safe legacy fallbacks", () => {
@@ -142,9 +153,7 @@ describe("reference theme", () => {
       "auto-lock-option-indicator",
       "flow-loading"
     ]) {
-      expect(css, `missing reference styles for ${hook}`).toContain(
-        `[data-ghostid-part="${hook}"]`
-      );
+      expect(css, `missing Ghost styles for ${hook}`).toContain(`[data-ghostid-part="${hook}"]`);
     }
     for (const variant of ["grid", "sheet", "one-at-a-time", "card", "split", "focus"]) {
       expect(css, `missing behavioral variant ${variant}`).toContain(`[data-variant="${variant}"]`);
@@ -168,7 +177,7 @@ describe("reference theme", () => {
     expect(css).toContain('[data-terminal-state="timeout"]');
     expect(css).toContain('[data-detail="risk"]');
     expect(css).toContain('[data-state="selected"]');
-    expect(css).toContain("@keyframes ghostid-reference-scan");
+    expect(css).toContain("@keyframes ghostid-scan");
   });
 
   it("renders both camera-preview states without hiding the live video", () => {
@@ -195,8 +204,8 @@ describe("reference theme", () => {
   it("preserves prototype geometry through application-owned route wrappers", () => {
     expect(css).toContain(":has(> [data-ghostid-screen])");
     expect(css).toContain("align-self: safe center");
-    expect(css).toContain("inline-size: min(100%, 35rem)");
-    expect(css).toContain("--ghostid-border: rgb(18 23 26 / 14%)");
+    expect(css).toContain("inline-size: min(100%, var(--ghostid-screen-width))");
+    expect(css).toContain("--ghostid-color-border: rgb(18 23 26 / 14%)");
     expect(css).toContain("inline-size: min(100%, 600px)");
     expect(css).toContain("padding: 30px 26px 34px");
     expect(css).toContain("min-block-size: 164px");
@@ -211,35 +220,38 @@ describe("reference theme", () => {
     expect(css).toContain('[data-ghostid-part="unlock-icon"] svg');
   });
 
-  it("provides the prototype accents and backwards-compatible aliases", () => {
-    for (const accent of ["spruce", "teal", "indigo", "plum", "blue", "violet", "rust"]) {
-      expect(css).toContain(`[data-accent="${accent}"]`);
+  it("provides the four Ghost accents without pre-release aliases", () => {
+    for (const accent of ["spruce", "teal", "indigo", "plum"]) {
+      expect(css).toContain(`[data-ghostid-accent="${accent}"]`);
     }
+    expect(css).not.toMatch(/data-ghostid-accent="(?:blue|violet|rust)"/u);
   });
 
-  it("keeps text and action pairs at WCAG AA contrast in every reference palette", () => {
-    const base = variablesForSelector("[data-ghostid-theme]");
-    const dark = { ...base, ...variablesForSelector('[data-ghostid-theme="dark"]') };
+  it("keeps text and action pairs at WCAG AA contrast in every official palette", () => {
+    const baseSelector = '[data-ghostid-theme="ghost"]';
+    const darkSelector = '[data-ghostid-theme="ghost"][data-ghostid-color-scheme="dark"]';
+    const base = variablesForSelector(baseSelector);
+    const dark = { ...base, ...variablesForSelector(darkSelector) };
     const palettes = [base, dark];
 
-    for (const accent of ["spruce", "teal", "indigo", "plum", "blue", "violet", "rust"]) {
+    for (const accent of ["spruce", "teal", "indigo", "plum"]) {
       palettes.push({
         ...base,
-        ...variablesForSelector(`[data-ghostid-theme][data-accent="${accent}"]`)
+        ...variablesForSelector(`[data-ghostid-theme="ghost"][data-ghostid-accent="${accent}"]`)
       });
       palettes.push({
         ...dark,
-        ...variablesForSelector(`[data-ghostid-theme="dark"][data-accent="${accent}"]`)
+        ...variablesForSelector(`${darkSelector}[data-ghostid-accent="${accent}"]`)
       });
     }
 
     for (const palette of palettes) {
       const pairs = [
-        [required(palette, "ink"), required(palette, "surface")],
-        [required(palette, "slate"), required(palette, "surface")],
-        [required(palette, "muted"), required(palette, "paper")],
-        [required(palette, "on-accent"), required(palette, "spruce")],
-        [required(palette, "signal"), required(palette, "signal-bg")]
+        [required(palette, "color-text"), required(palette, "color-surface")],
+        [required(palette, "color-text-secondary"), required(palette, "color-surface")],
+        [required(palette, "color-text-muted"), required(palette, "color-paper")],
+        [required(palette, "color-on-accent"), required(palette, "color-accent")],
+        [required(palette, "color-danger"), required(palette, "color-danger-subtle")]
       ] as const;
       for (const [foreground, background] of pairs) {
         expect(
@@ -258,7 +270,7 @@ describe("reference theme", () => {
         .map((candidate) => candidate.trim())
         .includes(selector)
     );
-    expect(block, `Expected reference-theme variable block for ${selector}`).toBeDefined();
+    expect(block, `Expected Ghost-theme variable block for ${selector}`).toBeDefined();
     return Object.fromEntries(
       [...block![2]!.matchAll(/--ghostid-([a-z-]+):\s*(#[0-9a-f]{6})\s*;/giu)].map((match) => [
         match[1]!,

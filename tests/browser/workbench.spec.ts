@@ -128,17 +128,31 @@ test.describe("GhostID Tauri/Vue workbench", () => {
               : "share-result"
         }"]`
       );
-      const centerDelta = await Promise.all([viewport.boundingBox(), screen.boundingBox()]).then(
+      const geometry = await Promise.all([viewport.boundingBox(), screen.boundingBox()]).then(
         ([viewportBox, screenBox]) => {
           if (!viewportBox || !screenBox) {
             throw new Error(`Mobile ${screenName} geometry is missing`);
           }
-          return Math.abs(
-            screenBox.y + screenBox.height / 2 - (viewportBox.y + viewportBox.height / 2)
-          );
+          return {
+            fits: screenBox.height <= viewportBox.height,
+            centerDelta: Math.abs(
+              screenBox.y + screenBox.height / 2 - (viewportBox.y + viewportBox.height / 2)
+            ),
+            topDelta: Math.abs(screenBox.y - viewportBox.y)
+          };
         }
       );
-      expect(centerDelta, `${screenName} should be vertically centered`).toBeLessThanOrEqual(1);
+      if (geometry.fits) {
+        expect(
+          geometry.centerDelta,
+          `${screenName} should be vertically centered when it fits`
+        ).toBeLessThanOrEqual(1);
+      } else {
+        expect(
+          geometry.topDelta,
+          `${screenName} should top-align rather than clip when it overflows`
+        ).toBeLessThanOrEqual(1);
+      }
     }
 
     await page.setViewportSize({ width: 438, height: 500 });
@@ -216,8 +230,12 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       "active"
     );
 
-    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-ghostid-theme", "dark");
-    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-accent", "plum");
+    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-ghostid-theme", "ghost");
+    await expect(gallery.locator(".preview-frame")).toHaveAttribute(
+      "data-ghostid-color-scheme",
+      "dark"
+    );
+    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-ghostid-accent", "plum");
     await expect(gallery.locator(".workbench-stage")).toHaveAttribute("data-preview", "mobile");
 
     const accessibility = await new AxeBuilder({ page: gallery })
@@ -522,8 +540,13 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await settingsButton.click();
     await expect(managementModal).toBeVisible();
     await ledger.locator('[data-ghostid-part="rename-action"]').click();
-    await ledger.locator('[data-ghostid-part="identity-name-input"]').fill("Persistent renamed");
-    await ledger.locator('[data-ghostid-part="save-button"]').click();
+    const identityNameInput = ledger.locator('[data-ghostid-part="identity-name-input"]');
+    const saveIdentityName = ledger.locator('[data-ghostid-part="save-button"]');
+    await identityNameInput.selectText();
+    await identityNameInput.pressSequentially("Persistent renamed");
+    await expect(identityNameInput).toHaveValue("Persistent renamed");
+    await expect(saveIdentityName).toBeEnabled();
+    await saveIdentityName.click();
     await expect(managementModal.locator('[data-ghostid-part="screen-title"]')).toContainText(
       "Persistent renamed"
     );

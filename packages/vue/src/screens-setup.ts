@@ -58,8 +58,8 @@ export const Welcome = defineComponent({
         ScreenFrame,
         {
           part: "welcome",
-          title: config.copy.welcomeTitle,
-          description: config.copy.welcomeDescription,
+          title: config.copy.strings.welcomeTitle,
+          description: config.copy.strings.welcomeDescription,
           step: props.step,
           totalSteps: props.totalSteps,
           stepLabel: props.stepLabel,
@@ -1562,7 +1562,7 @@ export const EnterPassword = defineComponent({
           title: formatGhostIdCopy(config.copy.strings.unlockIdentityTitle, config.terminology, {
             label: props.identity.label
           }),
-          description: config.copy.passwordLocal,
+          description: config.copy.strings.passwordLocal,
           error: props.error,
           busy: props.busy,
           step: props.step,

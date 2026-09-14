@@ -21,6 +21,11 @@ const RELEASE_PACKAGES: readonly ReleasePackage[] = Object.freeze([
     archive: `ghostid-core-${RELEASE_VERSION}.tgz`
   },
   {
+    directory: "ui-contract",
+    name: "@ghostid/ui-contract",
+    archive: `ghostid-ui-contract-${RELEASE_VERSION}.tgz`
+  },
+  {
     directory: "kaspa",
     name: "@ghostid/kaspa",
     archive: `ghostid-kaspa-${RELEASE_VERSION}.tgz`
@@ -31,9 +36,9 @@ const RELEASE_PACKAGES: readonly ReleasePackage[] = Object.freeze([
     archive: `ghostid-vue-${RELEASE_VERSION}.tgz`
   },
   {
-    directory: "theme-reference",
-    name: "@ghostid/theme-reference",
-    archive: `ghostid-theme-reference-${RELEASE_VERSION}.tgz`
+    directory: "theme-ghost",
+    name: "@ghostid/theme-ghost",
+    archive: `ghostid-theme-ghost-${RELEASE_VERSION}.tgz`
   }
 ]);
 

@@ -14,13 +14,13 @@ GhostID's UI is **headless**, in the spirit of Reka UI / Radix: the package owns
 - **Vue bindings first.** The initial UI binding is **Vue** (composables + headless components), which MAY be built on **Reka UI** primitives (dialog, popover, focus management) to inherit correct, accessible behavior. React and other bindings come later on the same core.
 - **Division of responsibility:**
 
-| The package provides                         | The consuming app provides                             |
-| -------------------------------------------- | ------------------------------------------------------ |
-| Flow logic and state machines (§5)           | All visual styling (colors, type, spacing, motion)     |
-| Validation, guardrails, security gates (§4)  | Layout placement within their app                      |
-| Accessibility (roles, focus, keyboard, SR)   | Brand voice adjustments to copy (defaults overridable) |
-| Sensible default microcopy (§8)              | Theme via the contract in §3                           |
-| An optional, clearly-labeled reference theme | Configuration (Document 3)                             |
+| The package provides                        | The consuming app provides                             |
+| ------------------------------------------- | ------------------------------------------------------ |
+| Flow logic and state machines (§5)          | All visual styling (colors, type, spacing, motion)     |
+| Validation, guardrails, security gates (§4) | Layout placement within their app                      |
+| Accessibility (roles, focus, keyboard, SR)  | Brand voice adjustments to copy (defaults overridable) |
+| Sensible default microcopy (§8)             | Theme via the contract in §3                           |
+| Official composable Ghost theme and voice   | Configuration (Document 3)                             |
 
 A consumer MUST be able to fully restyle every element without forking the package, and MUST NOT touch logic to change appearance.
 
@@ -34,7 +34,7 @@ Creating, verifying, exchanging, importing, and managing seed-phrase identities 
 - **Switching and choosing identities is effortless.** The selector reads at a glance — name first, status second — and returning users land on the identity they used last, one action from entering.
 - **Progress is always legible; waiting states reassure; nothing dead-ends.** Multi-step flows show step/total; each wait explains what's happening and offers a way out; every error and empty state gives a next action.
 
-The reference theme demonstrates this bar so consumers see the intended polish.
+The official Ghost theme demonstrates this bar so consumers receive the intended polish by default.
 
 ## 3. Theming contract (how consumers style it)
 
@@ -42,7 +42,7 @@ Every component is unstyled (or minimally reset) and exposes a stable styling su
 
 - **Named parts** via `data-ghostid-part="…"` — e.g. `identity-card`, `identity-name`, `identity-status`, `last-used-badge`, `seed-word`, `reveal-toggle`, `sas-word`, `approve-button`, `step-indicator`, `password-input`, `strength-meter`, `auto-lock-select`. Documented and versioned.
 - **State via data-attributes** — `data-state="idle|active|success|error"`, `data-invalid`, `data-revealed`, `data-match="true|false|unknown"`, `data-last-used`, `data-locked`, `data-step="n"`.
-- **CSS custom properties** — a small set of hooks (e.g. `--ghostid-focus-ring`) with sane fallbacks.
+- **CSS custom properties** — semantic `--ghostid-*` hooks for color roles, type, geometry, spacing, and motion.
 - **Slots / render props** — every component accepts slots to override rendered content (labels, icons, the QR renderer, word chips) while keeping behavior and a11y wiring.
 - **Headless composables** — `useIdentities`, `useCreateIdentity`, `useRestoreIdentity`, `useUnlock`, `useShareIdentity`, `useJoinIdentity`, and `useIdentity` (view/rename/change-password/reveal-seed/auto-lock) return state + actions for fully bespoke markup against the same logic and guarantees.
 
@@ -55,13 +55,17 @@ Behavioral alternatives shown in the prototype are supported developer configura
 - `seedReveal`: `grid | sheet | one-at-a-time`
 - `verification`: `type | place`
 - `unlock`: `card | split | focus`
-- terminology/default-copy overrides, auto-lock option descriptors, and optional QR renderer/scanner adapters
+- auto-lock option descriptors and optional QR renderer/scanner adapters
 
-Appearance, accent, fonts, spacing, motion, and preview frame are consumer CSS concerns and MUST NOT enter `GhostIdUiConfig`. Multiple differently configured providers may coexist without module-global state.
+Behavioral configuration is immutable for the provider lifetime. Presentation configuration (`theme`, `content`, `colorScheme`, terminology, template values, and copy) is reactive and MUST NOT dispose the client or current flow when it changes. Appearance, accent, fonts, spacing, motion, and preview frame are CSS concerns and MUST NOT enter `GhostIdUiConfig`. Multiple differently configured providers may coexist without module-global state.
 
-### 3.2 Optional reference theme (illustrative, not prescriptive)
+### 3.2 Composable web themes
 
-Shipped as a separate opt-in stylesheet. One example dressing, avoiding generated-page clichés: `ink #12171A`, `slate #39474E`, `paper #F2EEE6` (seed surface), `spruce #0E5A50` (primary accent — a grounded teal-green nodding to Kaspa), `brass #B08442` (single highest-consequence action per screen), `signal #B23A3A` (errors only); one humanist sans for the interface, a legible **monospace only** for seed words, addresses, and SAS words (functional disambiguation, not decoration); single centered column with stepped progress. Consumers may ignore it entirely.
+`@ghostid/theme-ghost` ships the official `ghostTheme` preset at its root and a complete `./theme.css`. The stylesheet separates framework-neutral stock geometry/state rules in `ghostid.base` from Ghost tokens in `ghostid.theme`. Themes identify themselves through `data-ghostid-theme`; light and dark use the explicit `data-ghostid-color-scheme`. Web themes SHOULD provide both schemes. Future Vue, React, and Solid bindings MUST preserve the same stock parts and states so themes remain portable.
+
+Community themes MAY import and bundle the Ghost stylesheet to reuse its foundation, then define a new theme ID and semantic tokens in `ghostid.theme`. Application CSS outside a cascade layer remains able to override a theme. Colors and copy are permissive: accessibility and copy guidance is advice, not a contract-level validator or certification mechanism. The official Ghost theme is nevertheless tested for contrast, focus, reduced motion, local assets, responsiveness, and stock-screen coverage.
+
+Theme and blockchain presentation packages depend on the framework-neutral `@ghostid/ui-contract`. Content merges in this order: defaults, theme content, content presets in array order, then application config. Terminology, template values, `copy.strings`, and `copy.actions` merge independently by key. See `docs/theme-authoring.md`.
 
 ## 4. Global security-critical display rules
 

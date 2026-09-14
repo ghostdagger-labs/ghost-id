@@ -105,6 +105,72 @@ function passwordAssessment(value: string) {
 }
 
 describe("headless Vue contract", () => {
+  it("switches theme, content, copy, and scheme without replacing provider behavior", async () => {
+    const dispose = vi.fn();
+    const probeSetups = vi.fn();
+    const scopedClient = client("themed");
+    scopedClient.dispose = dispose;
+    const Probe = defineComponent({
+      setup() {
+        probeSetups();
+        const context = useGhostId<{ name: string }>();
+        return () =>
+          h("output", `${context.config.seedReveal}:${context.config.copy.strings.welcomeTitle}`);
+      }
+    });
+    const host = mount(GhostIdProvider, {
+      attrs: {
+        "data-ghostid-theme": "forwarded-theme",
+        "data-ghostid-color-scheme": "forwarded-scheme",
+        "data-ghostid-accent": "plum"
+      },
+      props: {
+        client: scopedClient,
+        disposeOnUnmount: false,
+        config: { seedReveal: "sheet" },
+        theme: {
+          id: "ghost",
+          content: { copy: { strings: { welcomeTitle: "Ghost voice" } } }
+        }
+      },
+      slots: { default: () => h(Probe) }
+    });
+
+    expect(host.attributes("data-ghostid-theme")).toBe("ghost");
+    expect(host.attributes("data-ghostid-color-scheme")).toBe("light");
+    expect(host.attributes("data-ghostid-accent")).toBe("plum");
+    expect(host.text()).toBe("sheet:Ghost voice");
+
+    await host.setProps({
+      colorScheme: "dark",
+      content: {
+        id: "brand",
+        content: { copy: { strings: { welcomeTitle: "Brand voice" } } }
+      }
+    });
+    expect(host.attributes("data-ghostid-color-scheme")).toBe("dark");
+    expect(host.text()).toBe("sheet:Brand voice");
+
+    await host.setProps({
+      theme: {
+        id: "midnight",
+        content: { copy: { strings: { welcomeTitle: "Midnight voice" } } }
+      },
+      content: { id: "empty", content: {} },
+      config: {
+        seedReveal: "one-at-a-time",
+        copy: { strings: { welcomeTitle: "Application voice" } }
+      }
+    });
+    await nextTick();
+    expect(host.attributes("data-ghostid-theme")).toBe("midnight");
+    expect(host.text()).toBe("sheet:Application voice");
+    expect(probeSetups).toHaveBeenCalledTimes(1);
+    expect(dispose).not.toHaveBeenCalled();
+
+    host.unmount();
+  });
+
   it("keeps configuration provider-scoped and immutable", () => {
     const Probe = defineComponent({
       setup() {
@@ -309,7 +375,7 @@ describe("headless Vue contract", () => {
     const config: GhostIdUiConfig = {
       terminology: { identity: "account", identities: "accounts" },
       copy: {
-        welcomeTitle: "Private access starts here",
+        strings: { welcomeTitle: "Private access starts here" },
         actions: { create: "Make an account", continue: "Proceed privately" }
       }
     };

@@ -110,6 +110,11 @@ describe("IdentityFlowHost management routing", () => {
     await editor.get('[data-ghostid-part="rename-action"]').trigger("click");
     await flushPromises();
     expect(editor.get('[data-ghostid-part="rename-identity"]')).toBeTruthy();
+    await editor.get('[data-ghostid-part="identity-name-input"]').setValue("");
+    await flushPromises();
+    expect(
+      editor.get<HTMLInputElement>('[data-ghostid-part="identity-name-input"]').element.value
+    ).toBe("");
     await editor.get('[data-ghostid-part="cancel-button"]').trigger("click");
     await flushPromises();
     expect(editorController.snapshot().state).toBe("identity-home");

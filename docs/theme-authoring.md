@@ -1,0 +1,127 @@
+# GhostID themes and content
+
+GhostID keeps the tested stock screen composition, navigation, interaction, and security behavior in its framework bindings. Themes change presentation: CSS tokens, visual styling, terminology, template values, and copy. They do not replace the stock flows.
+
+## The three adoption paths
+
+Dev A can use the official package unchanged:
+
+```ts
+import { ghostTheme } from "@ghostid/theme-ghost";
+import "@ghostid/theme-ghost/theme.css";
+```
+
+```vue
+<GhostIdProvider :client="client" :theme="ghostTheme">
+  <GhostIdFlowHost />
+</GhostIdProvider>
+```
+
+When a theme is supplied, the provider defaults to the light scheme.
+
+Dev B uses the same preset and stylesheet, then places unlayered application CSS after the import to change semantic tokens. Copy can be changed independently through `content` presets or final `config.copy` overrides.
+
+Dev C publishes another theme package with the same two entry points. The package reuses the stock foundation rather than reimplementing thousands of lines of screen CSS.
+
+## Authoring a theme package
+
+A web theme package exposes exactly a typed root and `./theme.css`:
+
+```json
+{
+  "name": "@example/theme-midnight-fury",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./theme.css": "./dist/theme.css"
+  },
+  "sideEffects": ["**/*.css"],
+  "dependencies": {
+    "@ghostid/theme-ghost": "^0.1.0",
+    "@ghostid/ui-contract": "^0.1.0"
+  }
+}
+```
+
+```ts
+// src/index.ts
+import { defineGhostIdTheme } from "@ghostid/ui-contract";
+
+export const midnightFuryTheme = defineGhostIdTheme({
+  id: "midnight-fury",
+  content: {
+    copy: {
+      strings: { welcomeTitle: "Your keys. Your identity." },
+      actions: { continue: "Enter" }
+    }
+  }
+});
+```
+
+```css
+/* src/theme.css */
+@import "@ghostid/theme-ghost/theme.css";
+
+@layer ghostid.theme {
+  [data-ghostid-theme="midnight-fury"] {
+    color-scheme: light;
+    /* Define the complete semantic token set; excerpted here. */
+    --ghostid-color-surface: #f7f7fb;
+    --ghostid-color-text: #15121c;
+    --ghostid-color-accent: #5b21b6;
+    --ghostid-color-accent-subtle: #ede9fe;
+  }
+
+  [data-ghostid-theme="midnight-fury"][data-ghostid-color-scheme="dark"] {
+    color-scheme: dark;
+    --ghostid-color-surface: #100d17;
+    --ghostid-color-text: #f7f3ff;
+    --ghostid-color-accent: #c4b5fd;
+    --ghostid-color-accent-subtle: #2e2150;
+  }
+}
+```
+
+Bundle the imports so the published `theme.css` is complete. Both explicit light and dark variants are part of the web-theme expectation. GhostID documents accessible contrast, focus, and clear security copy as strong guidance, but the shared contract deliberately performs no semantic validation or conformance enforcement.
+
+## Content composition and precedence
+
+Copy has two partial override groups: `copy.strings` and `copy.actions`. Terminology and global template values are separate, so one preset can change `{identity}` to “wallet” while another supplies `{chainName}` and `{addressLabel}`. Unknown placeholders remain intact for a component to fill later.
+
+The deterministic order is:
+
+1. framework defaults;
+2. the selected theme's content;
+3. `content` presets in array order;
+4. application `config.terminology`, `config.copyValues`, and `config.copy`.
+
+Each group merges per key, so a later action override does not erase strings or terminology. A broad `create`, `restore`, `link`, or `continue` action also supplies its matching entry-screen label unless that same layer provides the specific string.
+
+```ts
+import { kaspaContent } from "@ghostid/kaspa/presentation";
+
+const brandContent = defineGhostIdContent({
+  id: "brand",
+  content: {
+    terminology: { identity: "wallet", identities: "wallets" },
+    copy: { actions: { continue: "Let's go" } }
+  }
+});
+```
+
+```vue
+<GhostIdProvider
+  :client="client"
+  :theme="selectedTheme"
+  :content="[kaspaContent, brandContent]"
+  :color-scheme="selectedScheme"
+  :config="{ copy: { strings: { welcomeTitle: campaignHeadline } } }"
+/>
+```
+
+Theme, content, application copy, and color-scheme prop replacements update live without disposing the GhostID client or current flow. Behavioral configuration such as seed reveal, verification, unlock, adapters, and auto-lock options is fixed for the provider lifetime; remount to change behavior safely.
+
+`@ghostid/ui-contract` is canonical. `@ghostid/vue` re-exports the same helpers and types for application convenience. Future React and Solid bindings must preserve the same web parts and states so web themes remain portable. Blockchain packages may expose framework-free presentation presets such as `@ghostid/kaspa/presentation`. Native Swift implementations will mirror the documented contract in their ecosystem rather than consume npm CSS.

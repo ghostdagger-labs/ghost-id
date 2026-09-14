@@ -16,6 +16,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./presentation": {
+      "types": "./dist/presentation.d.ts",
+      "import": "./dist/presentation.js"
+    },
     "./wasm": "./vendor/kaspa_bg.wasm"
   },
   "main": "./dist/index.js",
@@ -28,6 +32,7 @@
   },
   "dependencies": {
     "@ghostid/core": "workspace:*",
+    "@ghostid/ui-contract": "workspace:*",
     "@scure/bip39": "2.4.0"
   },
   "devDependencies": {

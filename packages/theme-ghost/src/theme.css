@@ -1,0 +1,4 @@
+@layer ghostid.base, ghostid.theme;
+
+@import "./foundation.css" layer(ghostid.base);
+@import "./ghost.css" layer(ghostid.theme);

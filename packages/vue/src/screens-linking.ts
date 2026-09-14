@@ -557,7 +557,7 @@ export const ShareCode = defineComponent({
         {
           part: "share-code",
           title: config.copy.strings.shareCodeTitle,
-          description: config.copy.waitingForDevice,
+          description: config.copy.strings.waitingForDevice,
           error: props.error,
           busy: props.busy,
           step: props.step,
@@ -755,7 +755,7 @@ export const ReviewDevice = defineComponent({
         {
           part: "review-device",
           title: config.copy.strings.reviewDeviceTitle,
-          description: config.copy.matchPrompt,
+          description: config.copy.strings.matchPrompt,
           error: props.error,
           busy: props.busy,
           step: props.step,
@@ -769,9 +769,9 @@ export const ReviewDevice = defineComponent({
               {
                 words: props.words,
                 peer: props.peer,
-                prompt: config.copy.matchPrompt,
+                prompt: config.copy.strings.matchPrompt,
                 approvalHeading: config.copy.strings.reviewApprovalHeading,
-                securityNote: config.copy.mismatchPrompt,
+                securityNote: config.copy.strings.mismatchPrompt,
                 ...(props.receives ? { receives: props.receives } : {})
               },
               slots,
@@ -1011,7 +1011,7 @@ export const JoinCompareWords = defineComponent({
           part: "join-compare-words",
           "data-awaiting-approval": String(props.awaitingApproval),
           title: config.copy.strings.joinCompareTitle,
-          description: config.copy.matchPrompt,
+          description: config.copy.strings.matchPrompt,
           error: props.error,
           busy: props.busy,
           step: props.step,
@@ -1110,7 +1110,7 @@ export const JoinUnlock = defineComponent({
           title: formatGhostIdCopy(config.copy.strings.joinUnlockTitle, config.terminology, {
             label: identityLabel
           }),
-          description: formatGhostIdCopy(config.copy.originalPassword, config.terminology, {
+          description: formatGhostIdCopy(config.copy.strings.originalPassword, config.terminology, {
             label: identityLabel
           }),
           error: props.error,

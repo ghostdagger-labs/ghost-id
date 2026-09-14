@@ -7,7 +7,9 @@
     "paths": {
       "@ghostid/core": ["packages/core/src/index.ts"],
       "@ghostid/kaspa": ["packages/kaspa/src/index.ts"],
+      "@ghostid/kaspa/presentation": ["packages/kaspa/src/presentation.ts"],
       "@ghostid/signaling-protocol": ["packages/signaling-protocol/src/index.ts"],
+      "@ghostid/ui-contract": ["packages/ui-contract/src/index.ts"],
       "@ghostid/vue": ["packages/vue/src/index.ts"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],

@@ -5,10 +5,18 @@ import {
   onBeforeUnmount,
   onMounted,
   provide,
+  shallowReactive,
+  shallowReadonly,
   shallowRef,
+  watchEffect,
   type InjectionKey,
   type PropType
 } from "vue";
+import type {
+  GhostIdColorScheme,
+  GhostIdContentPreset,
+  GhostIdThemePreset
+} from "@ghostid/ui-contract";
 import { resolveGhostIdUiConfig } from "./config.js";
 import type {
   GhostIdClientLike,
@@ -30,13 +38,35 @@ export const GhostIdProvider = defineComponent({
   props: {
     client: { type: Object as PropType<GhostIdClientLike>, required: true },
     config: { type: Object as PropType<GhostIdUiConfig>, default: () => ({}) },
+    theme: { type: Object as PropType<GhostIdThemePreset>, default: undefined },
+    content: {
+      type: [Object, Array] as PropType<GhostIdContentPreset | readonly GhostIdContentPreset[]>,
+      default: undefined
+    },
+    colorScheme: { type: String as PropType<GhostIdColorScheme>, default: undefined },
     flowFactories: { type: Object as PropType<GhostIdFlowFactories>, default: () => ({}) },
     disposeOnUnmount: { type: Boolean, default: true }
   },
   setup(props, { attrs, slots }) {
-    // Resolve once. A developer changes behavior by remounting a provider, which also
-    // guarantees that timers, subscriptions, pairing sessions, and secrets are torn down.
-    const config = resolveGhostIdUiConfig(props.config);
+    const contentLayers = () => {
+      const presets = props.content
+        ? Array.isArray(props.content)
+          ? props.content
+          : [props.content]
+        : [];
+      return [props.theme?.content, ...presets.map((preset) => preset.content)];
+    };
+    // Behavioral settings are intentionally captured once. Presentation is updated below
+    // without replacing the client, active flows, subscriptions, timers, or secrets.
+    const initialConfig = resolveGhostIdUiConfig(props.config, contentLayers());
+    const mutableConfig = shallowReactive({ ...initialConfig });
+    const config = shallowReadonly(mutableConfig);
+    watchEffect(() => {
+      const next = resolveGhostIdUiConfig(props.config, contentLayers());
+      mutableConfig.terminology = next.terminology;
+      mutableConfig.copyValues = next.copyValues;
+      mutableConfig.copy = next.copy;
+    });
     const snapshot = shallowRef(props.client.snapshot());
     const event = shallowRef<unknown>();
     const clientFactories: GhostIdFlowFactories = {
@@ -87,17 +117,26 @@ export const GhostIdProvider = defineComponent({
     });
 
     const activity = () => props.client.recordActivity();
-    return () =>
-      h(
+    return () => {
+      const presentationAttributes: Record<string, string> = {};
+      if (props.theme) {
+        presentationAttributes["data-ghostid-theme"] = props.theme.id;
+        presentationAttributes["data-ghostid-color-scheme"] = props.colorScheme ?? "light";
+      } else if (props.colorScheme) {
+        presentationAttributes["data-ghostid-color-scheme"] = props.colorScheme;
+      }
+      return h(
         "div",
         {
           ...attrs,
           "data-ghostid-part": "provider",
+          ...presentationAttributes,
           onKeydownCapture: activity,
           onPointerdownCapture: activity
         },
         slots.default?.({ client: props.client, snapshot: snapshot.value, config })
       );
+    };
   }
 });
 

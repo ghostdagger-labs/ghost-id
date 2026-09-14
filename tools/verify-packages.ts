@@ -76,6 +76,8 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/README.md",
       "package/dist/index.js",
       "package/dist/index.d.ts",
+      "package/dist/presentation.js",
+      "package/dist/presentation.d.ts",
       "package/vendor/kaspa.js",
       "package/vendor/kaspa.d.ts",
       "package/vendor/kaspa_bg.wasm",
@@ -84,13 +86,26 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/vendor/README.md",
       "package/PROVENANCE.md"
     ],
-    exportKeys: [".", "./wasm"],
+    exportKeys: [".", "./presentation", "./wasm"],
     manifestFiles: ["dist", "vendor", "PROVENANCE.md", "README.md"],
     publicSurfaceFiles: ["package/dist/index.d.ts"],
     forbiddenPublicSurface: [/privateKey\s*:/u]
   },
   "@ghostid/signaling-protocol": {
     archive: `ghostid-signaling-protocol-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts"
+    ],
+    exportKeys: ["."],
+    manifestFiles: ["dist", "README.md"],
+    publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
+    forbiddenPublicSurface: []
+  },
+  "@ghostid/ui-contract": {
+    archive: `ghostid-ui-contract-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -116,11 +131,13 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     forbiddenPaths: [/\.css$/u],
     forbiddenPublicSurface: []
   },
-  "@ghostid/theme-reference": {
-    archive: `ghostid-theme-reference-${RELEASE_VERSION}.tgz`,
+  "@ghostid/theme-ghost": {
+    archive: `ghostid-theme-ghost-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
       "package/dist/theme.css",
       "package/dist/fonts/source-sans-3-latin-400-700.woff2",
       "package/dist/fonts/ibm-plex-mono-latin-400.woff2",
@@ -131,7 +148,11 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     ],
     exportKeys: [".", "./theme.css"],
     manifestFiles: ["dist", "licenses", "README.md"],
-    publicSurfaceFiles: ["package/dist/theme.css"],
+    publicSurfaceFiles: [
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/theme.css"
+    ],
     sideEffects: ["**/*.css"],
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
   }
@@ -253,7 +274,16 @@ async function verifyExactArchiveListing(
   listing: readonly string[]
 ): Promise<void> {
   const allowed = new Set(["package/package.json", "package/README.md"]);
-  if (packageName === "@ghostid/theme-reference") {
+  const directory = packageName.slice("@ghostid/".length);
+  const sourceRoot = join(root, "packages", directory, "src");
+  for (const source of await walkFiles(sourceRoot)) {
+    if (!source.endsWith(".ts") || source.endsWith(".d.ts")) continue;
+    const stem = relative(sourceRoot, source).slice(0, -3);
+    for (const suffix of [".js", ".js.map", ".d.ts", ".d.ts.map"]) {
+      allowed.add(`package/dist/${stem}${suffix}`);
+    }
+  }
+  if (packageName === "@ghostid/theme-ghost") {
     for (const path of [
       "package/dist/theme.css",
       "package/dist/fonts/source-sans-3-latin-400-700.woff2",
@@ -264,16 +294,6 @@ async function verifyExactArchiveListing(
       "package/licenses/ibm-plex-mono-OFL.txt"
     ]) {
       allowed.add(path);
-    }
-  } else {
-    const directory = packageName.slice("@ghostid/".length);
-    const sourceRoot = join(root, "packages", directory, "src");
-    for (const source of await walkFiles(sourceRoot)) {
-      if (!source.endsWith(".ts") || source.endsWith(".d.ts")) continue;
-      const stem = relative(sourceRoot, source).slice(0, -3);
-      for (const suffix of [".js", ".js.map", ".d.ts", ".d.ts.map"]) {
-        allowed.add(`package/dist/${stem}${suffix}`);
-      }
     }
   }
   if (packageName === "@ghostid/kaspa") {
@@ -354,11 +374,11 @@ function verifyExports(
     }
   }
 
-  if (packageName !== "@ghostid/theme-reference" && (!manifest.main || !manifest.types)) {
+  if (!manifest.main || !manifest.types) {
     throw new Error(`${packageName} must expose both ESM main and declaration entry points.`);
   }
-  if (packageName === "@ghostid/theme-reference" && manifest.style !== "./dist/theme.css") {
-    throw new Error("@ghostid/theme-reference must expose its reference stylesheet through style.");
+  if (packageName === "@ghostid/theme-ghost" && manifest.style !== "./dist/theme.css") {
+    throw new Error("@ghostid/theme-ghost must expose its complete stylesheet through style.");
   }
 }
 
@@ -507,11 +527,14 @@ async function verifyBunConsumer(
   deriveIdentityMaterial
 } from "@ghostid/core";
 import { KASPA_MAINNET, KaspaAdapter, initializeKaspa } from "@ghostid/kaspa";
+import { kaspaContent } from "@ghostid/kaspa/presentation";
 import {
   PairingLinkPayloadSchema,
   decodePairingLink,
   encodePairingLink
 } from "@ghostid/signaling-protocol";
+import { ghostTheme } from "@ghostid/theme-ghost";
+import { mergeGhostIdContent } from "@ghostid/ui-contract";
 import { GhostIdProvider, resolveGhostIdUiConfig } from "@ghostid/vue";
 
 const identity = deriveIdentityMaterial(
@@ -558,9 +581,12 @@ const runtimeExports = [
   KASPA_MAINNET,
   KaspaAdapter,
   initializeKaspa,
+  kaspaContent,
   PairingLinkPayloadSchema,
   decodePairingLink,
   encodePairingLink,
+  ghostTheme,
+  mergeGhostIdContent,
   GhostIdProvider,
   resolveGhostIdUiConfig
 ];
@@ -570,9 +596,11 @@ if (runtimeExports.some((value) => value === undefined)) {
 
 for (const specifier of [
   "@ghostid/core/argon2-worker",
+  "@ghostid/kaspa/presentation",
   "@ghostid/kaspa/wasm",
-  "@ghostid/theme-reference",
-  "@ghostid/theme-reference/theme.css"
+  "@ghostid/ui-contract",
+  "@ghostid/theme-ghost",
+  "@ghostid/theme-ghost/theme.css"
 ]) {
   const resolved = import.meta.resolve(specifier);
   const file = resolved.startsWith("file:") ? new URL(resolved) : resolved;
@@ -603,11 +631,18 @@ import {
   initializeKaspa,
   type KaspaChainId
 } from "@ghostid/kaspa";
+import { kaspaContent } from "@ghostid/kaspa/presentation";
 import {
   PairingLinkPayloadSchema,
   encodePairingLink,
   type PairingLinkPayload
 } from "@ghostid/signaling-protocol";
+import { ghostTheme } from "@ghostid/theme-ghost";
+import {
+  defineGhostIdContent,
+  mergeGhostIdContent,
+  type GhostIdThemePreset
+} from "@ghostid/ui-contract";
 import {
   GhostIdProvider,
   resolveGhostIdUiConfig,
@@ -623,6 +658,8 @@ const config = {
   profilePaths: []
 } satisfies GhostIdConfig;
 const ui = {} satisfies GhostIdUiConfig;
+const content = defineGhostIdContent({ id: "consumer", content: { copy: { actions: { continue: "Go" } } } });
+const theme: GhostIdThemePreset = ghostTheme;
 const parsed: PairingLinkPayload = PairingLinkPayloadSchema.parse({});
 const code: GhostIdErrorCode = "UNLOCK_FAILED";
 const consumeSecret = (secret: SecretInput): Uint8Array => secret.bytes;
@@ -633,9 +670,11 @@ void [
   createGhostId(config),
   deriveIdentityMaterial,
   initializeKaspa,
+  kaspaContent,
   encodePairingLink,
   GhostIdProvider,
   resolveGhostIdUiConfig(ui),
+  mergeGhostIdContent([theme.content, kaspaContent.content, content.content]),
   parsed,
   code,
   consumeSecret,
@@ -702,13 +741,17 @@ async function verifyViteTauriConsumer(
   const combined = (await Promise.all(inspectable.map((file) => readFile(file, "utf8")))).join(
     "\n"
   );
-  if (!combined.includes("[data-ghostid-theme]") || !combined.includes("--ghostid-ink")) {
+  if (
+    !combined.includes("[data-ghostid-theme]") ||
+    !combined.includes("--ghostid-color-text") ||
+    !combined.includes("Kaspa address")
+  ) {
     throw new Error(
-      "The clean Tauri/Vite build did not retain the installed reference-theme stylesheet."
+      "The clean Tauri/Vite build did not retain the installed Ghost theme and Kaspa presentation."
     );
   }
   if (
-    /workspace:|\/packages\/(?:core|kaspa|vue|theme-reference|signaling-protocol)\/src\//u.test(
+    /workspace:|\/packages\/(?:core|kaspa|vue|theme-ghost|ui-contract|signaling-protocol)\/src\//u.test(
       combined
     )
   ) {
@@ -745,8 +788,11 @@ async function copyTauriHost(source: string, destination: string): Promise<void>
 
 async function verifyCopiedTauriHost(tauriRoot: string): Promise<void> {
   const manifest = await readFile(join(tauriRoot, "Cargo.toml"), "utf8");
-  const capability = JSON.parse(
+  const launcherCapability = JSON.parse(
     await readFile(join(tauriRoot, "capabilities", "default.json"), "utf8")
+  ) as { readonly permissions?: readonly string[] };
+  const experienceCapability = JSON.parse(
+    await readFile(join(tauriRoot, "capabilities", "experience.json"), "utf8")
   ) as { readonly permissions?: readonly string[] };
   const config = JSON.parse(await readFile(join(tauriRoot, "tauri.conf.json"), "utf8")) as {
     readonly identifier?: string;
@@ -759,7 +805,12 @@ async function verifyCopiedTauriHost(tauriRoot: string): Promise<void> {
   if (/tauri-plugin-/u.test(manifest)) {
     throw new Error("The clean Tauri consumer unexpectedly includes a privileged Tauri plugin.");
   }
-  if (capability.permissions?.length !== 1 || capability.permissions[0] !== "core:default") {
+  if (
+    JSON.stringify(launcherCapability.permissions) !==
+      JSON.stringify(["core:default", "core:webview:allow-create-webview-window"]) ||
+    JSON.stringify(experienceCapability.permissions) !==
+      JSON.stringify(["core:default", "core:window:allow-set-focus"])
+  ) {
     throw new Error("The clean Tauri consumer does not retain the narrow core-only capability.");
   }
   const csp = config.app?.security?.csp ?? "";
