@@ -8,6 +8,7 @@
   ],
   "files": [
     "dist",
+    "licenses",
     "README.md"
   ],
   "exports": {
@@ -16,7 +17,7 @@
   },
   "style": "./dist/theme.css",
   "scripts": {
-    "build": "bun build ./src/theme.css --outdir ./dist",
+    "build": "bun build ./src/theme.css --outdir ./dist --external '*.woff2' && mkdir -p ./dist/fonts && cp ./src/fonts/*.woff2 ./dist/fonts/",
     "prepack": "bun run build",
     "test": "vitest run"
   },

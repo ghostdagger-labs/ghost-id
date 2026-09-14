@@ -428,6 +428,10 @@ onBeforeUnmount(() => {
       <UnlockFlowHost
         v-else-if="flow === 'unlock' && selectedId"
         :key="flowGeneration"
+        @select="unlockIdentity"
+        @create="launch('create')"
+        @restore="launch('restore')"
+        @link="launch('join')"
         @all-identities="showIdentities"
         @exit="routeAfterFlow"
         @forgot-password="launch('restore')"

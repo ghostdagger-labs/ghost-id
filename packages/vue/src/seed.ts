@@ -54,7 +54,7 @@ export const SeedWords = defineComponent({
               h(
                 "span",
                 { "aria-hidden": "true", "data-ghostid-part": "seed-word-number" },
-                `${index + 1}.`
+                String(index + 1).padStart(2, "0")
               ),
               h("span", { "data-ghostid-part": "seed-word-value" }, word)
             ]
@@ -231,7 +231,7 @@ export const SeedPlacement = defineComponent({
                   onClick: () => remove(position)
                 },
                 slots.slot?.({ word, position }) ??
-                  `${position + 1}. ${word ?? config.copy.strings.seedEmptySlot}`
+                  `${String(position + 1).padStart(2, "0")} ${word ?? config.copy.strings.seedEmptySlot}`
               )
             ]);
           })
@@ -347,7 +347,7 @@ export const SeedEntry = defineComponent({
                     h(
                       "label",
                       { for: inputId, "data-ghostid-part": "seed-word-number" },
-                      `${index + 1}`
+                      String(index + 1).padStart(2, "0")
                     ),
                     h("input", {
                       id: inputId,

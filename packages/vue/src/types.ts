@@ -78,6 +78,7 @@ export interface GhostIdStringCopy {
   readonly joinReviewStep: string;
   readonly actionFailed: string;
   readonly passwordLabel: string;
+  readonly passwordRequired: string;
   readonly hidePassword: string;
   readonly showPassword: string;
   readonly seedConcealed: string;
@@ -114,6 +115,9 @@ export interface GhostIdStringCopy {
   readonly generateSeedTitle: string;
   readonly generateSeedDescription: string;
   readonly seedCoverMessage: string;
+  readonly generateSeedReveal: string;
+  readonly generateSeedRevealRequired: string;
+  readonly generateSeedContinue: string;
   readonly seedWordPosition: string;
   readonly oneAtATimeNote: string;
   readonly previousWord: string;
@@ -134,6 +138,8 @@ export interface GhostIdStringCopy {
   readonly verifySeedPlaceDescription: string;
   readonly verifySeedTypeDescription: string;
   readonly seedEnteredCount: string;
+  readonly fillAllSeedWords: string;
+  readonly startOver: string;
   readonly checkPhrase: string;
   readonly restoreSeedEyebrow: string;
   readonly restoreSeedTitle: string;
@@ -181,6 +187,7 @@ export interface GhostIdStringCopy {
   readonly passwordForIdentity: string;
   readonly localOnly: string;
   readonly unlockAssurance: string;
+  readonly onThisDevice: string;
   readonly switchIdentity: string;
   readonly forgotPassword: string;
   readonly setupCompleteTitle: string;

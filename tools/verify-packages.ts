@@ -118,9 +118,19 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
   },
   "@ghostid/theme-reference": {
     archive: `ghostid-theme-reference-${RELEASE_VERSION}.tgz`,
-    required: ["package/package.json", "package/README.md", "package/dist/theme.css"],
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/theme.css",
+      "package/dist/fonts/source-sans-3-latin-400-700.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-400.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-500.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-600.woff2",
+      "package/licenses/source-sans-3-OFL.txt",
+      "package/licenses/ibm-plex-mono-OFL.txt"
+    ],
     exportKeys: [".", "./theme.css"],
-    manifestFiles: ["dist", "README.md"],
+    manifestFiles: ["dist", "licenses", "README.md"],
     publicSurfaceFiles: ["package/dist/theme.css"],
     sideEffects: ["**/*.css"],
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
@@ -244,7 +254,17 @@ async function verifyExactArchiveListing(
 ): Promise<void> {
   const allowed = new Set(["package/package.json", "package/README.md"]);
   if (packageName === "@ghostid/theme-reference") {
-    allowed.add("package/dist/theme.css");
+    for (const path of [
+      "package/dist/theme.css",
+      "package/dist/fonts/source-sans-3-latin-400-700.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-400.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-500.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-600.woff2",
+      "package/licenses/source-sans-3-OFL.txt",
+      "package/licenses/ibm-plex-mono-OFL.txt"
+    ]) {
+      allowed.add(path);
+    }
   } else {
     const directory = packageName.slice("@ghostid/".length);
     const sourceRoot = join(root, "packages", directory, "src");

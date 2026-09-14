@@ -27,7 +27,7 @@ const DEFAULT_COPY: GhostIdCopy = {
   strings: {
     stepIndicator: "Step {step} of {total}",
     createSeedStep: "Step {step} of {total} · Your seed phrase",
-    backupStep: "Step {step} of {total} · Backup",
+    backupStep: "Step {step} of {total} · Backup check",
     verifyStep: "Step {step} of {total} · Verify",
     restoreStep: "Step {step} of {total} · Restore",
     nameStep: "Step {step} of {total} · Name it",
@@ -38,6 +38,7 @@ const DEFAULT_COPY: GhostIdCopy = {
     joinReviewStep: "New device · step {step} of {total} · Stop and check",
     actionFailed: "The action could not be completed.",
     passwordLabel: "Password",
+    passwordRequired: "Enter your password.",
     hidePassword: "Hide password",
     showPassword: "Show password",
     seedConcealed: "•••• •••• ••••",
@@ -81,6 +82,9 @@ const DEFAULT_COPY: GhostIdCopy = {
       "This is the only backup of your {identity}. Not a screenshot, not a notes app — paper, kept somewhere only you can reach. Reveal the words when nobody is looking over your shoulder.",
     seedCoverMessage:
       "Hidden until you ask. Anyone who reads these words controls this {identity}.",
+    generateSeedReveal: "Reveal the words",
+    generateSeedRevealRequired: "Reveal the words first",
+    generateSeedContinue: "I've written them down",
     seedWordPosition: "Word {position} of {count}",
     oneAtATimeNote:
       "One word at a time keeps the whole phrase off the screen at once — useful in a room you don't fully control.",
@@ -107,6 +111,8 @@ const DEFAULT_COPY: GhostIdCopy = {
     verifySeedTypeDescription:
       "Read from your paper, not your memory — this is a test of the backup, not of you. Wordlist validity appears while typing; positional correctness is revealed only after you submit the whole phrase.",
     seedEnteredCount: "{entered} of {count} entered",
+    fillAllSeedWords: "Fill in all {count} words",
+    startOver: "Start over",
     checkPhrase: "Check my backup",
     restoreSeedEyebrow: "Restore {anIdentity}",
     restoreSeedTitle: "Type your seed phrase.",
@@ -160,6 +166,7 @@ const DEFAULT_COPY: GhostIdCopy = {
     localOnly: "local only",
     unlockAssurance:
       "Your password is checked here, on this device. Nothing is sent anywhere to log you in.",
+    onThisDevice: "On this device",
     switchIdentity: "Switch {identity}",
     forgotPassword: "Forgot password?",
     setupCompleteTitle: "“{label}” is yours, and it's on this device only.",

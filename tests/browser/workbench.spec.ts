@@ -167,6 +167,37 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     }
   });
 
+  test("supports keyboard operation for restore length and split unlock navigation", async ({
+    page
+  }) => {
+    await page.getByLabel("Gallery", { exact: true }).check();
+    const screenSelect = page.locator('[data-workbench-part="gallery-screen"]');
+
+    await screenSelect.selectOption("RestoreSeed");
+    await page.getByRole("button", { name: "Open gallery", exact: true }).click();
+    const twentyFour = page.locator(
+      '[data-ghostid-part="word-count-option"][data-word-count="24"]'
+    );
+    await twentyFour.focus();
+    await page.keyboard.press("Enter");
+    await expect(twentyFour).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-ghostid-part="seed-word-input"]')).toHaveCount(24);
+
+    await page.keyboard.press("Control+,");
+    await screenSelect.selectOption("EnterPassword");
+    await page.getByLabel("Split", { exact: true }).check();
+    await page.getByRole("button", { name: "Open gallery", exact: true }).click();
+    const secondIdentity = page.locator('[data-ghostid-part="unlock-identity-option"]').nth(1);
+    await secondIdentity.focus();
+    await page.keyboard.press("Enter");
+    await page.locator('[data-ghostid-part="link-action"]').focus();
+    await page.keyboard.press("Enter");
+
+    await page.keyboard.press("Control+,");
+    await expect(page.locator(".event-log li", { hasText: "select" })).toHaveCount(1);
+    await expect(page.locator(".event-log li", { hasText: "link" })).toHaveCount(1);
+  });
+
   test("reports required browser capabilities and remounts the live provider", async ({ page }) => {
     for (const capability of [
       "IndexedDB",
@@ -221,7 +252,6 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await page.locator('[data-ghostid-part="reveal-toggle"]').click();
     const words = await page.locator('[data-ghostid-part="seed-word-value"]').allTextContents();
     expect(words).toHaveLength(12);
-    await page.locator('[data-ghostid-part="backup-acknowledgement"] input').check();
     await page.locator('[data-ghostid-part="continue-button"]').click();
     await page.locator('[data-ghostid-part="offline-backup-confirmation"] input').check();
     await page.locator('[data-ghostid-part="continue-button"]').click();

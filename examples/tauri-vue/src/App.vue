@@ -10,7 +10,16 @@ import {
   type GhostIdUiConfig
 } from "@ghostid/vue";
 import { KeyRound, Keyboard, Smartphone } from "@lucide/vue";
-import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import {
+  computed,
+  markRaw,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch
+} from "vue";
 import { createCameraScanner } from "./camera.js";
 import { probeCapabilities } from "./capabilities.js";
 import { formatSanitizedEvent } from "./event-log.js";
@@ -195,18 +204,28 @@ const selectedComponent = computed(() =>
   markRaw(galleryScreens[screenName.value] ?? galleryScreens.Welcome!)
 );
 const galleryProgress = Object.freeze({
-  GenerateSeed: { step: 1, totalSteps: 5 },
-  BackupPrompt: { step: 2, totalSteps: 5 },
-  VerifySeed: { step: 3, totalSteps: 5 },
-  NameIdentity: { step: 4, totalSteps: 5 },
-  CreatePassword: { step: 5, totalSteps: 5 },
-  ShareStart: { step: 1, totalSteps: 4 },
-  ShareCode: { step: 2, totalSteps: 4 },
-  ReviewDevice: { step: 3, totalSteps: 4 },
-  JoinEnterKey: { step: 1, totalSteps: 4 },
-  JoinCompareWords: { step: 2, totalSteps: 4 },
-  JoinUnlock: { step: 4, totalSteps: 4 }
-} satisfies Readonly<Record<string, { readonly step: number; readonly totalSteps: number }>>);
+  GenerateSeed: { step: 1, totalSteps: 5, stepLabel: "Step 1 of 5 · Your seed phrase" },
+  BackupPrompt: { step: 2, totalSteps: 5, stepLabel: "Step 2 of 5 · Backup check" },
+  VerifySeed: { step: 3, totalSteps: 5, stepLabel: "Step 3 of 5 · Verify" },
+  NameIdentity: { step: 4, totalSteps: 5, stepLabel: "Step 4 of 5 · Name it" },
+  CreatePassword: { step: 5, totalSteps: 5, stepLabel: "Step 5 of 5 · Password" },
+  ShareStart: { step: 1, totalSteps: 4, stepLabel: "Sharing device · step 1 of 4" },
+  ShareCode: { step: 2, totalSteps: 4, stepLabel: "Sharing device · step 2 of 4" },
+  ReviewDevice: {
+    step: 3,
+    totalSteps: 4,
+    stepLabel: "Sharing device · step 3 of 4 · Stop and check"
+  },
+  JoinEnterKey: { step: 1, totalSteps: 4, stepLabel: "New device · step 1 of 4" },
+  JoinCompareWords: {
+    step: 2,
+    totalSteps: 4,
+    stepLabel: "New device · step 2 of 4 · Stop and check"
+  },
+  JoinUnlock: { step: 4, totalSteps: 4, stepLabel: "New device · step 4 of 4" }
+} satisfies Readonly<
+  Record<string, { readonly step: number; readonly totalSteps: number; readonly stepLabel: string }>
+>);
 const uiConfig = computed<GhostIdUiConfig>(() => ({
   seedReveal: seedReveal.value,
   verification: verification.value,
@@ -261,7 +280,12 @@ const galleryProps = computed<Record<string, unknown>>(() => {
         identities: [identityFixture, secondIdentityFixture, thirdIdentityFixture]
       };
     case "EnterPassword":
-      return { ...common, identity: identityFixture, modelValue: password.value };
+      return {
+        ...common,
+        identity: identityFixture,
+        identities: [identityFixture, secondIdentityFixture, thirdIdentityFixture],
+        modelValue: password.value
+      };
     case "SetupComplete":
       return { ...common, identity: identityFixture };
     case "ShareCode":
@@ -304,11 +328,19 @@ const galleryProps = computed<Record<string, unknown>>(() => {
     case "JoinEnterKey":
       return { ...common, modelValue: linkValue.value };
     case "JoinCompareWords":
-      return { ...common, words: ["valley", "harbor", "cactus", "orbit"] };
+      return {
+        ...common,
+        words: ["valley", "harbor", "cactus", "orbit"],
+        awaitingApproval: visualState.value === "busy"
+      };
     case "JoinUnlock":
       return { ...common, modelValue: password.value, identityLabel: identityFixture.label };
     case "IdentityHome":
-      return { ...common, identity: identityFixture };
+      return {
+        ...common,
+        identity: { ...identityFixture, locked: false },
+        effectivePolicy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
+      };
     case "RenameIdentity":
       return { ...common, modelValue: nameInput.value };
     case "ChangePassword":
@@ -328,7 +360,8 @@ const galleryProps = computed<Record<string, unknown>>(() => {
       return {
         ...common,
         password: "",
-        words: fixtureWords.value
+        words: fixtureWords.value,
+        identityLabel: identityFixture.label
       };
     case "AutoLockSettings":
       return {
@@ -342,6 +375,9 @@ const galleryProps = computed<Record<string, unknown>>(() => {
 });
 
 const galleryListeners: Record<string, (...args: unknown[]) => void> = {
+  "update:wordCount": (value) => {
+    if (value === 12 || value === 24) wordCount.value = value;
+  },
   "update:modelValue": (value) => {
     if (Array.isArray(value))
       phraseInput.value = [...value, ...Array.from({ length: 24 - value.length }, () => "")];
@@ -474,6 +510,10 @@ function handlePreferencesShortcut(event: KeyboardEvent) {
 async function remount() {
   generation.value += 1;
   const requestedGeneration = generation.value;
+  // Let the outgoing screen run its sensitive-data cleanup before seeding the
+  // deterministic fixture state used by the newly mounted gallery/provider.
+  await nextTick();
+  if (requestedGeneration !== generation.value) return;
   eventLog.value = [];
   transferredLink.value = "";
   phraseInput.value = fixtureWords.value;

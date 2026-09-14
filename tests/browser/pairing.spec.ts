@@ -193,7 +193,6 @@ test.describe("@pairing @forced-turn live browser pairing", () => {
     await sharing.locator('[data-ghostid-part="reveal-toggle"]').click();
     const words = await sharing.locator('[data-ghostid-part="seed-word-value"]').allTextContents();
     expect(words).toHaveLength(12);
-    await sharing.locator('[data-ghostid-part="backup-acknowledgement"] input').check();
     await sharing.locator('[data-ghostid-part="continue-button"]').click();
     await sharing.locator('[data-ghostid-part="offline-backup-confirmation"] input').check();
     await sharing.locator('[data-ghostid-part="continue-button"]').click();
@@ -233,7 +232,6 @@ test.describe("@pairing @forced-turn live browser pairing", () => {
       await joining.locator('[data-ghostid-part="sas-word"]').allTextContents()
     );
 
-    await joining.locator('[data-ghostid-part="sas-confirmation"] input').check();
     await joining.locator('[data-ghostid-part="confirm-button"]').click();
     await expect(joining.locator('[data-ghostid-part="confirm-button"]')).toContainText(
       "waiting for approval"

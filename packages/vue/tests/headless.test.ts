@@ -278,6 +278,32 @@ describe("headless Vue contract", () => {
     unlockOverride.unmount();
   });
 
+  it("exposes split-unlock identity and acquisition intents without owning navigation", async () => {
+    const identities = [
+      IDENTITY,
+      { ...IDENTITY, id: "identity_second", label: "Cold Storage", lastAccess: undefined }
+    ];
+    const host = mountScreen(EnterPassword, {
+      identity: IDENTITY,
+      identities,
+      modelValue: "",
+      variant: "split"
+    });
+    expect(host.get('[data-ghostid-part="unlock-sidebar-heading"]').text()).toBe("On this device");
+    expect(host.findAll('[data-ghostid-part="unlock-identity-option"]')).toHaveLength(2);
+    await host.findAll('[data-ghostid-part="unlock-identity-option"]')[1]!.trigger("click");
+    expect(host.getComponent(EnterPassword).emitted("select")).toEqual([["identity_second"]]);
+    for (const [part, event] of [
+      ["create-action", "create"],
+      ["restore-action", "restore"],
+      ["link-action", "link"]
+    ] as const) {
+      await host.get(`[data-ghostid-part="${part}"]`).trigger("click");
+      expect(host.getComponent(EnterPassword).emitted(event)).toHaveLength(1);
+    }
+    host.unmount();
+  });
+
   it("applies terminology and copy overrides without module-global state", () => {
     const config: GhostIdUiConfig = {
       terminology: { identity: "account", identities: "accounts" },
@@ -423,6 +449,9 @@ describe("headless Vue contract", () => {
       modelValue: ["abandon", "about", ...Array.from({ length: 10 }, () => "")]
     });
     expect(verify.get('[data-ghostid-part="seed-entry-progress"]').text()).toBe("2 of 12 entered");
+    expect(verify.get('[data-ghostid-part="back-button"]').text()).toBe("Start over");
+    expect(verify.get('[data-ghostid-part="verify-button"]').text()).toBe("Fill in all 12 words");
+    expect(verify.get('[data-ghostid-part="verify-button"]').attributes("disabled")).toBe("");
     expect(verify.findAll('[data-ghostid-part="seed-input-control"]')).toHaveLength(12);
     expect(
       verify.findAll('[data-ghostid-part="seed-word-validity"]')[0]?.attributes("data-state")
@@ -433,7 +462,12 @@ describe("headless Vue contract", () => {
       modelValue: Array.from({ length: 12 }, () => "")
     });
     expect(restore.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Restore an identity");
-    expect(restore.get('[data-ghostid-part="word-count-indicator"]').text()).toBe("12 words");
+    expect(
+      restore
+        .get('[data-ghostid-part="word-count-option"][data-word-count="12"]')
+        .attributes("aria-pressed")
+    ).toBe("true");
+    expect(restore.findAll('[data-ghostid-part="word-count-option"]')).toHaveLength(2);
     expect(restore.get('[data-ghostid-part="seed-mask-toggle"]').attributes("checked")).toBe("");
     expect(restore.get('[data-ghostid-part="seed-entry-status"]').attributes("data-state")).toBe(
       "incomplete"
@@ -464,9 +498,10 @@ describe("headless Vue contract", () => {
     );
     password.unmount();
 
+    const fullAddress = "kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sphy67gwwd0vdaumzdt4tc9s3qt0lqeh";
     const identity = {
       ...IDENTITY,
-      publicProfile: { addresses: [{ chainId: "kaspa:mainnet", address: "kaspa:qexample" }] }
+      publicProfile: { addresses: [{ chainId: "kaspa:mainnet", address: fullAddress }] }
     };
     const selection = mountScreen(
       SelectIdentity,
@@ -480,6 +515,9 @@ describe("headless Vue contract", () => {
     expect(selection.get('[data-ghostid-part="identity-copy"]').text()).toContain(
       "Encrypted on this device"
     );
+    expect(selection.get('[data-ghostid-part="address-preview"]').text()).toBe(
+      "kaspa:qqd6e65yef…t0lqeh"
+    );
     expect(selection.find('[data-test-icon="chevron"]').exists()).toBe(true);
     expect(selection.get('[data-ghostid-part="create-action"]').text()).toBe("Create new");
     selection.unmount();
@@ -491,6 +529,9 @@ describe("headless Vue contract", () => {
       { unlockIcon: () => h("svg", { "data-test-icon": "arrow" }) }
     );
     expect(unlock.get('[data-ghostid-part="unlock-identity"]').text()).toContain("Test identity");
+    expect(unlock.get('[data-ghostid-part="address-preview"]').text()).toBe(
+      "kaspa:qqd6e65yefep…t0lqeh"
+    );
     expect(unlock.get('[data-ghostid-part="local-affordance"]').text()).toBe("local only");
     expect(unlock.get('[data-ghostid-part="unlock-secondary-actions"]').text()).toContain(
       "Switch identity"
@@ -508,6 +549,9 @@ describe("headless Vue contract", () => {
       "“Test identity” is yours, and it's on this device only."
     );
     expect(complete.findAll('[data-ghostid-part="setup-summary-row"]')).toHaveLength(3);
+    expect(complete.get('[data-ghostid-part="address-preview"]').text()).toBe(
+      "kaspa:qqd6e65yefepe9wk…3qt0lqeh"
+    );
     expect(complete.get('[data-ghostid-part="identity-id"]').text()).toBe(IDENTITY.id);
     expect(complete.find('[data-test-icon="check"]').exists()).toBe(true);
     expect(complete.get('[data-ghostid-part="complete-button"]').text()).toBe("Open my identity");
@@ -569,7 +613,9 @@ describe("headless Vue contract", () => {
       locked: false,
       autoLock: { mode: "duration" as const, durationMs: 900_000, resetOnActivity: true },
       createdAt: "2026-03-04T00:00:00.000Z",
-      publicProfile: { addresses: [{ chainId: "kaspa", address: "kaspa:qexample" }] }
+      publicProfile: {
+        addresses: [{ chainId: "kaspa", address: "kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sample" }]
+      }
     };
     const home = mountScreen(
       IdentityHome,
@@ -589,6 +635,13 @@ describe("headless Vue contract", () => {
       "Readable without unlocking"
     );
     expect(home.get('[data-ghostid-part="chain-name"]').text()).toBe("Kaspa address");
+    expect(home.get('[data-ghostid-part="address"]').text()).toBe(
+      "kaspa:qqd6e65yefepe9wk…80sample"
+    );
+    expect(home.get('[data-ghostid-part="address"]').attributes("aria-label")).toBe(
+      "kaspa:qqd6e65yefepe9wk0m9vuxdufxd80sample"
+    );
+    expect(home.get('[data-ghostid-part="identity-created"]').text()).toBe("4 Mar 2026");
     expect(home.findAll('[data-ghostid-part="management-action-description"]')).toHaveLength(4);
     expect(home.findAll('[data-ghostid-part="management-actions"] > button')).toHaveLength(4);
     expect(home.get('[data-ghostid-part="lock-button"]').text()).toBe("Lock now");
@@ -643,6 +696,9 @@ describe("headless Vue contract", () => {
     expect(gate.get('[data-ghostid-part="reveal-eyebrow"]').text()).toBe("Highest consequence");
     expect(gate.get('[data-ghostid-part="reveal-warning"]').text()).toContain("screen-share");
     expect(gate.find('[data-ghostid-part="back-button"]').exists()).toBe(true);
+    await gate.get('[data-ghostid-part="reveal-button"]').trigger("click");
+    expect(gate.get('[data-ghostid-part="error-message"]').text()).toBe("Enter your password.");
+    expect(gate.getComponent(RevealSeed).emitted("request")).toBeUndefined();
     gate.unmount();
 
     const shown = mountScreen(RevealSeed, {
@@ -840,17 +896,23 @@ describe("headless Vue contract", () => {
     host.unmount();
   });
 
-  it("hides generated words until reveal and requires a backup acknowledgement", async () => {
+  it("matches the prototype's deliberate hidden-seed action states", async () => {
     const host = mountScreen(GenerateSeed, { words: WORDS });
     expect(host.find('[data-ghostid-part="seed-word-value"]').exists()).toBe(false);
-    expect(host.get('[data-ghostid-part="continue-button"]').attributes("disabled")).toBeDefined();
+    expect(host.get('[data-ghostid-part="seed-cover-message"]').text()).toBe(
+      "Hidden until you ask. Anyone who reads these words controls this identity."
+    );
+    expect(host.get('[data-ghostid-part="reveal-label"]').text()).toBe("Reveal the words");
+    const continueButton = host.get('[data-ghostid-part="continue-button"]');
+    expect(continueButton.text()).toBe("Reveal the words first");
+    expect(continueButton.attributes("disabled")).toBeDefined();
     await host.get('[data-ghostid-part="reveal-toggle"]').trigger("click");
     expect(host.find('[data-ghostid-part="seed-word-value"]').exists()).toBe(true);
-    expect(host.get('[data-ghostid-part="continue-button"]').attributes("disabled")).toBeDefined();
-    await host.get('[data-ghostid-part="backup-acknowledgement"] input').setValue(true);
-    expect(
-      host.get('[data-ghostid-part="continue-button"]').attributes("disabled")
-    ).toBeUndefined();
+    expect(host.find('[data-ghostid-part="backup-acknowledgement"]').exists()).toBe(false);
+    expect(continueButton.text()).toBe("I've written them down");
+    expect(continueButton.attributes("disabled")).toBeUndefined();
+    await continueButton.trigger("click");
+    expect(host.getComponent(GenerateSeed).emitted("continue")).toEqual([[]]);
     host.unmount();
   });
 
@@ -896,6 +958,48 @@ describe("headless Vue contract", () => {
     await input.trigger("paste", { clipboardData });
     await nextTick();
     expect(update).toHaveBeenCalledWith(clipboardData.getData().split(" "));
+    host.unmount();
+  });
+
+  it("switches restore between 12 and 24 words without retaining discarded secrets", async () => {
+    const firstTwelve = [...WORDS];
+    const twelve = mountScreen(RestoreSeed, { modelValue: firstTwelve, wordCount: 12 });
+    await twelve
+      .get('[data-ghostid-part="word-count-option"][data-word-count="24"]')
+      .trigger("click");
+    expect(twelve.findAll('[data-ghostid-part="seed-word-input"]')).toHaveLength(24);
+    expect(twelve.getComponent(RestoreSeed).emitted("update:wordCount")).toEqual([[24]]);
+    expect(twelve.getComponent(RestoreSeed).emitted("update:modelValue")?.at(-1)?.[0]).toEqual([
+      ...firstTwelve,
+      ...Array.from({ length: 12 }, () => "")
+    ]);
+    twelve.unmount();
+
+    const twentyFour = [...WORDS, ...Array.from({ length: 12 }, (_, index) => `secret-${index}`)];
+    const twentyFourHost = mountScreen(RestoreSeed, {
+      modelValue: twentyFour,
+      wordCount: 24
+    });
+    await twentyFourHost
+      .get('[data-ghostid-part="word-count-option"][data-word-count="12"]')
+      .trigger("click");
+    expect(twentyFourHost.findAll('[data-ghostid-part="seed-word-input"]')).toHaveLength(12);
+    expect(
+      twentyFourHost.getComponent(RestoreSeed).emitted("update:modelValue")?.at(-1)?.[0]
+    ).toEqual(firstTwelve);
+    twentyFourHost.unmount();
+  });
+
+  it("uses direct join confirmation while preserving the administrator approval wait", async () => {
+    const host = mountScreen(JoinCompareWords, {
+      words: ["alpha", "bravo", "cactus", "daring"]
+    });
+    expect(host.find('[data-ghostid-part="sas-confirmation"]').exists()).toBe(false);
+    const confirm = host.get('[data-ghostid-part="confirm-button"]');
+    expect(confirm.text()).toBe("These match");
+    expect(confirm.attributes("disabled")).toBeUndefined();
+    await confirm.trigger("click");
+    expect(host.getComponent(JoinCompareWords).emitted("confirm")).toEqual([[]]);
     host.unmount();
   });
 
@@ -1407,6 +1511,43 @@ describe("headless Vue contract", () => {
       await flushPromises();
       expect(send).toHaveBeenCalledWith({ type: "cancel" });
       expect(unlockHost.getComponent(UnlockFlowHost).emitted(emitted)).toHaveLength(1);
+      unlockHost.unmount();
+    }
+
+    for (const [part, emitted, payload] of [
+      ["create-action", "create", undefined],
+      ["restore-action", "restore", undefined],
+      ["link-action", "link", undefined],
+      ["unlock-identity-option", "select", "identity_second"]
+    ] as const) {
+      const snapshot = { state: "enter-password", identity: IDENTITY };
+      const send = vi.fn(async () => undefined);
+      const controller: FlowControllerLike = {
+        snapshot: () => snapshot,
+        subscribe: (listener) => {
+          listener(snapshot);
+          return () => undefined;
+        },
+        send,
+        dispose: vi.fn()
+      };
+      const unlockHost = mountScreen(UnlockFlowHost, {
+        controller,
+        screenProps: {
+          variant: "split",
+          identities: [IDENTITY, { ...IDENTITY, id: "identity_second", label: "Cold Storage" }]
+        }
+      });
+      const target =
+        emitted === "select"
+          ? unlockHost.findAll(`[data-ghostid-part="${part}"]`)[1]!
+          : unlockHost.get(`[data-ghostid-part="${part}"]`);
+      await target.trigger("click");
+      await flushPromises();
+      expect(send).toHaveBeenCalledWith({ type: "cancel" });
+      expect(unlockHost.getComponent(UnlockFlowHost).emitted(emitted)).toEqual([
+        payload === undefined ? [] : [payload]
+      ]);
       unlockHost.unmount();
     }
   });

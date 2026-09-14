@@ -14,7 +14,9 @@ describe("reference theme", () => {
   it("contains no remote assets", () => {
     expect(css).not.toMatch(/url\(\s*["']?https?:/u);
     expect(css).not.toContain("@import");
-    expect(css).not.toContain("@font-face");
+    expect(css.match(/@font-face/gu)).toHaveLength(4);
+    expect(css).toContain('url("./fonts/source-sans-3-latin-400-700.woff2")');
+    expect(css).toContain('url("./fonts/ibm-plex-mono-latin-600.woff2")');
   });
 
   it("carries the normative prototype palette and layout tokens", () => {

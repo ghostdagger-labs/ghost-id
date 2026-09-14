@@ -147,12 +147,12 @@ describe("Tauri workbench", () => {
 
     const screen = host.get<HTMLSelectElement>('[data-workbench-part="gallery-screen"]');
     for (const [name, label] of [
-      ["ShareStart", "Step 1 of 4"],
-      ["ShareCode", "Step 2 of 4"],
-      ["ReviewDevice", "Step 3 of 4"],
-      ["JoinEnterKey", "Step 1 of 4"],
-      ["JoinCompareWords", "Step 2 of 4"],
-      ["JoinUnlock", "Step 4 of 4"]
+      ["ShareStart", "Sharing device · step 1 of 4"],
+      ["ShareCode", "Sharing device · step 2 of 4"],
+      ["ReviewDevice", "Sharing device · step 3 of 4 · Stop and check"],
+      ["JoinEnterKey", "New device · step 1 of 4"],
+      ["JoinCompareWords", "New device · step 2 of 4 · Stop and check"],
+      ["JoinUnlock", "New device · step 4 of 4"]
     ] as const) {
       await screen.setValue(name);
       expect(host.get('[data-ghostid-part="step-indicator"]').text()).toBe(label);

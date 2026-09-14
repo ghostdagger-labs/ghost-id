@@ -631,6 +631,7 @@ function SasConfirmation(
     securityNote?: string;
     transferGateNote?: string;
     confirmationDisabled?: boolean;
+    showConfirmation?: boolean;
   },
   slots: Slots,
   confirmed: boolean,
@@ -693,15 +694,17 @@ function SasConfirmation(
             : undefined
         ])
       : undefined,
-    h("label", { "data-ghostid-part": "sas-confirmation" }, [
-      h("input", {
-        type: "checkbox",
-        checked: confirmed,
-        disabled: props.confirmationDisabled,
-        onChange: (event: Event) => setConfirmed((event.target as HTMLInputElement).checked)
-      }),
-      slots.confirmation?.() ?? formatGhostIdCopy(copy.sasConfirmation, terminology)
-    ]),
+    props.showConfirmation === false
+      ? undefined
+      : h("label", { "data-ghostid-part": "sas-confirmation" }, [
+          h("input", {
+            type: "checkbox",
+            checked: confirmed,
+            disabled: props.confirmationDisabled,
+            onChange: (event: Event) => setConfirmed((event.target as HTMLInputElement).checked)
+          }),
+          slots.confirmation?.() ?? formatGhostIdCopy(copy.sasConfirmation, terminology)
+        ]),
     props.transferGateNote
       ? h(
           "p",
@@ -919,7 +922,8 @@ export const JoinEnterKey = defineComponent({
               : undefined,
             h("label", { "data-ghostid-part": "join-value-field" }, [
               config.copy.strings.deviceLinkLabel,
-              h("textarea", {
+              h("input", {
+                type: "text",
                 value: props.modelValue,
                 autocomplete: "off",
                 autocapitalize: "none",
@@ -927,7 +931,7 @@ export const JoinEnterKey = defineComponent({
                 "data-ghostid-part": "join-value-input",
                 onInput: (event: Event) => {
                   scanError.value = "";
-                  emit("update:modelValue", (event.target as HTMLTextAreaElement).value.trim());
+                  emit("update:modelValue", (event.target as HTMLInputElement).value.trim());
                 }
               })
             ])
@@ -979,9 +983,7 @@ export const JoinCompareWords = defineComponent({
   emits: ["confirm", "reject", "cancel", "clear-sensitive"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    const confirmed = ref(false);
     const clear = () => {
-      confirmed.value = false;
       emit("clear-sensitive");
     };
     onBeforeUnmount(clear);
@@ -1008,18 +1010,16 @@ export const JoinCompareWords = defineComponent({
                 prompt: config.copy.strings.joinSasInstruction,
                 securityNote: config.copy.strings.joinMismatchWarning,
                 transferGateNote: config.copy.strings.joinTransferGate,
-                confirmationDisabled: props.awaitingApproval
+                showConfirmation: false
               },
               slots,
-              confirmed.value,
-              (value) => {
-                confirmed.value = value;
-              },
+              true,
+              () => undefined,
               config.copy.strings,
               config.terminology
             ),
           actions: () =>
-            slots.actions?.({ confirmed: confirmed.value }) ?? [
+            slots.actions?.({ confirmed: true, awaitingApproval: props.awaitingApproval }) ?? [
               h(
                 GhostIdButton,
                 {
@@ -1040,10 +1040,10 @@ export const JoinCompareWords = defineComponent({
                 {
                   part: "confirm-button",
                   intent: "primary",
-                  disabled: !confirmed.value || props.busy || props.awaitingApproval,
+                  disabled: props.busy || props.awaitingApproval,
                   "data-state": props.awaitingApproval ? "waiting" : "ready",
                   onClick: () => {
-                    if (confirmed.value) emit("confirm");
+                    emit("confirm");
                   }
                 },
                 () =>

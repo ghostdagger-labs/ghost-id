@@ -23,6 +23,30 @@ import type { AutoLockPolicyLike, IdentitySummaryLike } from "./types.js";
 
 const ScreenFrame = TypedScreenFrame as Component;
 
+function formatDisplayDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return value;
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ] as const;
+  return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+function formatDisplayAddress(value: string): string {
+  return value.length > 31 ? `${value.slice(0, 22)}…${value.slice(-8)}` : value;
+}
+
 const operationProps = {
   busy: Boolean,
   error: {
@@ -272,7 +296,15 @@ export const IdentityHome = defineComponent({
                                 { chain }
                               )
                             ),
-                            h("code", { "data-ghostid-part": "address" }, entry.address)
+                            h(
+                              "code",
+                              {
+                                "data-ghostid-part": "address",
+                                title: entry.address,
+                                "aria-label": entry.address
+                              },
+                              formatDisplayAddress(entry.address)
+                            )
                           ]
                         );
                       })
@@ -298,7 +330,7 @@ export const IdentityHome = defineComponent({
                           h(
                             "time",
                             { datetime: props.identity.createdAt },
-                            props.identity.createdAt
+                            formatDisplayDate(props.identity.createdAt)
                           )
                         )
                       ]
@@ -312,7 +344,7 @@ export const IdentityHome = defineComponent({
                           h(
                             "time",
                             { datetime: props.identity.lastAccess },
-                            props.identity.lastAccess
+                            formatDisplayDate(props.identity.lastAccess)
                           )
                         )
                       ]
@@ -670,6 +702,7 @@ export const RevealSeed = defineComponent({
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
     const passwordRevealed = ref(false);
+    const requiredError = ref(false);
     const seedRevealed = ref(false);
     const countdown = ref(
       Math.max(0, Math.trunc(props.remainingSeconds ?? props.revealDurationSeconds))
@@ -684,6 +717,7 @@ export const RevealSeed = defineComponent({
     const clear = () => {
       stopTimer();
       passwordRevealed.value = false;
+      requiredError.value = false;
       seedRevealed.value = false;
       emit("update:password", "");
       emit("hide");
@@ -767,7 +801,8 @@ export const RevealSeed = defineComponent({
           description: hasSeed
             ? ""
             : formatGhostIdCopy(config.copy.strings.revealSeedDescription, config.terminology),
-          error: props.error,
+          error:
+            props.error ?? (requiredError.value ? config.copy.strings.passwordRequired : undefined),
           busy: props.busy
         },
         {
@@ -846,7 +881,10 @@ export const RevealSeed = defineComponent({
                       label: config.copy.strings.passwordLabel,
                       placeholder: config.copy.strings.passwordLabel,
                       revealed: passwordRevealed.value,
-                      "onUpdate:modelValue": (value: string) => emit("update:password", value),
+                      "onUpdate:modelValue": (value: string) => {
+                        requiredError.value = false;
+                        emit("update:password", value);
+                      },
                       "onUpdate:revealed": (value: boolean) => {
                         passwordRevealed.value = value;
                       }
@@ -887,8 +925,14 @@ export const RevealSeed = defineComponent({
                     {
                       part: "reveal-button",
                       intent: "primary",
-                      disabled: !props.password || props.busy,
-                      onClick: () => emit("request", props.password)
+                      disabled: props.busy,
+                      onClick: () => {
+                        if (!props.password) {
+                          requiredError.value = true;
+                          return;
+                        }
+                        emit("request", props.password);
+                      }
                     },
                     () => [
                       h(

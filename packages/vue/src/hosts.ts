@@ -112,6 +112,7 @@ const supportedEvents = [
   "restart",
   "clear-sensitive",
   "update:modelValue",
+  "update:wordCount",
   "update:password",
   "update:confirmation",
   "update:currentPassword",
@@ -385,7 +386,17 @@ function createFlowHost(
 ) {
   return defineComponent({
     name,
-    emits: ["exit", "restart", "restore", "all-identities", "forgot-password", "copy"],
+    emits: [
+      "exit",
+      "restart",
+      "select",
+      "create",
+      "restore",
+      "link",
+      "all-identities",
+      "forgot-password",
+      "copy"
+    ],
     props: {
       controller: {
         type: Object as PropType<FlowControllerLike<FlowHostSnapshot, FlowHostAction>>,
@@ -418,6 +429,7 @@ function createFlowHost(
       const password = ref("");
       const confirmation = ref("");
       const currentPassword = ref("");
+      const wordCount = ref<12 | 24>();
       const autoLock = shallowRef<unknown>(null);
       let autoLockInitialized = false;
       let disposing = false;
@@ -446,6 +458,7 @@ function createFlowHost(
         password.value = "";
         confirmation.value = "";
         currentPassword.value = "";
+        wordCount.value = undefined;
         autoLock.value = null;
         autoLockInitialized = false;
       };
@@ -553,6 +566,10 @@ function createFlowHost(
             modelValue.value = String(payload[0] ?? "");
           }
         }
+        if (event === "update:wordCount") {
+          const nextWordCount = Number(payload[0]);
+          if (nextWordCount === 12 || nextWordCount === 24) wordCount.value = nextWordCount;
+        }
         if (event === "update:password") password.value = String(payload[0] ?? "");
         if (event === "update:confirmation") confirmation.value = String(payload[0] ?? "");
         if (event === "update:currentPassword") currentPassword.value = String(payload[0] ?? "");
@@ -589,6 +606,19 @@ function createFlowHost(
         ) {
           clearTransient();
           emit("restart");
+          return;
+        }
+        if (
+          name === "GhostIdUnlockFlowHost" &&
+          ["select", "create", "restore", "link"].includes(event)
+        ) {
+          clearTransient();
+          try {
+            await binding.send(props.mapAction("cancel", []));
+          } finally {
+            if (event === "select") emit("select", String(payload[0] ?? ""));
+            else emit(event as "create" | "restore" | "link");
+          }
           return;
         }
         if (
@@ -747,7 +777,8 @@ function createFlowHost(
             config.terminology,
             { step: progress[0], total: progress[1] }
           );
-        if (snapshot?.wordCount) viewProps.wordCount = snapshot.wordCount;
+        if (wordCount.value) viewProps.wordCount = wordCount.value;
+        else if (snapshot?.wordCount) viewProps.wordCount = snapshot.wordCount;
         if (snapshot?.shareKey) viewProps.value = snapshot.shareKey;
         if (snapshot?.effectivePolicy && typeof snapshot.effectivePolicy === "object")
           viewProps.effectivePolicy = snapshot.effectivePolicy;
@@ -760,6 +791,17 @@ function createFlowHost(
             autoLock.value = (snapshot.identity as { autoLock?: unknown }).autoLock ?? null;
             autoLockInitialized = true;
           }
+        }
+        if (name === "GhostIdUnlockFlowHost") {
+          const identities = (
+            clientSnapshot.value as {
+              readonly identities?: readonly {
+                readonly id: string;
+                readonly label: string;
+              }[];
+            }
+          ).identities;
+          if (identities) viewProps.identities = identities;
         }
         if (
           name === "GhostIdShareIdentityFlowHost" &&

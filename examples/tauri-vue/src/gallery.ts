@@ -174,7 +174,7 @@ const THIRD_VALID_MNEMONIC =
 const identityMaterial = deriveIdentityMaterial(VALID_MNEMONIC);
 const secondIdentityMaterial = deriveIdentityMaterial(SECOND_VALID_MNEMONIC);
 const thirdIdentityMaterial = deriveIdentityMaterial(THIRD_VALID_MNEMONIC);
-const galleryNow = Date.now();
+const galleryNow = Date.parse("2026-09-13T18:00:00.000Z");
 
 if (
   identityMaterial.id !==
