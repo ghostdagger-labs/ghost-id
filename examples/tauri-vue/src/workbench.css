@@ -667,6 +667,15 @@ select {
   overflow: visible;
 }
 
+.ledger-home__modal-body [data-ghostid-part="link-device-icon"],
+.ledger-home__modal-body [data-ghostid-part="link-device-icon"] svg {
+  display: block;
+  inline-size: 17px;
+  block-size: 17px;
+  flex: none;
+  color: var(--ghostid-slate, #39474e);
+}
+
 .ledger-modal-enter-active,
 .ledger-modal-leave-active {
   transition:

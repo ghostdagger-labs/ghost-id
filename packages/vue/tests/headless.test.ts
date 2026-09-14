@@ -637,6 +637,8 @@ describe("headless Vue contract", () => {
       {
         identityAvatar: ({ initials }) => h("span", { "data-test-avatar": "" }, String(initials)),
         overviewIcon: () => h("svg", { "data-test-overview": "" }),
+        managementActionsBefore: () =>
+          h("button", { "data-ghostid-part": "link-device-action" }, "Link device"),
         renameIcon: () => h("svg", { "data-test-rename": "" }),
         actionChevron: ({ action }) => h("svg", { "data-test-chevron": String(action) })
       }
@@ -656,7 +658,17 @@ describe("headless Vue contract", () => {
     );
     expect(home.get('[data-ghostid-part="identity-created"]').text()).toBe("4 Mar 2026");
     expect(home.findAll('[data-ghostid-part="management-action-description"]')).toHaveLength(4);
-    expect(home.findAll('[data-ghostid-part="management-actions"] > button')).toHaveLength(4);
+    expect(
+      home
+        .findAll('[data-ghostid-part="management-actions"] > button')
+        .map((button) => button.attributes("data-ghostid-part"))
+    ).toEqual([
+      "link-device-action",
+      "rename-action",
+      "change-password-action",
+      "auto-lock-action",
+      "reveal-seed-action"
+    ]);
     expect(home.get('[data-ghostid-part="lock-button"]').text()).toBe("Lock now");
     expect(home.find('[data-ghostid-part="delete-action"]').exists()).toBe(false);
     expect(home.find("[data-test-avatar]").exists()).toBe(true);

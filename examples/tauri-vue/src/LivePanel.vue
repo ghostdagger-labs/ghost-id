@@ -3,6 +3,7 @@ import type { BootFlowController, BootFlowSnapshot } from "@ghostid/core";
 import {
   ChooseAction,
   CreateIdentityFlowHost,
+  GhostIdButton,
   IdentityFlowHost,
   JoinIdentityFlowHost,
   RestoreIdentityFlowHost,
@@ -234,6 +235,13 @@ async function shareIdentity(id: string) {
   selectedId.value = id;
   await client.vault.selectIdentity?.(id);
   launch("share");
+}
+
+async function linkDeviceFromManagement() {
+  const identity = selectedIdentity.value;
+  if (!identity) return;
+  managementReturnFocus.value = undefined;
+  await shareIdentity(identity.id);
 }
 
 async function routeAfterFlow() {
@@ -484,6 +492,33 @@ onBeforeUnmount(() => {
             </header>
             <div class="ledger-home__modal-body">
               <IdentityFlowHost :key="flowGeneration" @exit="routeAfterFlow" @restart="restartFlow">
+                <template #managementActionsBefore="{ busy }">
+                  <GhostIdButton
+                    part="link-device-action"
+                    intent="secondary"
+                    :disabled="busy"
+                    @click="linkDeviceFromManagement"
+                  >
+                    <span data-ghostid-part="management-action-leading">
+                      <span data-ghostid-part="management-action-heading">
+                        <span
+                          data-ghostid-part="link-device-icon"
+                          data-action="link"
+                          aria-hidden="true"
+                        >
+                          <Smartphone />
+                        </span>
+                        <span data-ghostid-part="management-action-label">Link device</span>
+                      </span>
+                      <span data-ghostid-part="management-action-description">
+                        Securely copy this identity to another device.
+                      </span>
+                    </span>
+                    <span data-ghostid-part="action-chevron" data-action="link" aria-hidden="true">
+                      <PrototypeIcon name="chevron" data-ghostid-part="action-chevron" />
+                    </span>
+                  </GhostIdButton>
+                </template>
                 <template #renameIcon>
                   <PrototypeIcon name="rename" data-ghostid-part="rename-icon" />
                 </template>

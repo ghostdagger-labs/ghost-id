@@ -362,6 +362,10 @@ export const IdentityHome = defineComponent({
                   "data-ghostid-part": "management-actions"
                 },
                 [
+                  slots.managementActionsBefore?.({
+                    identity: props.identity,
+                    busy: props.busy
+                  }),
                   action(
                     "rename",
                     config.copy.strings.renameAction,

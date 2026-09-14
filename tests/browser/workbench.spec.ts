@@ -358,6 +358,19 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await settingsButton.click();
     await expect(managementModal).toBeVisible();
     await expect(managementModal.locator('[data-ghostid-part="identity-home"]')).toBeVisible();
+    await expect(
+      managementModal.locator('[data-ghostid-part="management-actions"] > button').first()
+    ).toHaveAttribute("data-ghostid-part", "link-device-action");
+    await managementModal.locator('[data-ghostid-part="link-device-action"]').click();
+    await expect(managementModal).toBeHidden();
+    await expect(ledger.locator('[data-ghostid-part="share-start"]')).toBeVisible();
+    await ledger.locator('[data-ghostid-part="cancel-button"]').click();
+    await expect(ledger.locator('[data-ghostid-part="share-result"]')).toBeVisible();
+    await ledger.locator('[data-ghostid-part="complete-button"]').click();
+    await expect(ledger.locator('[data-app-screen="authenticated"]')).toBeVisible();
+
+    await settingsButton.click();
+    await expect(managementModal).toBeVisible();
     await ledger.locator('[data-ghostid-part="rename-action"]').click();
     await ledger.locator('[data-ghostid-part="identity-name-input"]').fill("Persistent renamed");
     await ledger.locator('[data-ghostid-part="save-button"]').click();

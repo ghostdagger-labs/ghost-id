@@ -164,6 +164,17 @@ describe("Tauri workbench", () => {
     expect(host.get('[data-app-screen="authenticated"]').attributes("inert")).toBe("");
     expect(modal.attributes("aria-modal")).toBe("true");
     expect(host.find('[data-ghostid-part="identity-home"]').exists()).toBe(true);
+    expect(
+      modal
+        .findAll('[data-ghostid-part="management-actions"] > button')
+        .map((button) => button.attributes("data-ghostid-part"))
+    ).toEqual([
+      "link-device-action",
+      "rename-action",
+      "change-password-action",
+      "auto-lock-action",
+      "reveal-seed-action"
+    ]);
     expect(settings.attributes("aria-expanded")).toBe("true");
     expect(modal.element.contains(document.activeElement)).toBe(true);
 
