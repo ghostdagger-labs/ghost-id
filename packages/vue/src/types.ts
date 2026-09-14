@@ -333,6 +333,7 @@ export interface GhostIdStringCopy {
   readonly autoLockMinutesDuration: string;
   readonly flowCompleteTitle: string;
   readonly flowCancelledTitle: string;
+  readonly restoreCancelledTitle: string;
   readonly flowStoppedTitle: string;
   readonly flowCompleteDescription: string;
   readonly flowStoppedDescription: string;

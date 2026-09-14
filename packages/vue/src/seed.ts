@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, useId, watch, type PropType } from "vue";
+import { defineComponent, h, onBeforeUnmount, ref, useId, watch, type PropType } from "vue";
 import { formatGhostIdCopy } from "./config.js";
 import { useGhostId } from "./context.js";
 import { GhostIdButton } from "./primitives.js";
@@ -284,7 +284,32 @@ export const SeedEntry = defineComponent({
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
     const baseId = useId();
+    const activeInput = ref<number>();
+    const activeQuery = ref("");
+    const highlightedSuggestion = ref(-1);
     const normalize = (value: string) => value.normalize("NFC").trim().toLowerCase();
+    const closeSuggestions = () => {
+      activeInput.value = undefined;
+      activeQuery.value = "";
+      highlightedSuggestion.value = -1;
+    };
+    const suggestionsFor = (query: string): readonly string[] => {
+      const normalizedQuery = normalize(query);
+      if (!props.revealed || !normalizedQuery || props.autocompleteWords.length === 0) return [];
+      const exact = props.autocompleteWords.some(
+        (candidate) => normalize(candidate) === normalizedQuery
+      );
+      if (exact) return [];
+      const starting: string[] = [];
+      const containing: string[] = [];
+      for (const candidate of props.autocompleteWords) {
+        const normalizedCandidate = normalize(candidate);
+        if (normalizedCandidate.startsWith(normalizedQuery)) starting.push(candidate);
+        else if (normalizedCandidate.includes(normalizedQuery)) containing.push(candidate);
+        if (starting.length >= 5) break;
+      }
+      return [...starting, ...containing].slice(0, 5);
+    };
     const update = (index: number, value: string) => {
       const words = Array.from(
         { length: props.wordCount },
@@ -298,6 +323,7 @@ export const SeedEntry = defineComponent({
       const pastedWords = phrase.trim().toLowerCase().split(/\s+/u).filter(Boolean);
       if (pastedWords.length <= 1) return;
       event.preventDefault();
+      closeSuggestions();
       const words = Array.from(
         { length: props.wordCount },
         (_, wordIndex) => props.modelValue[wordIndex] ?? ""
@@ -308,6 +334,17 @@ export const SeedEntry = defineComponent({
       emit("pastePhrase", pastedWords);
       emit("update:modelValue", words);
     };
+    const selectSuggestion = (index: number, candidate: string) => {
+      update(index, candidate);
+      closeSuggestions();
+    };
+    watch(
+      () => props.revealed,
+      (revealed) => {
+        if (!revealed) closeSuggestions();
+      }
+    );
+    onBeforeUnmount(closeSuggestions);
     return () =>
       h(
         "fieldset",
@@ -334,13 +371,17 @@ export const SeedEntry = defineComponent({
               const inputId = `${baseId}-${index}`;
               const listId = `${inputId}-words`;
               const match = props.matches[index] ?? "unknown";
+              const suggestions =
+                activeInput.value === index ? suggestionsFor(activeQuery.value) : [];
+              const suggestionsOpen = suggestions.length > 0;
               return h(
                 "div",
                 {
                   key: index,
                   "data-ghostid-part": "seed-input-item",
                   "data-invalid": valid ? undefined : "true",
-                  "data-match": String(match)
+                  "data-match": String(match),
+                  "data-suggestions-open": suggestionsOpen ? "true" : undefined
                 },
                 [
                   h("div", { "data-ghostid-part": "seed-input-control" }, [
@@ -353,11 +394,23 @@ export const SeedEntry = defineComponent({
                       id: inputId,
                       type: props.revealed ? "text" : "password",
                       value: word,
-                      list: props.autocompleteWords.length ? listId : undefined,
                       inputmode: "text",
                       autocomplete: "off",
                       autocapitalize: "none",
                       spellcheck: false,
+                      role:
+                        props.revealed && props.autocompleteWords.length ? "combobox" : undefined,
+                      "aria-autocomplete":
+                        props.revealed && props.autocompleteWords.length ? "list" : undefined,
+                      "aria-controls": suggestionsOpen ? listId : undefined,
+                      "aria-expanded":
+                        props.revealed && props.autocompleteWords.length
+                          ? String(suggestionsOpen)
+                          : undefined,
+                      "aria-activedescendant":
+                        suggestionsOpen && highlightedSuggestion.value >= 0
+                          ? `${listId}-${highlightedSuggestion.value}`
+                          : undefined,
                       "aria-label": formatGhostIdCopy(
                         config.copy.strings.seedWordLabel,
                         config.terminology,
@@ -365,8 +418,40 @@ export const SeedEntry = defineComponent({
                       ),
                       "aria-invalid": valid ? undefined : "true",
                       "data-ghostid-part": "seed-word-input",
-                      onInput: (event: Event) =>
-                        update(index, (event.target as HTMLInputElement).value),
+                      onFocus: () => {
+                        activeInput.value = index;
+                        activeQuery.value = word;
+                        highlightedSuggestion.value = -1;
+                      },
+                      onBlur: closeSuggestions,
+                      onInput: (event: Event) => {
+                        const value = (event.target as HTMLInputElement).value;
+                        activeInput.value = index;
+                        activeQuery.value = value;
+                        highlightedSuggestion.value = -1;
+                        update(index, value);
+                      },
+                      onKeydown: (event: KeyboardEvent) => {
+                        if (!suggestionsOpen) return;
+                        if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          highlightedSuggestion.value =
+                            (highlightedSuggestion.value + 1) % suggestions.length;
+                        } else if (event.key === "ArrowUp") {
+                          event.preventDefault();
+                          highlightedSuggestion.value =
+                            highlightedSuggestion.value <= 0
+                              ? suggestions.length - 1
+                              : highlightedSuggestion.value - 1;
+                        } else if (event.key === "Enter" && highlightedSuggestion.value >= 0) {
+                          event.preventDefault();
+                          const candidate = suggestions[highlightedSuggestion.value];
+                          if (candidate) selectSuggestion(index, candidate);
+                        } else if (event.key === "Escape") {
+                          event.preventDefault();
+                          closeSuggestions();
+                        }
+                      },
                       onPaste: (event: ClipboardEvent) => paste(event, index)
                     }),
                     h(
@@ -380,12 +465,33 @@ export const SeedEntry = defineComponent({
                         (word.length === 0 ? "" : valid ? "✓" : "?")
                     )
                   ]),
-                  props.autocompleteWords.length
+                  suggestionsOpen
                     ? h(
-                        "datalist",
-                        { id: listId },
-                        props.autocompleteWords.map((candidate) =>
-                          h("option", { value: candidate })
+                        "ul",
+                        {
+                          id: listId,
+                          role: "listbox",
+                          "data-ghostid-part": "seed-word-suggestions"
+                        },
+                        suggestions.map((candidate, suggestionIndex) =>
+                          h(
+                            "li",
+                            {
+                              id: `${listId}-${suggestionIndex}`,
+                              role: "option",
+                              "aria-selected": String(
+                                highlightedSuggestion.value === suggestionIndex
+                              ),
+                              "data-highlighted":
+                                highlightedSuggestion.value === suggestionIndex
+                                  ? "true"
+                                  : undefined,
+                              "data-ghostid-part": "seed-word-suggestion",
+                              onPointerdown: (event: PointerEvent) => event.preventDefault(),
+                              onClick: () => selectSuggestion(index, candidate)
+                            },
+                            candidate
+                          )
                         )
                       )
                     : undefined

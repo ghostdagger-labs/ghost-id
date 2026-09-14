@@ -225,6 +225,18 @@ describe("Tauri workbench", () => {
     host.unmount();
   });
 
+  it("uses the correct plural for identity terminology", async () => {
+    setSurface("gallery", { screenName: "NameIdentity", terminology: "identity" });
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+
+    expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain(
+      "tell your identities apart"
+    );
+    expect(host.text()).not.toContain("identitys");
+    host.unmount();
+  });
+
   it("exposes the complete prototype linking rail with accurate step metadata", async () => {
     setSurface("gallery");
     const host = mount(App, { attachTo: document.body });

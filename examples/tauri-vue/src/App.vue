@@ -53,6 +53,13 @@ import {
 
 type Preview = "desktop" | "mobile";
 
+const TERMINOLOGY_PLURALS: Readonly<Record<WorkbenchSettings["terminology"], string>> =
+  Object.freeze({
+    identity: "identities",
+    wallet: "wallets",
+    profile: "profiles"
+  });
+
 interface GalleryRailGroup {
   readonly title: string;
   readonly items: readonly { readonly screen: string; readonly label: string }[];
@@ -242,7 +249,10 @@ const uiConfig = computed<GhostIdUiConfig>(() => ({
   seedReveal: seedReveal.value,
   verification: verification.value,
   unlock: unlock.value,
-  terminology: { identity: terminology.value, identities: `${terminology.value}s` },
+  terminology: {
+    identity: terminology.value,
+    identities: TERMINOLOGY_PLURALS[terminology.value]
+  },
   copy: {
     welcomeTitle: "An identity that nobody can take, freeze, or reset.",
     welcomeDescription:

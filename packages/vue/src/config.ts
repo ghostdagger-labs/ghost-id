@@ -339,6 +339,7 @@ const DEFAULT_COPY: GhostIdCopy = {
     autoLockMinutesDuration: "{count} minutes",
     flowCompleteTitle: "Complete",
     flowCancelledTitle: "Flow cancelled",
+    restoreCancelledTitle: "Restore cancelled",
     flowStoppedTitle: "This flow stopped",
     flowCompleteDescription: "The operation finished.",
     flowStoppedDescription: "No sensitive input from this flow was retained.",

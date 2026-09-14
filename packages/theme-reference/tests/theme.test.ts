@@ -67,6 +67,8 @@ describe("reference theme", () => {
       "seed-sheet",
       "seed-input-grid",
       "seed-input-control",
+      "seed-word-suggestions",
+      "seed-word-suggestion",
       "seed-word-validity",
       "placement-slots",
       "backup-notices",

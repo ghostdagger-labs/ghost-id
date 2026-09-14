@@ -2353,6 +2353,42 @@
   display: none !important;
 }
 
+[data-ghostid-theme] [data-ghostid-part="seed-input-item"][data-suggestions-open="true"] {
+  z-index: 10;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-suggestions"] {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 4px);
+  inset-inline: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--ghostid-border-strong);
+  border-radius: 9px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  box-shadow: var(--ghostid-control-shadow);
+  font-family: var(--ghostid-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  list-style: none;
+}
+
+[data-ghostid-theme] [data-ghostid-part="seed-word-suggestion"] {
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: var(--ghostid-ink);
+  background: var(--ghostid-surface);
+  cursor: pointer;
+}
+
+[data-ghostid-theme]
+  [data-ghostid-part="seed-word-suggestion"]:where(:hover, [data-highlighted="true"]) {
+  background: var(--ghostid-spruce-bg);
+}
+
 [data-ghostid-theme] [data-ghostid-part="seed-entry-controls"] {
   display: flex;
   align-items: center;
@@ -4013,6 +4049,53 @@
   )
   [data-ghostid-part="screen-content"] {
   justify-items: center;
+}
+
+[data-ghostid-theme] :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"]) {
+  inline-size: min(100%, 460px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"])
+  > [data-ghostid-part="screen-content"] {
+  order: -1;
+  margin-block-end: 18px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"])
+  [data-ghostid-part="result-indicator"] {
+  margin-inline: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"])
+  > [data-ghostid-part="screen-header"] {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"])
+  [data-ghostid-part="screen-description"] {
+  max-inline-size: 38ch;
+  margin-block-start: 10px;
+}
+
+[data-ghostid-theme]
+  :is([data-ghostid-screen="flow-result"], [data-ghostid-part="flow-result"])
+  > [data-ghostid-part="screen-actions"] {
+  inline-size: 100%;
+  justify-content: center;
+  margin-block-start: 24px;
 }
 
 /*

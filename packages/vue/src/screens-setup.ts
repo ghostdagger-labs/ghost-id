@@ -720,7 +720,7 @@ export const RestoreSeed = defineComponent({
   emits: ["update:modelValue", "update:wordCount", "continue", "back", "clear-sensitive"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
-    const revealed = ref(false);
+    const revealed = ref(true);
     const submitted = ref(false);
     const selectedWordCount = ref<12 | 24>(props.wordCount);
     watch(

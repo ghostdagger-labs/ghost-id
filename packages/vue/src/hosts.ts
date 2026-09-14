@@ -175,6 +175,7 @@ const FlowTerminal = defineComponent({
       type: [String, Object] as PropType<string | { message?: string } | undefined>,
       default: undefined
     },
+    flow: { type: String, default: "unknown" },
     state: { type: String, default: "complete" }
   },
   emits: ["exit", "restart"],
@@ -188,7 +189,9 @@ const FlowTerminal = defineComponent({
           title: props.success
             ? config.copy.strings.flowCompleteTitle
             : props.state === "cancelled"
-              ? config.copy.strings.flowCancelledTitle
+              ? props.flow === "restore"
+                ? config.copy.strings.restoreCancelledTitle
+                : config.copy.strings.flowCancelledTitle
               : config.copy.strings.flowStoppedTitle,
           description: props.success
             ? config.copy.strings.flowCompleteDescription
@@ -766,6 +769,7 @@ function createFlowHost(
         };
         const flow =
           typeof snapshot?.flow === "string" ? snapshot.flow : (flowByHost[name] ?? "unknown");
+        viewProps.flow = flow;
         const progress = renderedState ? progressByFlow[flow]?.[renderedState] : undefined;
         // Provider defaults fill missing controller presentation metadata only. Explicit
         // screenProps remain the final authority, including opting out with null.

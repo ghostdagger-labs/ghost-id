@@ -468,7 +468,9 @@ describe("headless Vue contract", () => {
         .attributes("aria-pressed")
     ).toBe("true");
     expect(restore.findAll('[data-ghostid-part="word-count-option"]')).toHaveLength(2);
-    expect(restore.get('[data-ghostid-part="seed-mask-toggle"]').attributes("checked")).toBe("");
+    expect(
+      restore.get('[data-ghostid-part="seed-mask-toggle"]').attributes("checked")
+    ).toBeUndefined();
     expect(restore.get('[data-ghostid-part="seed-entry-status"]').attributes("data-state")).toBe(
       "incomplete"
     );
@@ -951,6 +953,28 @@ describe("headless Vue contract", () => {
     host.unmount();
   });
 
+  it("uses the shared accessible suggestions during type-based seed verification", async () => {
+    const host = mountScreen(VerifySeed, {
+      variant: "type",
+      modelValue: ["bod", ...Array.from({ length: 11 }, () => "")],
+      autocompleteWords: ["body", "embody", "abandon"]
+    });
+    const input = host.get('[data-ghostid-part="seed-word-input"]');
+    await input.trigger("focus");
+
+    expect(input.attributes("role")).toBe("combobox");
+    expect(input.attributes("aria-expanded")).toBe("true");
+    expect(
+      host.findAll('[data-ghostid-part="seed-word-suggestion"]').map((item) => item.text())
+    ).toEqual(["body", "embody"]);
+    await input.setValue("bo");
+    expect(input.attributes("aria-expanded")).toBe("true");
+    expect(
+      host.findAll('[data-ghostid-part="seed-word-suggestion"]').map((item) => item.text())
+    ).toEqual(["body", "embody"]);
+    host.unmount();
+  });
+
   it("renders empty placement slots as dots while preserving their accessible labels", () => {
     const host = mountScreen(VerifySeed, {
       variant: "place",
@@ -964,22 +988,44 @@ describe("headless Vue contract", () => {
     host.unmount();
   });
 
-  it("distributes a pasted phrase and keeps restore fields masked initially", async () => {
+  it("shows restore words and accessible suggestions by default while retaining the privacy toggle", async () => {
     const update = vi.fn();
     const host = mountScreen(RestoreSeed, {
-      modelValue: Array.from({ length: 12 }, () => ""),
+      modelValue: ["bod", ...Array.from({ length: 11 }, () => "")],
       validatePhrase: () => false,
+      autocompleteWords: ["body", "embody", "abandon"],
       "onUpdate:modelValue": update
     });
     const input = host.get('[data-ghostid-part="seed-word-input"]');
-    expect(input.attributes("type")).toBe("password");
+    expect(input.attributes("type")).toBe("text");
     expect(input.attributes("autocomplete")).toBe("off");
     expect(input.attributes("spellcheck")).toBe("false");
+    await input.trigger("focus");
+    expect(input.attributes("role")).toBe("combobox");
+    expect(input.attributes("aria-expanded")).toBe("true");
+    expect(
+      host.findAll('[data-ghostid-part="seed-word-suggestion"]').map((item) => item.text())
+    ).toEqual(["body", "embody"]);
+    await input.trigger("keydown", { key: "ArrowDown" });
+    expect(
+      host
+        .get('[data-ghostid-part="seed-word-suggestion"][data-highlighted="true"]')
+        .attributes("aria-selected")
+    ).toBe("true");
+    await input.trigger("keydown", { key: "Enter" });
+    expect(update).toHaveBeenLastCalledWith(["body", ...Array.from({ length: 11 }, () => "")]);
+
+    await host.get('[data-ghostid-part="seed-mask-toggle"]').setValue(true);
+    expect(host.get('[data-ghostid-part="seed-word-input"]').attributes("type")).toBe("password");
+    expect(
+      host.get('[data-ghostid-part="seed-word-input"]').attributes("aria-expanded")
+    ).toBeUndefined();
+
     const clipboardData = {
       getData: () =>
         "abandon ability able about above absent absorb abstract absurd abuse access accident"
     };
-    await input.trigger("paste", { clipboardData });
+    await host.get('[data-ghostid-part="seed-word-input"]').trigger("paste", { clipboardData });
     await nextTick();
     expect(update).toHaveBeenCalledWith(clipboardData.getData().split(" "));
     host.unmount();
@@ -1879,6 +1925,7 @@ describe("headless Vue contract", () => {
     const cases: ReadonlyArray<readonly [Component, FlowControllerLike, Record<string, unknown>]> =
       [
         [CreateIdentityFlowHost, makeController({ state: "cancelled" }), {}],
+        [RestoreIdentityFlowHost, makeController({ state: "cancelled" }), {}],
         [
           RestoreIdentityFlowHost,
           makeController({ state: "error", error: { message: "Storage failed" } }),
@@ -1902,6 +1949,19 @@ describe("headless Vue contract", () => {
         host.find('[role="alert"]').exists() ||
           host.find('[data-ghostid-part="flow-result"]').exists()
       ).toBe(true);
+      if (component === CreateIdentityFlowHost) {
+        expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Flow cancelled");
+        expect(host.get('[data-ghostid-part="screen-description"]').text()).toBe(
+          "No sensitive input from this flow was retained."
+        );
+        expect(host.get('[data-ghostid-part="exit-button"]').text()).toBe("Return to identities");
+      }
+      if (
+        component === RestoreIdentityFlowHost &&
+        host.get('[data-ghostid-part="flow-host"]').attributes("data-state") === "cancelled"
+      ) {
+        expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Restore cancelled");
+      }
       host.unmount();
     }
   });

@@ -206,6 +206,24 @@ test.describe("GhostID prototype visual parity", () => {
     }
   });
 
+  test("matches themed seed suggestions in restore and type verification", async ({ page }) => {
+    await page.setViewportSize({ width: 980, height: 660 });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+
+    for (const [screen, theme, name] of [
+      ["RestoreSeed", "Light", "restore-suggestions-light-dark-system"],
+      ["VerifySeed", "Dark", "verify-type-suggestions-dark"]
+    ] as const) {
+      await configureGallery(page, screen, { theme, verification: "Type" });
+      await page.locator('[data-ghostid-part="seed-word-input"]').first().fill("bod");
+      await expect(page.locator('[data-ghostid-part="seed-word-suggestions"]')).toBeVisible();
+      await expect(page.locator(".preview-frame")).toHaveScreenshot(
+        `${name}.png`,
+        screenshotOptions
+      );
+    }
+  });
+
   test("matches light and dark accent representatives", async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 980, height: 660 });
