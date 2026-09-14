@@ -6727,7 +6727,7 @@
       [data-ghostid-part="persisting"],
       [data-ghostid-part="unlocking"]
     ) {
-    align-self: start;
+    align-self: safe center;
     padding: 1.625rem 1.125rem 1.5rem;
   }
 
@@ -6847,7 +6847,7 @@
       [data-ghostid-part="reveal-seed"],
       [data-ghostid-part="auto-lock-settings"]
     ) {
-    align-self: start;
+    align-self: safe center;
     padding-inline: 18px;
   }
 

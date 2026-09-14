@@ -94,6 +94,108 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     expect(cardGeometry.height).toBeGreaterThanOrEqual(96);
   });
 
+  test("centers short mobile flows without clipping tall ones", async ({ page }) => {
+    await page.setViewportSize({ width: 438, height: 788 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      "/?surface=gallery&screenName=EnterPassword&theme=light&accent=spruce&preview=mobile&unlock=card"
+    );
+    await page.evaluate(async () => document.fonts.ready);
+
+    const viewport = page.locator(".preview-viewport");
+    const unlock = page.locator('[data-ghostid-part="enter-password"]');
+    const centeredGeometry = await Promise.all([viewport.boundingBox(), unlock.boundingBox()]).then(
+      ([viewportBox, screenBox]) => {
+        if (!viewportBox || !screenBox) throw new Error("Mobile unlock geometry is missing");
+        return Math.abs(
+          screenBox.y + screenBox.height / 2 - (viewportBox.y + viewportBox.height / 2)
+        );
+      }
+    );
+    expect(centeredGeometry).toBeLessThanOrEqual(1);
+
+    for (const screenName of ["ShareStart", "ShareCode", "ShareResult"] as const) {
+      await page.goto(
+        `/?surface=gallery&screenName=${screenName}&theme=light&accent=spruce&preview=mobile`
+      );
+      await page.evaluate(async () => document.fonts.ready);
+      const screen = page.locator(
+        `[data-ghostid-part="${
+          screenName === "ShareStart"
+            ? "share-start"
+            : screenName === "ShareCode"
+              ? "share-code"
+              : "share-result"
+        }"]`
+      );
+      const centerDelta = await Promise.all([viewport.boundingBox(), screen.boundingBox()]).then(
+        ([viewportBox, screenBox]) => {
+          if (!viewportBox || !screenBox) {
+            throw new Error(`Mobile ${screenName} geometry is missing`);
+          }
+          return Math.abs(
+            screenBox.y + screenBox.height / 2 - (viewportBox.y + viewportBox.height / 2)
+          );
+        }
+      );
+      expect(centerDelta, `${screenName} should be vertically centered`).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 438, height: 500 });
+    await page.goto(
+      "/?surface=gallery&screenName=ShareCode&theme=light&accent=spruce&preview=mobile"
+    );
+    await page.evaluate(async () => document.fonts.ready);
+    const shareCode = page.locator('[data-ghostid-part="share-code"]');
+    const shareCodeOverflow = await Promise.all([
+      viewport.boundingBox(),
+      shareCode.boundingBox(),
+      viewport.evaluate((element) => ({
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight
+      }))
+    ]).then(([viewportBox, screenBox, scroll]) => {
+      if (!viewportBox || !screenBox) throw new Error("Mobile share-code geometry is missing");
+      return {
+        topDelta: Math.abs(screenBox.y - viewportBox.y),
+        ...scroll
+      };
+    });
+    expect(shareCodeOverflow.scrollHeight).toBeGreaterThan(shareCodeOverflow.clientHeight);
+    expect(shareCodeOverflow.topDelta).toBeLessThanOrEqual(1);
+    await viewport.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(shareCode.locator('[data-ghostid-part="cancel-button"]')).toBeInViewport();
+
+    await page.goto(
+      "/?surface=gallery&screenName=RestoreSeed&theme=light&accent=spruce&preview=mobile&wordCount=24"
+    );
+    await page.evaluate(async () => document.fonts.ready);
+    const restore = page.locator('[data-ghostid-part="restore-seed"]');
+    const overflowGeometry = await Promise.all([
+      viewport.boundingBox(),
+      restore.boundingBox(),
+      viewport.evaluate((element) => ({
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight
+      }))
+    ]).then(([viewportBox, screenBox, scroll]) => {
+      if (!viewportBox || !screenBox) throw new Error("Mobile restore geometry is missing");
+      return {
+        topDelta: Math.abs(screenBox.y - viewportBox.y),
+        ...scroll
+      };
+    });
+    expect(overflowGeometry.scrollHeight).toBeGreaterThan(overflowGeometry.clientHeight);
+    expect(overflowGeometry.topDelta).toBeLessThanOrEqual(1);
+
+    await viewport.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(restore.locator('[data-ghostid-part="continue-button"]')).toBeInViewport();
+  });
+
   test("renders semantic, configurable, headless gallery states without accessibility violations", async ({
     page
   }) => {
