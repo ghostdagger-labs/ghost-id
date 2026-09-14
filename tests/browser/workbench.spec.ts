@@ -338,5 +338,9 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       }
     });
     expect(storedLabel).toBe("Persistent renamed");
+
+    await ledger.locator('[data-ghostid-part="lock-button"]').click();
+    await expect(ledger.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
+    await expect(ledger.locator('[data-ghostid-part="password-input"]')).toHaveValue("");
   });
 });

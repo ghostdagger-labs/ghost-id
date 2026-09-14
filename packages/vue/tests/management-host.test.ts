@@ -140,6 +140,29 @@ describe("IdentityFlowHost management routing", () => {
     host.unmount();
   });
 
+  it("locks after a completed management edit returns to identity home", async () => {
+    const lock = vi.fn(async () => undefined);
+    const baseClient = providerClient();
+    const controller = new ManagementFlowController(managementVault(), IDENTITY);
+    const host = mountHost(controller, {
+      ...baseClient,
+      vault: { ...baseClient.vault, lock }
+    });
+
+    await host.get('[data-ghostid-part="rename-action"]').trigger("click");
+    await host.get('[data-ghostid-part="identity-name-input"]').setValue("New label");
+    await host.get('[data-ghostid-part="save-button"]').trigger("click");
+    await flushPromises();
+    expect(controller.snapshot().state).toBe("complete");
+
+    await host.get('[data-ghostid-part="lock-button"]').trigger("click");
+    await flushPromises();
+
+    expect(lock).toHaveBeenCalledWith(IDENTITY.id);
+    expect(host.getComponent(IdentityFlowHost).emitted("exit")).toHaveLength(1);
+    host.unmount();
+  });
+
   it("renders the originating editor while saving", async () => {
     let finishRename: (() => void) | undefined;
     const rename = vi.fn(

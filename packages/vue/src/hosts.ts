@@ -650,7 +650,7 @@ function createFlowHost(
         if (
           name === "GhostIdIdentityFlowHost" &&
           event === "lock" &&
-          activeSnapshot?.state === "identity-home" &&
+          ["identity-home", "complete"].includes(activeSnapshot?.state ?? "") &&
           activeIdentity?.id
         ) {
           exitingForLock = true;
