@@ -443,7 +443,9 @@ select {
 }
 
 .preview-viewport [data-ghostid-part="live-workbench"] {
+  position: relative;
   display: grid;
+  isolation: isolate;
 }
 
 .runtime-status {
@@ -565,7 +567,8 @@ select {
 }
 
 [data-ghostid-theme] .ledger-home__preferences:hover,
-[data-ghostid-theme] .ledger-home__preferences:focus-visible {
+[data-ghostid-theme] .ledger-home__preferences:focus-visible,
+[data-ghostid-theme] .ledger-home__preferences[aria-expanded="true"] {
   color: var(--ghostid-spruce, #0e5a50);
   background: var(--ghostid-spruce-bg, #e3eeeb);
 }
@@ -573,6 +576,123 @@ select {
 [data-ghostid-theme] .ledger-home__preferences svg {
   inline-size: 16px;
   block-size: 16px;
+}
+
+.ledger-home__modal-layer {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: color-mix(in srgb, var(--ghostid-ink, #12171a) 22%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-sizing: border-box;
+}
+
+.ledger-home__management-modal {
+  inline-size: min(580px, 100%);
+  max-block-size: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ghostid-border, rgb(18 23 26 / 14%));
+  border-radius: 14px;
+  outline: 0;
+  color: var(--ghostid-ink, #12171a);
+  background: var(--ghostid-surface, #fff);
+  box-shadow: var(--ghostid-shadow, 0 24px 60px -20px rgb(18 23 26 / 38%));
+}
+
+.ledger-home__management-modal:focus-visible {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ghostid-spruce, #0e5a50) 20%, transparent),
+    var(--ghostid-shadow, 0 24px 60px -20px rgb(18 23 26 / 38%));
+}
+
+.ledger-home__modal-toolbar {
+  min-block-size: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 9px 7px 16px;
+  border-block-end: 1px solid var(--ghostid-border-soft, rgb(18 23 26 / 7%));
+  background: var(--ghostid-field, #faf8f4);
+  box-sizing: border-box;
+}
+
+.ledger-home__modal-toolbar strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+[data-ghostid-theme] .ledger-home__modal-toolbar button {
+  inline-size: 30px;
+  min-block-size: 30px;
+  block-size: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ghostid-slate, #39474e);
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-ghostid-theme] .ledger-home__modal-toolbar button:hover,
+[data-ghostid-theme] .ledger-home__modal-toolbar button:focus-visible {
+  color: var(--ghostid-spruce, #0e5a50);
+  background: var(--ghostid-spruce-bg, #e3eeeb);
+}
+
+.ledger-home__modal-toolbar svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.ledger-home__modal-body {
+  min-block-size: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ledger-home__modal-body [data-ghostid-part="identity-home"] {
+  max-block-size: none;
+  overflow: visible;
+}
+
+.ledger-modal-enter-active,
+.ledger-modal-leave-active {
+  transition:
+    background-color 180ms ease,
+    -webkit-backdrop-filter 180ms ease,
+    backdrop-filter 180ms ease;
+}
+
+.ledger-modal-enter-active .ledger-home__management-modal,
+.ledger-modal-leave-active .ledger-home__management-modal {
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ledger-modal-enter-from,
+.ledger-modal-leave-to {
+  background-color: transparent;
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+}
+
+.ledger-modal-enter-from .ledger-home__management-modal,
+.ledger-modal-leave-to .ledger-home__management-modal {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
 }
 
 .ledger-home__content {
@@ -1033,6 +1153,19 @@ select {
 }
 
 @media (max-width: 720px) {
+  .ledger-home__bar {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+
+  .ledger-home__modal-layer {
+    padding: 8px;
+  }
+
+  .ledger-home__management-modal {
+    inline-size: 100%;
+  }
+
   .workbench-shell[data-route="root"] .workbench-controls {
     grid-template-columns: 1fr;
     padding-inline: 24px;

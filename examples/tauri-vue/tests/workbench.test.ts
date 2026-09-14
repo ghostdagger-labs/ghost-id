@@ -113,6 +113,14 @@ describe("Tauri workbench", () => {
 
   it("shows a compact authenticated address without changing its canonical value", async () => {
     const galleryClient = createGalleryClient();
+    const managementSnapshot = {
+      flow: "management",
+      state: "identity-home",
+      revision: 0,
+      busy: false,
+      identity: { ...identityFixture, locked: false },
+      effectivePolicy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
+    } as const;
     createLiveClientMock.mockResolvedValueOnce({
       client: {
         ...galleryClient,
@@ -122,7 +130,16 @@ describe("Tauri workbench", () => {
           getUnlockedIdentityId: () => identityFixture.id
         }
       },
-      flowFactories: {}
+      flowFactories: {
+        identity: () => ({
+          snapshot: () => managementSnapshot,
+          subscribe: (listener: (snapshot: typeof managementSnapshot) => void) => {
+            listener(managementSnapshot);
+            return () => undefined;
+          },
+          dispose: vi.fn()
+        })
+      }
     });
     setSurface("ledger");
     const host = mount(App, { attachTo: document.body });
@@ -133,7 +150,34 @@ describe("Tauri workbench", () => {
     expect(address.text()).toBe("kaspa:qqd6e65y…3qt0lqeh");
     expect(address.attributes("title")).toBe(fullAddress);
     expect(address.attributes("aria-label")).toBe(fullAddress);
-    expect(host.find(".ledger-home__preferences").exists()).toBe(true);
+    const settings = host.get<HTMLButtonElement>(".ledger-home__preferences");
+    expect(settings.attributes("aria-label")).toBe("Manage identity");
+    expect(settings.attributes("aria-expanded")).toBe("false");
+    expect(
+      Array.from(host.get(".ledger-home__bar").element.children).map((element) => element.className)
+    ).toEqual(["ledger-home__preferences", "ledger-home__wordmark", "ledger-home__session"]);
+
+    await settings.trigger("click");
+    await flushPromises();
+    const modal = host.get<HTMLElement>('[role="dialog"][aria-label="Manage identity"]');
+    expect(host.find('[data-app-screen="authenticated"]').exists()).toBe(true);
+    expect(host.get('[data-app-screen="authenticated"]').attributes("inert")).toBe("");
+    expect(modal.attributes("aria-modal")).toBe("true");
+    expect(host.find('[data-ghostid-part="identity-home"]').exists()).toBe(true);
+    expect(settings.attributes("aria-expanded")).toBe("true");
+    expect(modal.element.contains(document.activeElement)).toBe(true);
+
+    await modal.trigger("keydown", { key: "Escape" });
+    await flushPromises();
+    expect(host.find('[role="dialog"][aria-label="Manage identity"]').exists()).toBe(false);
+    expect(settings.attributes("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(settings.element);
+
+    await settings.trigger("click");
+    await flushPromises();
+    await host.get(".ledger-home__modal-layer").trigger("pointerdown");
+    await flushPromises();
+    expect(host.find('[role="dialog"][aria-label="Manage identity"]').exists()).toBe(false);
     host.unmount();
   });
 

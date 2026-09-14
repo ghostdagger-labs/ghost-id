@@ -950,7 +950,6 @@ onBeforeUnmount(() => {
               :word-count="wordCount"
               device-label="This device"
               @event="record"
-              @preferences="focusConfigurationWindow"
               @share-link="captureShareLink"
             />
           </GhostIdProvider>
@@ -1095,7 +1094,6 @@ onBeforeUnmount(() => {
                   :word-count="wordCount"
                   device-label="Device A"
                   @event="record"
-                  @preferences="focusConfigurationWindow"
                   @share-link="captureShareLink"
                 />
               </GhostIdProvider>
@@ -1113,7 +1111,6 @@ onBeforeUnmount(() => {
                   device-label="Device B"
                   :prefill-link="transferredLink"
                   @event="record"
-                  @preferences="focusConfigurationWindow"
                 />
               </GhostIdProvider>
             </div>

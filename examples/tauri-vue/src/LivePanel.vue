@@ -14,8 +14,8 @@ import {
   useIdentities,
   type IdentitySummaryLike
 } from "@ghostid/vue";
-import { KeyRound, Keyboard, Settings, Smartphone } from "@lucide/vue";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { KeyRound, Keyboard, Settings, Smartphone, X } from "@lucide/vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
 import { PrototypeIcon } from "./prototype-icons.js";
 
 export type LiveIntentName =
@@ -55,7 +55,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   event: [name: string, payload?: unknown];
-  preferences: [];
   "share-link": [value: string];
 }>();
 
@@ -65,6 +64,10 @@ const flow = ref<LiveFlow>("boot");
 const flowGeneration = ref(0);
 const selectedId = ref<string>();
 const bootSnapshot = shallowRef<Readonly<BootFlowSnapshot>>();
+const managementModalId = useId();
+const managementModal = ref<HTMLElement>();
+const settingsButton = ref<HTMLButtonElement>();
+const managementReturnFocus = shallowRef<HTMLElement>();
 let bootController: BootFlowController | undefined;
 let stopBootSubscription: (() => void) | undefined;
 let disposed = false;
@@ -169,10 +172,62 @@ async function unlockIdentity(id: string) {
   launch("unlock");
 }
 
-async function manageIdentity(id: string) {
+async function manageIdentity(id: string, trigger?: EventTarget | null) {
+  if (trigger instanceof HTMLElement) managementReturnFocus.value = trigger;
   selectedId.value = id;
   await client.vault.selectIdentity?.(id);
   launch("management");
+}
+
+async function closeManagement() {
+  if (flow.value !== "management") return;
+  flow.value = "authenticated";
+  emit("event", "management-modal-closed", { device: props.deviceLabel });
+  await nextTick();
+  (managementReturnFocus.value ?? settingsButton.value)?.focus();
+  managementReturnFocus.value = undefined;
+}
+
+async function toggleManagement(id: string, trigger: EventTarget | null) {
+  if (flow.value === "management") {
+    await closeManagement();
+    return;
+  }
+  await manageIdentity(id, trigger);
+}
+
+function handleManagementModalKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    void closeManagement();
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const modal = managementModal.value;
+  if (!modal) return;
+  const focusable = Array.from(
+    modal.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((element) => element.getAttribute("aria-hidden") !== "true");
+  if (!focusable.length) {
+    event.preventDefault();
+    modal.focus();
+    return;
+  }
+
+  const first = focusable[0]!;
+  const last = focusable.at(-1)!;
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || active === modal || !modal.contains(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || active === modal || !modal.contains(active))) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 async function shareIdentity(id: string) {
@@ -251,6 +306,10 @@ watch(
   () => props.intent?.sequence,
   () => void applyIntent(props.intent)
 );
+watch(flow, (next) => {
+  if (next !== "management") return;
+  void nextTick(() => managementModal.value?.focus());
+});
 watch(
   () => runtimeSnapshot.value.unlockedIdentityId,
   (unlocked, previous) => {
@@ -331,69 +390,136 @@ onBeforeUnmount(() => {
       </SelectIdentity>
     </template>
 
-    <section
-      v-else-if="flow === 'authenticated' && selectedIdentity"
-      class="ledger-home"
-      data-app-screen="authenticated"
-    >
-      <header class="ledger-home__bar">
-        <span class="ledger-home__wordmark">Ledger Desk</span>
-        <span class="ledger-home__session"><i aria-hidden="true"></i> Identity unlocked</span>
-        <button
-          type="button"
-          class="ledger-home__preferences"
-          aria-label="Preferences"
-          title="Show configuration (⌘,)"
-          @click="emit('preferences')"
-        >
-          <Settings aria-hidden="true" />
-        </button>
-      </header>
-      <div class="ledger-home__content">
-        <p class="ledger-home__eyebrow">Sovereign session</p>
-        <h2>Welcome, {{ selectedIdentity.label }}</h2>
-        <p>
-          This ordinary application screen follows a real local unlock. GhostID keeps private
-          material inside the package while Ledger Desk receives only public identity data.
-        </p>
-        <dl class="ledger-home__identity">
-          <div>
-            <dt>Active identity</dt>
-            <dd>{{ selectedIdentity.label }}</dd>
-          </div>
-          <div>
-            <dt>Kaspa address</dt>
-            <dd>
-              <code :title="selectedAddress" :aria-label="selectedAddress">{{
-                formatAddressPreview(selectedAddress)
-              }}</code>
-            </dd>
-          </div>
-          <div>
-            <dt>Fingerprint</dt>
-            <dd>
-              <code>{{ selectedIdentity.fingerprint }}</code>
-            </dd>
-          </div>
-        </dl>
-        <div class="ledger-home__actions" aria-label="Identity session actions">
+    <template v-else-if="['authenticated', 'management'].includes(flow) && selectedIdentity">
+      <section
+        class="ledger-home"
+        data-app-screen="authenticated"
+        :inert="flow === 'management'"
+        :aria-hidden="flow === 'management' ? 'true' : undefined"
+      >
+        <header class="ledger-home__bar">
           <button
+            ref="settingsButton"
             type="button"
-            data-workbench-action="primary"
-            @click="manageIdentity(selectedIdentity.id)"
+            class="ledger-home__preferences"
+            aria-label="Manage identity"
+            title="Manage identity"
+            aria-haspopup="dialog"
+            :aria-controls="managementModalId"
+            :aria-expanded="flow === 'management'"
+            @click="toggleManagement(selectedIdentity.id, $event.currentTarget)"
           >
-            Manage identity
+            <Settings aria-hidden="true" />
           </button>
-          <button type="button" data-workbench-action @click="shareIdentity(selectedIdentity.id)">
-            Link another device
-          </button>
-          <button type="button" data-workbench-action @click="showIdentities">
-            Switch identity
-          </button>
-          <button type="button" data-workbench-action @click="lockNow">Lock now</button>
+          <span class="ledger-home__wordmark">Ledger Desk</span>
+          <span class="ledger-home__session"><i aria-hidden="true"></i> Identity unlocked</span>
+        </header>
+        <div class="ledger-home__content">
+          <p class="ledger-home__eyebrow">Sovereign session</p>
+          <h2>Welcome, {{ selectedIdentity.label }}</h2>
+          <p>
+            This ordinary application screen follows a real local unlock. GhostID keeps private
+            material inside the package while Ledger Desk receives only public identity data.
+          </p>
+          <dl class="ledger-home__identity">
+            <div>
+              <dt>Active identity</dt>
+              <dd>{{ selectedIdentity.label }}</dd>
+            </div>
+            <div>
+              <dt>Kaspa address</dt>
+              <dd>
+                <code :title="selectedAddress" :aria-label="selectedAddress">{{
+                  formatAddressPreview(selectedAddress)
+                }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Fingerprint</dt>
+              <dd>
+                <code>{{ selectedIdentity.fingerprint }}</code>
+              </dd>
+            </div>
+          </dl>
+          <div class="ledger-home__actions" aria-label="Identity session actions">
+            <button
+              type="button"
+              data-workbench-action="primary"
+              @click="manageIdentity(selectedIdentity.id, $event.currentTarget)"
+            >
+              Manage identity
+            </button>
+            <button type="button" data-workbench-action @click="shareIdentity(selectedIdentity.id)">
+              Link another device
+            </button>
+            <button type="button" data-workbench-action @click="showIdentities">
+              Switch identity
+            </button>
+            <button type="button" data-workbench-action @click="lockNow">Lock now</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <Transition name="ledger-modal">
+        <div
+          v-if="flow === 'management'"
+          class="ledger-home__modal-layer"
+          @pointerdown.self="closeManagement"
+        >
+          <section
+            :id="managementModalId"
+            ref="managementModal"
+            class="ledger-home__management-modal"
+            role="dialog"
+            aria-label="Manage identity"
+            aria-modal="true"
+            tabindex="-1"
+            @keydown="handleManagementModalKeydown"
+          >
+            <header class="ledger-home__modal-toolbar">
+              <strong>Manage identity</strong>
+              <button type="button" aria-label="Close manage identity" @click="closeManagement">
+                <X aria-hidden="true" />
+              </button>
+            </header>
+            <div class="ledger-home__modal-body">
+              <IdentityFlowHost :key="flowGeneration" @exit="routeAfterFlow" @restart="restartFlow">
+                <template #renameIcon>
+                  <PrototypeIcon name="rename" data-ghostid-part="rename-icon" />
+                </template>
+                <template #changePasswordIcon>
+                  <PrototypeIcon name="key" data-ghostid-part="change-password-icon" />
+                </template>
+                <template #autoLockIcon>
+                  <PrototypeIcon name="timer" data-ghostid-part="auto-lock-icon" />
+                </template>
+                <template #revealSeedIcon>
+                  <PrototypeIcon name="reveal" data-ghostid-part="reveal-seed-icon" />
+                </template>
+                <template #actionChevron>
+                  <PrototypeIcon name="chevron" data-ghostid-part="action-chevron" />
+                </template>
+                <template #deleteIcon>
+                  <PrototypeIcon name="trash" data-ghostid-part="delete-icon" />
+                </template>
+                <template #overviewIcon>
+                  <PrototypeIcon name="shield" data-ghostid-part="overview-icon" />
+                </template>
+                <template #lockIcon>
+                  <PrototypeIcon name="lock" data-ghostid-part="lock-icon" />
+                </template>
+                <template #revealIcon>
+                  <PrototypeIcon name="reveal" data-ghostid-part="reveal-icon" />
+                </template>
+                <template #hideIcon>
+                  <PrototypeIcon name="hide" :size="14" data-ghostid-part="hide-icon" />
+                </template>
+              </IdentityFlowHost>
+            </div>
+          </section>
+        </div>
+      </Transition>
+    </template>
 
     <template v-else>
       <CreateIdentityFlowHost
@@ -512,43 +638,6 @@ onBeforeUnmount(() => {
           />
         </template>
       </JoinIdentityFlowHost>
-      <IdentityFlowHost
-        v-else-if="flow === 'management' && selectedId"
-        :key="flowGeneration"
-        @exit="routeAfterFlow"
-        @restart="restartFlow"
-      >
-        <template #renameIcon>
-          <PrototypeIcon name="rename" data-ghostid-part="rename-icon" />
-        </template>
-        <template #changePasswordIcon>
-          <PrototypeIcon name="key" data-ghostid-part="change-password-icon" />
-        </template>
-        <template #autoLockIcon>
-          <PrototypeIcon name="timer" data-ghostid-part="auto-lock-icon" />
-        </template>
-        <template #revealSeedIcon>
-          <PrototypeIcon name="reveal" data-ghostid-part="reveal-seed-icon" />
-        </template>
-        <template #actionChevron>
-          <PrototypeIcon name="chevron" data-ghostid-part="action-chevron" />
-        </template>
-        <template #deleteIcon>
-          <PrototypeIcon name="trash" data-ghostid-part="delete-icon" />
-        </template>
-        <template #overviewIcon>
-          <PrototypeIcon name="shield" data-ghostid-part="overview-icon" />
-        </template>
-        <template #lockIcon>
-          <PrototypeIcon name="lock" data-ghostid-part="lock-icon" />
-        </template>
-        <template #revealIcon>
-          <PrototypeIcon name="reveal" data-ghostid-part="reveal-icon" />
-        </template>
-        <template #hideIcon>
-          <PrototypeIcon name="hide" :size="14" data-ghostid-part="hide-icon" />
-        </template>
-      </IdentityFlowHost>
     </template>
   </div>
 </template>

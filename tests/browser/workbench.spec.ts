@@ -311,11 +311,59 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       timeout: 60_000
     });
 
-    await ledger.getByRole("button", { name: "Manage identity" }).click();
+    const settingsButton = ledger.locator(".ledger-home__preferences");
+    await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
+    await expect
+      .poll(() =>
+        ledger
+          .locator(".ledger-home__bar > *")
+          .evaluateAll((elements) => elements.map((element) => element.className))
+      )
+      .toEqual(["ledger-home__preferences", "ledger-home__wordmark", "ledger-home__session"]);
+    await settingsButton.click();
+    const managementModal = ledger.getByRole("dialog", { name: "Manage identity" });
+    await expect(managementModal).toBeVisible();
+    await expect(managementModal).toHaveAttribute("aria-modal", "true");
+    await expect(managementModal.locator('[data-ghostid-part="identity-home"]')).toBeVisible();
+    const modalGeometry = await ledger.evaluate(() => {
+      const layer = document.querySelector<HTMLElement>(".ledger-home__modal-layer");
+      const modal = document.querySelector<HTMLElement>(".ledger-home__management-modal");
+      if (!layer || !modal) throw new Error("Management modal is missing");
+      const layerBox = layer.getBoundingClientRect();
+      return {
+        layer: {
+          top: layerBox.top,
+          right: layerBox.right,
+          bottom: layerBox.bottom,
+          left: layerBox.left
+        },
+        modalWidth: modal.offsetWidth,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight
+      };
+    });
+    expect(modalGeometry.layer).toEqual({
+      top: 0,
+      right: modalGeometry.viewportWidth,
+      bottom: modalGeometry.viewportHeight,
+      left: 0
+    });
+    expect(modalGeometry.modalWidth).toBe(580);
+    await expect(ledger.locator('[data-app-screen="authenticated"]')).toBeVisible();
+    await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
+    await ledger.keyboard.press("Escape");
+    await expect(managementModal).toBeHidden();
+    await expect(settingsButton).toBeFocused();
+
+    await settingsButton.click();
+    await expect(managementModal).toBeVisible();
+    await expect(managementModal.locator('[data-ghostid-part="identity-home"]')).toBeVisible();
     await ledger.locator('[data-ghostid-part="rename-action"]').click();
     await ledger.locator('[data-ghostid-part="identity-name-input"]').fill("Persistent renamed");
     await ledger.locator('[data-ghostid-part="save-button"]').click();
-    await expect(ledger.getByRole("heading", { name: "Persistent renamed" })).toBeVisible();
+    await expect(managementModal.locator('[data-ghostid-part="screen-title"]')).toContainText(
+      "Persistent renamed"
+    );
 
     const storedLabel = await ledger.evaluate(async () => {
       const request = indexedDB.open("GhostIDDB:dev.ghostid.workbench", 1);
