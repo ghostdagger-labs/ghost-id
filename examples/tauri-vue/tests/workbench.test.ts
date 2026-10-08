@@ -74,6 +74,67 @@ beforeEach(() => {
 });
 
 describe("Tauri workbench", () => {
+  it("switches Orrery presentation without replacing a live client, provider, or active flow", async () => {
+    const client = createGalleryClient();
+    client.dispose = vi.fn();
+    const state = { flow: "create", state: "name-identity", busy: false };
+    const unsubscribe = vi.fn();
+    const controller = {
+      snapshot: () => state,
+      subscribe: vi.fn(() => unsubscribe),
+      dispose: vi.fn()
+    };
+    const create = vi.fn(() => controller);
+    createLiveClientMock.mockResolvedValue({ client, flowFactories: { create } });
+    setSurface("ledger");
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    await host
+      .findAll(".screen-rail button")
+      .find((button) => button.text().includes("Create identity"))!
+      .trigger("click");
+    await flushPromises();
+    const field = host.get('[data-ghostid-part="screen-content"] input');
+    await field.setValue("Travel");
+    const provider = host.findComponent(GhostIdProvider).vm;
+    const live = host.get('[data-ghostid-part="live-workbench"]').element;
+    await host.get('input[value="orrery"]').setValue();
+    await host.get('input[value="dark"]').setValue();
+    expect(host.findComponent(GhostIdProvider).vm).toBe(provider);
+    expect(host.get('[data-ghostid-part="live-workbench"]').element).toBe(live);
+    expect(createLiveClientMock).toHaveBeenCalledTimes(1);
+    expect(client.dispose).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(controller.subscribe).toHaveBeenCalledTimes(1);
+    expect(controller.dispose).not.toHaveBeenCalled();
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect((field.element as HTMLInputElement).value).toBe("Travel");
+    expect(new URL(window.location.href).searchParams.get("themeName")).toBe("orrery");
+    expect(host.get('[data-ghostid-part="provider"]').attributes()).toMatchObject({
+      "data-ghostid-theme": "orrery",
+      "data-ghostid-color-scheme": "dark"
+    });
+    host.unmount();
+  });
+
+  it("keeps edited gallery input and uses theme terminology until explicitly overridden", async () => {
+    setSurface("gallery", { screenName: "NameIdentity" });
+    const host = mount(App, { attachTo: document.body });
+    await flushPromises();
+    const input = host.get('[data-ghostid-part="screen-content"] input');
+    await input.setValue("Travel");
+    await host.get('input[value="orrery"]').setValue();
+    expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain("wallets");
+    expect(host.get('[data-ghostid-part="screen-content"] input').element).toBe(input.element);
+    expect((input.element as HTMLInputElement).value).toBe("Travel");
+    const terminologySelect = host
+      .findAll("select")
+      .find((select) => select.find('option[value="profile"]').exists())!;
+    await terminologySelect.setValue("profile");
+    expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain("profiles");
+    host.unmount();
+  });
+
   it("starts in a configuration-only window and opens Ledger Desk separately", async () => {
     const host = mount(App, { attachTo: document.body });
     await flushPromises();

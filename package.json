@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "build": "bun run build:packages && bun run build:service && bun run build:workbench && bun run --filter '@ghostid/website' build",
-    "build:packages": "bun run --filter '@ghostid/signaling-protocol' build && bun run --filter '@ghostid/core' build && bun run --filter '@ghostid/ui-contract' build && bun run --filter '@ghostid/kaspa' build && bun run --filter '@ghostid/vue' build && bun run --filter '@ghostid/theme-ghost' build",
+    "build:packages": "bun run --filter '@ghostid/signaling-protocol' build && bun run --filter '@ghostid/core' build && bun run --filter '@ghostid/ui-contract' build && bun run --filter '@ghostid/kaspa' build && bun run --filter '@ghostid/vue' build && bun run --filter '@ghostid/theme-ghost' build && bun run --filter '@ghostid/theme-orrery' build",
     "build:service": "bun run --filter '@ghostid/signaling-service' build",
     "build:workbench": "bun run --filter '@ghostid/example-tauri-vue' build",
     "build:website": "bun run --filter '@ghostid/theme-ghost' build && bun run --filter '@ghostid/website' build",

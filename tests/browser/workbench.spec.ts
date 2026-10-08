@@ -3,6 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const requestFailures = new WeakMap<Page, string[]>();
 
+async function waitForGalleryLayout(page: Page): Promise<void> {
+  await expect(page.locator(".preview-frame")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("margin", "0px");
+  await page.evaluate(async () => document.fonts.ready);
+}
+
 async function openExampleWindow(configuration: Page, name: string): Promise<Page> {
   const opened = configuration.waitForEvent("popup");
   await configuration.getByRole("button", { name, exact: true }).click();
@@ -100,7 +106,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await page.goto(
       "/?surface=gallery&screenName=EnterPassword&theme=light&accent=spruce&preview=mobile&unlock=card"
     );
-    await page.evaluate(async () => document.fonts.ready);
+    await waitForGalleryLayout(page);
 
     const viewport = page.locator(".preview-viewport");
     const unlock = page.locator('[data-ghostid-part="enter-password"]');
@@ -118,7 +124,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       await page.goto(
         `/?surface=gallery&screenName=${screenName}&theme=light&accent=spruce&preview=mobile`
       );
-      await page.evaluate(async () => document.fonts.ready);
+      await waitForGalleryLayout(page);
       const screen = page.locator(
         `[data-ghostid-part="${
           screenName === "ShareStart"
@@ -159,7 +165,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await page.goto(
       "/?surface=gallery&screenName=ShareCode&theme=light&accent=spruce&preview=mobile"
     );
-    await page.evaluate(async () => document.fonts.ready);
+    await waitForGalleryLayout(page);
     const shareCode = page.locator('[data-ghostid-part="share-code"]');
     const shareCodeOverflow = await Promise.all([
       viewport.boundingBox(),
@@ -185,7 +191,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await page.goto(
       "/?surface=gallery&screenName=RestoreSeed&theme=light&accent=spruce&preview=mobile&wordCount=24"
     );
-    await page.evaluate(async () => document.fonts.ready);
+    await waitForGalleryLayout(page);
     const restore = page.locator('[data-ghostid-part="restore-seed"]');
     const overflowGeometry = await Promise.all([
       viewport.boundingBox(),

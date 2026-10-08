@@ -39,6 +39,11 @@ const RELEASE_PACKAGES: readonly ReleasePackage[] = Object.freeze([
     directory: "theme-ghost",
     name: "@ghostid/theme-ghost",
     archive: `ghostid-theme-ghost-${RELEASE_VERSION}.tgz`
+  },
+  {
+    directory: "theme-orrery",
+    name: "@ghostid/theme-orrery",
+    archive: `ghostid-theme-orrery-${RELEASE_VERSION}.tgz`
   }
 ]);
 

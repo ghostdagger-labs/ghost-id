@@ -155,6 +155,35 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     ],
     sideEffects: ["**/*.css"],
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
+  },
+  "@ghostid/theme-orrery": {
+    archive: `ghostid-theme-orrery-${RELEASE_VERSION}.tgz`,
+    required: [
+      "package/package.json",
+      "package/README.md",
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/theme.css",
+      "package/dist/fonts/geist-latin-300-700.woff2",
+      "package/dist/fonts/geist-mono-latin-400-500.woff2",
+      "package/licenses/geist-OFL.txt",
+      "package/licenses/geist-mono-OFL.txt",
+      "package/dist/fonts/source-sans-3-latin-400-700.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-400.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-500.woff2",
+      "package/dist/fonts/ibm-plex-mono-latin-600.woff2",
+      "package/licenses/source-sans-3-OFL.txt",
+      "package/licenses/ibm-plex-mono-OFL.txt"
+    ],
+    exportKeys: [".", "./theme.css"],
+    manifestFiles: ["dist", "licenses", "README.md"],
+    publicSurfaceFiles: [
+      "package/dist/index.js",
+      "package/dist/index.d.ts",
+      "package/dist/theme.css"
+    ],
+    sideEffects: ["**/*.css"],
+    forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
   }
 });
 
@@ -283,19 +312,10 @@ async function verifyExactArchiveListing(
       allowed.add(`package/dist/${stem}${suffix}`);
     }
   }
-  if (packageName === "@ghostid/theme-ghost") {
-    for (const path of [
-      "package/dist/theme.css",
-      "package/dist/fonts/source-sans-3-latin-400-700.woff2",
-      "package/dist/fonts/ibm-plex-mono-latin-400.woff2",
-      "package/dist/fonts/ibm-plex-mono-latin-500.woff2",
-      "package/dist/fonts/ibm-plex-mono-latin-600.woff2",
-      "package/licenses/source-sans-3-OFL.txt",
-      "package/licenses/ibm-plex-mono-OFL.txt"
-    ]) {
-      allowed.add(path);
-    }
+  if (packageName.startsWith("@ghostid/theme-")) {
+    for (const path of expectations[packageName]!.required) allowed.add(path);
   }
+
   if (packageName === "@ghostid/kaspa") {
     for (const path of [
       "package/PROVENANCE.md",
@@ -377,8 +397,8 @@ function verifyExports(
   if (!manifest.main || !manifest.types) {
     throw new Error(`${packageName} must expose both ESM main and declaration entry points.`);
   }
-  if (packageName === "@ghostid/theme-ghost" && manifest.style !== "./dist/theme.css") {
-    throw new Error("@ghostid/theme-ghost must expose its complete stylesheet through style.");
+  if (packageName.startsWith("@ghostid/theme-") && manifest.style !== "./dist/theme.css") {
+    throw new Error(`${packageName} must expose its complete stylesheet through style.`);
   }
 }
 
@@ -534,6 +554,7 @@ import {
   encodePairingLink
 } from "@ghostid/signaling-protocol";
 import { ghostTheme } from "@ghostid/theme-ghost";
+import { orreryTheme } from "@ghostid/theme-orrery";
 import { mergeGhostIdContent } from "@ghostid/ui-contract";
 import { GhostIdProvider, resolveGhostIdUiConfig } from "@ghostid/vue";
 
@@ -600,7 +621,9 @@ for (const specifier of [
   "@ghostid/kaspa/wasm",
   "@ghostid/ui-contract",
   "@ghostid/theme-ghost",
-  "@ghostid/theme-ghost/theme.css"
+  "@ghostid/theme-ghost/theme.css",
+  "@ghostid/theme-orrery",
+  "@ghostid/theme-orrery/theme.css"
 ]) {
   const resolved = import.meta.resolve(specifier);
   const file = resolved.startsWith("file:") ? new URL(resolved) : resolved;
@@ -609,6 +632,9 @@ for (const specifier of [
   }
 }
 
+if (orreryTheme.id !== "orrery" || mergeGhostIdContent([orreryTheme.content]).copy.strings.welcomeTitle !== "Set up your GhostID.") {
+  throw new Error("Orrery theme content is missing from the installed package.");
+}
 console.log("Clean Bun ESM smoke passed.");
 `,
     "utf8"
@@ -638,6 +664,7 @@ import {
   type PairingLinkPayload
 } from "@ghostid/signaling-protocol";
 import { ghostTheme } from "@ghostid/theme-ghost";
+import { orreryTheme } from "@ghostid/theme-orrery";
 import {
   defineGhostIdContent,
   mergeGhostIdContent,
@@ -660,6 +687,8 @@ const config = {
 const ui = {} satisfies GhostIdUiConfig;
 const content = defineGhostIdContent({ id: "consumer", content: { copy: { actions: { continue: "Go" } } } });
 const theme: GhostIdThemePreset = ghostTheme;
+const orrery: GhostIdThemePreset = orreryTheme;
+void orrery;
 const parsed: PairingLinkPayload = PairingLinkPayloadSchema.parse({});
 const code: GhostIdErrorCode = "UNLOCK_FAILED";
 const consumeSecret = (secret: SecretInput): Uint8Array => secret.bytes;
@@ -751,7 +780,7 @@ async function verifyViteTauriConsumer(
     );
   }
   if (
-    /workspace:|\/packages\/(?:core|kaspa|vue|theme-ghost|ui-contract|signaling-protocol)\/src\//u.test(
+    /workspace:|\/packages\/(?:core|kaspa|vue|theme-ghost|theme-orrery|ui-contract|signaling-protocol)\/src\//u.test(
       combined
     )
   ) {

@@ -1,0 +1,47 @@
+{
+  "name": "@ghostid/theme-orrery",
+  "version": "0.1.0",
+  "description": "Orrery brand theme and voice for GhostID, with local Geist fonts",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "licenses",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./theme.css": "./dist/theme.css"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "style": "./dist/theme.css",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && bun ./build-css.ts && mkdir -p ./dist/fonts && cp ./src/fonts/*.woff2 ../theme-ghost/dist/fonts/*.woff2 ./dist/fonts/",
+    "prepack": "bun run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ghostid/ui-contract": "workspace:*",
+    "@ghostid/theme-ghost": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.0.0"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "bun": ">=1.4.2",
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

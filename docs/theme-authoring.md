@@ -125,3 +125,12 @@ const brandContent = defineGhostIdContent({
 Theme, content, application copy, and color-scheme prop replacements update live without disposing the GhostID client or current flow. Behavioral configuration such as seed reveal, verification, unlock, adapters, and auto-lock options is fixed for the provider lifetime; remount to change behavior safely.
 
 `@ghostid/ui-contract` is canonical. `@ghostid/vue` re-exports the same helpers and types for application convenience. Future React and Solid bindings must preserve the same web parts and states so web themes remain portable. Blockchain packages may expose framework-free presentation presets such as `@ghostid/kaspa/presentation`. Native Swift implementations will mirror the documented contract in their ecosystem rather than consume npm CSS.
+
+## Orrery brand theme
+
+`@ghostid/theme-orrery` implements the supplied Orrery Style Guide v1 using this contract.
+Import `orreryTheme` and `@ghostid/theme-orrery/theme.css`, then bind the provider's
+`color-scheme` to the host application's resolved light/dark state. Its single violet accent,
+local Geist fonts, and calm wallet/recovery-phrase copy are isolated from the Ghost preset.
+See the [Orrery package guide](../packages/theme-orrery/README.md) for icon slots, token mapping,
+font provenance, exact-palette contrast measurements, and workbench preview instructions.

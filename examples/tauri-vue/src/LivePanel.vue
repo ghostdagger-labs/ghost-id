@@ -15,8 +15,31 @@ import {
   useIdentities,
   type IdentitySummaryLike
 } from "@ghostid/vue";
-import { KeyRound, Keyboard, Settings, Smartphone, X } from "@lucide/vue";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
+import {
+  KeyRound as GhostKeyRound,
+  Keyboard as GhostKeyboard,
+  Settings,
+  Smartphone as GhostSmartphone,
+  X
+} from "@lucide/vue";
+import {
+  computed,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useId,
+  watch
+} from "vue";
+import {
+  OrreryMark,
+  OrreryCreateIcon,
+  OrreryImportIcon,
+  OrreryLinkIcon,
+  orreryIconsKey
+} from "./orrery-icons.js";
 import { PrototypeIcon } from "./prototype-icons.js";
 
 export type LiveIntentName =
@@ -59,7 +82,11 @@ const emit = defineEmits<{
   "share-link": [value: string];
 }>();
 
-const { client, snapshot: clientSnapshot } = useGhostId();
+const { client, snapshot: clientSnapshot, config } = useGhostId();
+const useOrrery = inject(orreryIconsKey);
+const KeyRound = computed(() => (useOrrery?.value ? OrreryCreateIcon : GhostKeyRound));
+const Keyboard = computed(() => (useOrrery?.value ? OrreryImportIcon : GhostKeyboard));
+const Smartphone = computed(() => (useOrrery?.value ? OrreryLinkIcon : GhostSmartphone));
 const { identities, pending, error, refresh, select } = useIdentities();
 const flow = ref<LiveFlow>("boot");
 const flowGeneration = ref(0);
@@ -345,17 +372,24 @@ onBeforeUnmount(() => {
       data-state="active"
       aria-live="polite"
     >
-      <div data-ghostid-part="boot-mark" aria-hidden="true">G</div>
+      <div data-ghostid-part="boot-mark" aria-hidden="true">
+        <OrreryMark v-if="useOrrery" /><template v-else>G</template>
+      </div>
       <p role="status">
         {{
-          bootSnapshot?.busy === false
-            ? "Opening your identity…"
-            : "Reading identities stored on this device…"
+          useOrrery
+            ? bootSnapshot?.busy === false
+              ? `Opening your ${config.terminology.identity}…`
+              : `Reading ${config.terminology.identities} stored on this device…`
+            : bootSnapshot?.busy === false
+              ? "Opening your identity…"
+              : "Reading identities stored on this device…"
         }}
       </p>
     </section>
 
     <Welcome v-else-if="flow === 'welcome'" @continue="flow = 'choose'">
+      <template v-if="useOrrery" #mark><OrreryMark /></template>
       <template #actions>
         <button
           type="button"
@@ -363,7 +397,7 @@ onBeforeUnmount(() => {
           data-intent="primary"
           @click="flow = 'choose'"
         >
-          I understand — get started
+          {{ config.copy.strings.welcomeContinue }}
         </button>
         <button
           type="button"
@@ -371,7 +405,11 @@ onBeforeUnmount(() => {
           data-intent="quiet"
           @click="launch('join')"
         >
-          I already have an identity on another device
+          {{
+            useOrrery
+              ? `Link an existing ${config.terminology.identity}`
+              : "I already have an identity on another device"
+          }}
         </button>
       </template>
     </Welcome>

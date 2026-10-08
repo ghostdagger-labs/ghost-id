@@ -31,10 +31,13 @@
         "@ghostid/kaspa": "workspace:*",
         "@ghostid/signaling-protocol": "workspace:*",
         "@ghostid/theme-ghost": "workspace:*",
+        "@ghostid/theme-orrery": "workspace:*",
+        "@ghostid/ui-contract": "workspace:*",
         "@ghostid/vue": "workspace:*",
         "@lucide/vue": "1.44.0",
         "@tauri-apps/api": "2.8.0",
         "jsqr": "1.4.0",
+        "lucide-vue-next": "0.460.0",
         "uqr": "0.1.3",
         "vue": "3.5.21",
       },
@@ -97,6 +100,18 @@
       "name": "@ghostid/theme-ghost",
       "version": "0.1.0",
       "dependencies": {
+        "@ghostid/ui-contract": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "5.9.3",
+        "vitest": "5.0.0",
+      },
+    },
+    "packages/theme-orrery": {
+      "name": "@ghostid/theme-orrery",
+      "version": "0.1.0",
+      "dependencies": {
+        "@ghostid/theme-ghost": "workspace:*",
         "@ghostid/ui-contract": "workspace:*",
       },
       "devDependencies": {
@@ -242,6 +257,8 @@
     "@ghostid/signaling-service": ["@ghostid/signaling-service@workspace:services/signaling"],
 
     "@ghostid/theme-ghost": ["@ghostid/theme-ghost@workspace:packages/theme-ghost"],
+
+    "@ghostid/theme-orrery": ["@ghostid/theme-orrery@workspace:packages/theme-orrery"],
 
     "@ghostid/ui-contract": ["@ghostid/ui-contract@workspace:packages/ui-contract"],
 
@@ -686,6 +703,8 @@
     "lodash.startcase": ["lodash.startcase@4.4.0", "", {}, "sha512-+WKqsK294HMSc2jEbNgpHpd0JfIBhp7rEV4aqXWqFr6AlXov+SlcgB1Fv01y2kGe3Gc8nMW7VA0SrGuSkRfIEg=="],
 
     "lru-cache": ["lru-cache@10.4.3", "", {}, "sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ=="],
+
+    "lucide-vue-next": ["lucide-vue-next@0.460.0", "", { "peerDependencies": { "vue": ">=3.0.1" } }, "sha512-IhM1tm3gPhc3u6RagNra4W6Oe48Mz0l3fAJzk0oSLzsRQqt3WU3XiX5ngRyjIs8fzCtvgzu7fC6Qk7XVhS00DQ=="],
 
     "magic-string": ["magic-string@1.3.1", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-rm91zr2Ou+XueDTohjQQjdQEcYM6zVi8KVUCG8Ec3vHwUEKrhSdCNyfuIywkA6hcCAteIn0ZOtAHA6eGpiX+Pg=="],
 

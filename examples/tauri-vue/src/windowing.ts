@@ -11,7 +11,8 @@ export interface WorkbenchSettings {
   readonly seedReveal: "grid" | "sheet" | "one-at-a-time";
   readonly verification: "type" | "place";
   readonly unlock: "card" | "split" | "focus";
-  readonly terminology: "identity" | "wallet" | "profile";
+  readonly terminology: "theme" | "identity" | "wallet" | "profile";
+  readonly themeName: "ghost" | "orrery";
   readonly theme: "light" | "dark";
   readonly accent: "spruce" | "teal" | "indigo" | "plum";
   readonly network: "kaspa:mainnet" | "kaspa:testnet-10";
@@ -31,7 +32,8 @@ export const DEFAULT_WORKBENCH_SETTINGS: WorkbenchSettings = Object.freeze({
   seedReveal: "grid",
   verification: "place",
   unlock: "card",
-  terminology: "identity",
+  terminology: "theme",
+  themeName: "ghost",
   theme: "light",
   accent: "spruce",
   network: "kaspa:testnet-10",
@@ -51,6 +53,7 @@ const SETTINGS_KEYS = Object.freeze([
   "verification",
   "unlock",
   "terminology",
+  "themeName",
   "theme",
   "accent",
   "network",
@@ -94,7 +97,9 @@ export function parseWorkbenchLocation(search: string): {
       verification: readChoice(params, "verification", ["type", "place"] as const) ?? "place",
       unlock: readChoice(params, "unlock", ["card", "split", "focus"] as const) ?? "card",
       terminology:
-        readChoice(params, "terminology", ["identity", "wallet", "profile"] as const) ?? "identity",
+        readChoice(params, "terminology", ["theme", "identity", "wallet", "profile"] as const) ??
+        "theme",
+      themeName: readChoice(params, "themeName", ["ghost", "orrery"] as const) ?? "ghost",
       theme: readChoice(params, "theme", ["light", "dark"] as const) ?? "light",
       accent:
         readChoice(params, "accent", ["spruce", "teal", "indigo", "plum"] as const) ?? "spruce",

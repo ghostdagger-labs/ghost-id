@@ -127,6 +127,7 @@ packages/                 Packable public libraries
   signaling-protocol/     Shared link and relay wire contracts
   vue/                    Headless Vue 3 bindings and components
   theme-ghost/            Official preset and separately imported layered CSS
+  theme-orrery/           Orrery light/dark brand theme, Geist fonts, and voice
 services/signaling/       Self-hostable Bun WebSocket introduction relay
 examples/tauri-vue/       Private Tauri 2/Vue 3 test workbench
 website/                  Public Vue 3 landing page and bundled UI prototype

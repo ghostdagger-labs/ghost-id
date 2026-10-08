@@ -1,3 +1,4 @@
+import { orreryIcons, orreryIconsKey } from "./orrery-icons.js";
 import {
   ArrowRight,
   ChevronRight,
@@ -13,7 +14,7 @@ import {
   Trash2,
   TriangleAlert
 } from "@lucide/vue";
-import { defineComponent, h, type Component, type PropType } from "vue";
+import { defineComponent, h, inject, type Component, type PropType } from "vue";
 
 const icons = {
   arrow: ArrowRight,
@@ -45,11 +46,12 @@ export const PrototypeIcon = defineComponent({
     size: { type: Number, default: 17 }
   },
   setup(props, { attrs }) {
+    const useOrrery = inject(orreryIconsKey);
     return () =>
-      h(icons[props.name], {
+      h((useOrrery?.value ? orreryIcons : icons)[props.name], {
         ...attrs,
         size: props.size,
-        strokeWidth: 2,
+        strokeWidth: useOrrery?.value ? 1.75 : 2,
         absoluteStrokeWidth: false,
         "aria-hidden": "true",
         focusable: "false",

@@ -1,4 +1,5 @@
 import {
+  useGhostId,
   AutoLockSettings,
   AwaitingDevice,
   BackupPrompt,
@@ -33,11 +34,15 @@ import {
   type IdentitySummaryLike
 } from "@ghostid/vue";
 import { deriveIdentityMaterial } from "@ghostid/core";
-import { defineComponent, h, type Component } from "vue";
+import { defineComponent, h, inject, type Component } from "vue";
+
+import { OrreryMark, orreryIconsKey } from "./orrery-icons.js";
 
 export const GalleryBoot = defineComponent({
   name: "GhostIdGalleryBoot",
   setup() {
+    const orrery = inject(orreryIconsKey);
+    const { config } = useGhostId();
     return () =>
       h(
         "section",
@@ -48,8 +53,18 @@ export const GalleryBoot = defineComponent({
           "aria-live": "polite"
         },
         [
-          h("div", { "data-ghostid-part": "boot-mark", "aria-hidden": "true" }, "G"),
-          h("p", { role: "status" }, "Reading identities stored on this device…")
+          h(
+            "div",
+            { "data-ghostid-part": "boot-mark", "aria-hidden": "true" },
+            orrery?.value ? h(OrreryMark) : "G"
+          ),
+          h(
+            "p",
+            { role: "status" },
+            orrery?.value
+              ? `Reading ${config.terminology.identities} stored on this device…`
+              : "Reading identities stored on this device…"
+          )
         ]
       );
   }
@@ -59,14 +74,19 @@ export const GalleryCorruptKeystore = defineComponent({
   name: "GhostIdGalleryCorruptKeystore",
   emits: ["restore", "all-identities"],
   setup(_props, { emit, slots }) {
+    const orrery = inject(orreryIconsKey);
+    const { config } = useGhostId();
     return () =>
       h(
         ScreenFrame,
         {
           part: "keystore-malformed",
-          title: "This identity file couldn't be read.",
-          description:
-            "The stored header is structurally malformed, so GhostID rejected it before trying your password. Browser storage for this app may have been damaged or partially cleared. Nothing here can repair the file.",
+          title: orrery?.value
+            ? `This ${config.terminology.identity} file could not be read.`
+            : "This identity file couldn't be read.",
+          description: orrery?.value
+            ? "The saved file is damaged or incomplete. Use your recovery phrase to restore access."
+            : "The stored header is structurally malformed, so GhostID rejected it before trying your password. Browser storage for this app may have been damaged or partially cleared. Nothing here can repair the file.",
           state: "error"
         },
         {
@@ -91,8 +111,13 @@ export const GalleryCorruptKeystore = defineComponent({
             ),
           default: () => [
             h("p", { role: "note", "data-ghostid-part": "keystore-recovery" }, [
-              h("strong", "Your identity is not lost"),
-              " — it lives in your seed phrase, not in this file. Restore it here and you'll be back exactly where you were."
+              h(
+                "strong",
+                orrery?.value ? "Use your recovery phrase." : "Your identity is not lost"
+              ),
+              orrery?.value
+                ? " Import the words from your written copy. Keep your screen private while you do this."
+                : " — it lives in your seed phrase, not in this file. Restore it here and you'll be back exactly where you were."
             ]),
             h(
               "code",
@@ -108,7 +133,8 @@ export const GalleryCorruptKeystore = defineComponent({
                 intent: "primary",
                 onClick: () => emit("restore")
               },
-              () => "Restore from my seed phrase"
+              () =>
+                orrery?.value ? config.copy.strings.typeSeedInstead : "Restore from my seed phrase"
             ),
             h(
               GhostIdButton,
@@ -117,7 +143,7 @@ export const GalleryCorruptKeystore = defineComponent({
                 intent: "secondary",
                 onClick: () => emit("all-identities")
               },
-              () => "All identities"
+              () => (orrery?.value ? config.copy.actions.allIdentities : "All identities")
             )
           ]
         }

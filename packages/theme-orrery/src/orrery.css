@@ -1,0 +1,637 @@
+/* Orrery Style Guide v1. Palette values are deliberately preserved exactly. */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./fonts/geist-latin-300-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("./fonts/geist-mono-latin-400-500.woff2") format("woff2");
+}
+[data-ghostid-theme="orrery"] {
+  color-scheme: light;
+  --ghostid-font-interface: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --ghostid-font-data: "Geist Mono", ui-monospace, Menlo, monospace;
+  --ghostid-color-shell: #f3f1ec;
+  --ghostid-color-surface: #ffffff;
+  --ghostid-color-paper: #f8f6f1;
+  --ghostid-color-field: #f3f1ec;
+  --ghostid-color-text: #16151a;
+  --ghostid-color-text-secondary: #5b5953;
+  --ghostid-color-text-muted: #7c7973;
+  --ghostid-color-border: rgba(20, 18, 12, 0.08);
+  --ghostid-color-border-soft: rgba(20, 18, 12, 0.08);
+  --ghostid-color-border-strong: rgba(20, 18, 12, 0.15);
+  --ghostid-color-accent: oklch(0.52 0.18 300);
+  --ghostid-color-accent-subtle: oklch(0.52 0.18 300 / 0.09);
+  --ghostid-color-on-accent: var(--ghostid-color-shell);
+  --ghostid-color-consequence: oklch(0.55 0.13 70);
+  --ghostid-color-consequence-subtle: oklch(0.55 0.13 70 / 0.1);
+  --ghostid-color-on-consequence: var(--ghostid-color-shell);
+  --ghostid-color-danger: oklch(0.55 0.19 25);
+  --ghostid-color-danger-subtle: oklch(0.55 0.19 25 / 0.1);
+  --ghostid-color-on-danger: var(--ghostid-color-shell);
+  --orrery-positive: oklch(0.52 0.13 155);
+  --orrery-positive-soft: oklch(0.52 0.13 155 / 0.1);
+  --ghostid-color-titlebar: #ece9e2;
+  --ghostid-color-chrome: #f3f1ec;
+  --ghostid-color-focus-ring: var(--ghostid-color-accent);
+  --ghostid-radius-sm: 7px;
+  --ghostid-radius-md: 10px;
+  --ghostid-radius-lg: 18px;
+  --ghostid-shadow-surface: 0 30px 80px rgba(30, 25, 10, 0.18);
+  --ghostid-shadow-control: none;
+  --ghostid-control-min-size: 46px;
+  --ghostid-field-min-size: 42px;
+  --ghostid-screen-width: 35rem;
+  --ghostid-screen-width-wide: 44rem;
+  --ghostid-space-unit: 4px;
+  --ghostid-motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--ghostid-color-shell);
+}
+[data-ghostid-theme="orrery"][data-ghostid-color-scheme="dark"] {
+  color-scheme: dark;
+  --ghostid-color-shell: #0a0a0c;
+  --ghostid-color-surface: #141418;
+  --ghostid-color-paper: #1b1b21;
+  --ghostid-color-field: #0a0a0c;
+  --ghostid-color-text: #eeece7;
+  --ghostid-color-text-secondary: #a6a49e;
+  --ghostid-color-text-muted: #7a7873;
+  --ghostid-color-border: rgba(255, 255, 255, 0.07);
+  --ghostid-color-border-soft: rgba(255, 255, 255, 0.07);
+  --ghostid-color-border-strong: rgba(255, 255, 255, 0.13);
+  --ghostid-color-accent: oklch(0.74 0.15 300);
+  --ghostid-color-accent-subtle: oklch(0.74 0.15 300 / 0.13);
+  --ghostid-color-consequence: oklch(0.82 0.13 85);
+  --ghostid-color-consequence-subtle: oklch(0.82 0.13 85 / 0.1);
+  --ghostid-color-danger: oklch(0.7 0.17 25);
+  --ghostid-color-danger-subtle: oklch(0.7 0.17 25 / 0.12);
+  --orrery-positive: oklch(0.78 0.14 155);
+  --orrery-positive-soft: oklch(0.78 0.14 155 / 0.12);
+  --ghostid-color-titlebar: #0f0f12;
+  --ghostid-color-chrome: #0a0a0c;
+  --ghostid-shadow-surface: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-screen] {
+  animation: orrery-rise 420ms var(--ghostid-motion-ease) both;
+}
+[data-ghostid-theme="orrery"]
+  :is(h1, h2, h3, [data-ghostid-part="screen-title"], [data-ghostid-part="action-title"]) {
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: -0.03em;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="screen-title"] {
+  font-size: 28px;
+  line-height: 1.1;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-screen="welcome"] [data-ghostid-part="screen-title"] {
+  font-size: clamp(28px, 7vw, 44px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="screen-description"], [data-ghostid-part="action-description"]) {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ghostid-color-text-secondary);
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="step-label"],
+    [data-ghostid-part="screen-eyebrow"],
+    [data-ghostid-part="reveal-eyebrow"]
+  ) {
+  font: 500 11px/1.4 var(--ghostid-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    code,
+    [data-ghostid-part="address"],
+    [data-ghostid-part="seed-word"],
+    [data-ghostid-part="sas-word"]
+  ) {
+  font-family: var(--ghostid-font-data);
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="welcome-mark"] {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  box-shadow: 0 0 50px var(--ghostid-color-accent-subtle);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="welcome-mark"] svg {
+  width: 30px;
+  height: 30px;
+}
+[data-ghostid-theme="orrery"] button {
+  font-family: var(--ghostid-font-interface);
+  border-radius: 10px;
+  box-shadow: none;
+  transition:
+    transform 150ms ease,
+    filter 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+  text-transform: none;
+  letter-spacing: normal;
+}
+[data-ghostid-theme="orrery"] button:hover:not(:disabled) {
+  filter: none;
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="primary"]:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+[data-ghostid-theme="orrery"] button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="primary"] {
+  min-block-size: 46px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-color: transparent;
+  background: var(--ghostid-color-accent);
+  color: var(--ghostid-color-on-accent);
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="secondary"] {
+  min-block-size: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ghostid-color-border-strong);
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="quiet"],
+[data-ghostid-theme="orrery"] [data-ghostid-part="cancel-button"] {
+  min-block-size: 34px;
+  border-radius: 9px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ghostid-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="danger"] {
+  min-block-size: 40px;
+  padding: 0 16px;
+  color: var(--ghostid-color-danger);
+  border: 1px solid var(--ghostid-color-danger);
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="secondary"]:hover:not(:disabled) {
+  border-color: var(--ghostid-color-text-muted);
+}
+[data-ghostid-theme="orrery"] :where(button)[data-intent="quiet"]:hover:not(:disabled),
+[data-ghostid-theme="orrery"] [data-ghostid-part="cancel-button"]:hover:not(:disabled) {
+  background: var(--ghostid-color-border);
+  color: var(--ghostid-color-text);
+}
+[data-ghostid-theme="orrery"]
+  button:is(
+    [data-ghostid-part="continue-button"],
+    [data-ghostid-part="done-button"],
+    [data-ghostid-part="complete-button"]
+  ) {
+  background: var(--ghostid-color-text);
+  color: var(--ghostid-color-shell);
+  border-color: transparent;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-screen="welcome"]
+  [data-ghostid-part="continue-button"] {
+  background: var(--ghostid-color-accent);
+  color: var(--ghostid-color-on-accent);
+}
+[data-ghostid-theme="orrery"] button:disabled {
+  opacity: 0.5;
+  filter: none;
+  transform: none;
+}
+[data-ghostid-theme="orrery"]
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  min-block-size: 42px;
+  font-family: var(--ghostid-font-interface);
+  font-weight: 400;
+  border: 1px solid var(--ghostid-color-border-strong);
+  border-radius: 10px;
+  background: var(--ghostid-color-field);
+  color: var(--ghostid-color-text);
+  font-size: 14px;
+  padding-inline-start: 12px;
+}
+/* Match pointer and keyboard focus; keep specificity above the resting field rule. */
+[data-ghostid-theme="orrery"]
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus {
+  outline: none;
+  border-color: var(--ghostid-color-accent);
+  box-shadow: 0 0 0 3px var(--ghostid-color-accent-subtle);
+}
+[data-ghostid-theme="orrery"] input::placeholder {
+  opacity: 1;
+  color: var(--ghostid-color-text-muted);
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="seed-word"], [data-ghostid-part="seed-input-control"]) {
+  border-radius: 9px;
+  background: var(--ghostid-color-paper);
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="action-icon"], [data-ghostid-part="identity-avatar"]) {
+  border-radius: 10px;
+  color: var(--ghostid-color-accent);
+  background: var(--ghostid-color-accent-subtle);
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="welcome-warning"],
+    [data-ghostid-part="backup-notice"],
+    [data-ghostid-part="reveal-warning"],
+    [data-ghostid-part="password-warning"],
+    [data-ghostid-part="auto-lock-option"]
+  ) {
+  border-radius: 12px;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="welcome-warning"],
+    [data-ghostid-part="reveal-warning"],
+    [data-ghostid-part="password-warning"]
+  ) {
+  border-color: var(--ghostid-color-consequence);
+  background: var(--ghostid-color-consequence-subtle);
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="result-indicator"]:is(
+    [data-terminal-state="success"],
+    [data-state="success"]
+  ) {
+  color: var(--orrery-positive);
+  background: var(--orrery-positive-soft);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="step-segment"][data-state="complete"] {
+  background: var(--ghostid-color-text);
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="waiting-pulse"], [data-ghostid-part="waiting-indicator"]) {
+  animation: orrery-spin 900ms linear infinite;
+  border-radius: 50%;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="flow-loading"]::before {
+  animation: orrery-spin 900ms linear infinite;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part] svg:not([data-ghostid-qr]) {
+  stroke-width: 1.75;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="welcome-mark"] svg {
+  stroke-width: 2;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-word-input"] {
+  font: 400 13px/1.5 var(--ghostid-font-data);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-entry-status"][data-state="valid"] {
+  color: var(--orrery-positive);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="unlock-form"][data-variant="split"] {
+  background: var(--ghostid-color-paper);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="waiting-indicator"] {
+  background: transparent;
+  border: 2px solid var(--ghostid-color-accent-subtle);
+  border-top-color: var(--ghostid-color-accent);
+  animation: orrery-spin 900ms linear infinite;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="waiting-pulse"] {
+  display: none;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-screen] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="setup-summary"] :is(dd, code) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-ghostid-theme="orrery"] :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+  block-size: 42px;
+  padding-block: 0;
+}
+/* Cards sit on the ground colour. Last-used metadata is not a selected state. */
+[data-ghostid-theme="orrery"] [data-ghostid-part="identity-card"] {
+  grid-template-columns: 34px minmax(0, 1fr) 15px;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ghostid-color-border);
+  border-radius: 12px;
+  background: var(--ghostid-color-surface);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="identity-card"]:hover:not(:disabled) {
+  border-color: var(--ghostid-color-accent);
+  background: var(--ghostid-color-paper);
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="identity-avatar"], [data-ghostid-part="action-icon"]) {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  font-weight: 500;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="identity-card"]
+  [data-ghostid-part="identity-name"] {
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="address-preview"], [data-ghostid-part="address"]) {
+  font: 400 12.5px/1.5 var(--ghostid-font-data);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="last-used-badge"] {
+  border-radius: 7px;
+  font-weight: 500;
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="identity-chevron"], [data-ghostid-part="action-chevron"]) {
+  color: var(--ghostid-color-text-muted);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="identity-chevron"] svg {
+  inline-size: 15px;
+  block-size: 15px;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-screen="enter-password"][data-variant="focus"]
+  [data-ghostid-part="identity-avatar"] {
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 18px;
+  box-shadow: none;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="action-list"],
+    [data-ghostid-part="auto-lock-options"],
+    [data-ghostid-part="identity-list"]
+  ) {
+  gap: 12px;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="action-list"] button,
+[data-ghostid-theme="orrery"] [data-ghostid-part="auto-lock-option"] {
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 14px;
+  border: 1.5px solid var(--ghostid-color-border-strong);
+  border-radius: 12px;
+  background: var(--ghostid-color-surface);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="action-list"] button {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="action-icon"] svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+[data-ghostid-theme="orrery"]
+  :is([data-ghostid-part="action-title"], [data-ghostid-part="auto-lock-option-label"]) {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="action-description"],
+    [data-ghostid-part="auto-lock-option-description"]
+  ) {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="action-list"] button:hover:not(:disabled),
+[data-ghostid-theme="orrery"] [data-ghostid-part="auto-lock-option"][data-state="selected"] {
+  border-color: var(--ghostid-color-accent);
+  background: var(--ghostid-color-paper);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="auto-lock-option"]:has(:focus-visible) {
+  outline: 2px solid var(--ghostid-color-accent);
+  outline-offset: 3px;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="setup-summary"],
+    [data-ghostid-part="identity-public-data"],
+    [data-ghostid-part="seed-surface"],
+    [data-ghostid-part="revealed-seed-surface"]
+  ) {
+  border: 1px solid var(--ghostid-color-border);
+  border-radius: 12px;
+  background: var(--ghostid-color-surface);
+  box-shadow: none;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="management-actions"] button {
+  padding: 14px;
+  border: 1px solid var(--ghostid-color-border);
+  border-radius: 12px;
+  background: var(--ghostid-color-surface);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="management-actions"] button:hover:not(:disabled) {
+  background: var(--ghostid-color-paper);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="management-actions"] [data-intent="danger"] {
+  border-color: var(--ghostid-color-danger);
+  background: transparent;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="management-actions"]
+  [data-intent="danger"]
+  [data-ghostid-part="management-action-heading"] {
+  color: var(--ghostid-color-danger);
+}
+/* Numbered entry fields have one border and focus ring, around the entire control. */
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-input-control"] {
+  min-block-size: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ghostid-color-border-strong);
+  border-radius: 10px;
+  background: var(--ghostid-color-field);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-input-control"]:focus-within {
+  border-color: var(--ghostid-color-accent);
+  box-shadow: 0 0 0 3px var(--ghostid-color-accent-subtle);
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="seed-input-item"]:is([data-invalid="true"], [data-match="false"])
+  [data-ghostid-part="seed-input-control"] {
+  border-color: var(--ghostid-color-danger);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-input-control"] input {
+  min-block-size: 0;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: 13.5px;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="field-label"] {
+  gap: 6px;
+  color: var(--ghostid-color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="password-field"] input {
+  padding-inline-end: 108px;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="unlock-password-control"] input {
+  padding-inline-end: 108px;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="password-field"]
+  [data-ghostid-part="reveal-toggle"] {
+  min-block-size: 30px;
+  inset-block-end: 6px;
+  text-decoration: none;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-grid"][data-variant="grid"] {
+  gap: 6px;
+}
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="seed-grid"][data-variant="grid"]
+  [data-ghostid-part="seed-word"] {
+  min-block-size: 38px;
+  padding: 0 10px;
+  gap: 8px;
+  border: 1px solid var(--ghostid-color-border);
+  border-radius: 9px;
+  background: var(--ghostid-color-paper);
+  font-size: 13px;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-word-number"] {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--ghostid-color-text-muted);
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="seed-cover"] [data-ghostid-part="reveal-toggle"],
+[data-ghostid-theme="orrery"]
+  [data-ghostid-part="seed-navigation"]
+  [data-ghostid-part="next-word-button"] {
+  min-block-size: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--ghostid-color-accent);
+  color: var(--ghostid-color-on-accent);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="backup-notices"] {
+  gap: 12px;
+  border: 0;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="backup-notice"] {
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="welcome-warning"],
+    [data-ghostid-part="reveal-warning"],
+    [data-ghostid-part="password-warning"],
+    [data-ghostid-part="clone-warning"]
+  ) {
+  padding: 12px 14px;
+  border: 1px solid var(--ghostid-color-consequence);
+  border-radius: 12px;
+  color: var(--ghostid-color-text-secondary);
+  background: var(--ghostid-color-consequence-subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="welcome-warning"],
+    [data-ghostid-part="reveal-warning"],
+    [data-ghostid-part="password-warning"],
+    [data-ghostid-part="clone-warning"]
+  )
+  strong {
+  color: var(--ghostid-color-text);
+  font-weight: 600;
+}
+[data-ghostid-theme="orrery"]
+  :is(
+    [data-ghostid-part="welcome-warning"],
+    [data-ghostid-part="reveal-warning"],
+    [data-ghostid-part="password-warning"],
+    [data-ghostid-part="clone-warning"]
+  )
+  svg {
+  color: var(--ghostid-color-consequence);
+  inline-size: 16px;
+  block-size: 16px;
+}
+[data-ghostid-theme="orrery"] [data-ghostid-part="step-indicator"] {
+  color: var(--ghostid-color-text-muted);
+  font: 500 11px/1.4 var(--ghostid-font-data);
+  letter-spacing: 0.12em;
+}
+@keyframes orrery-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes orrery-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orrery-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ghostid-theme="orrery"] *,
+  [data-ghostid-theme="orrery"] *::before,
+  [data-ghostid-theme="orrery"] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-ghostid-theme="orrery"] [data-ghostid-screen] {
+    animation: orrery-fade 200ms ease both !important;
+  }
+  [data-ghostid-theme="orrery"] button:active:not(:disabled) {
+    transform: none;
+  }
+}

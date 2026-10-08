@@ -42,10 +42,11 @@ const screenshotOptions = {
 };
 
 async function waitForStableRendering(page: Page): Promise<void> {
+  await expect(page.locator(".preview-frame")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("margin", "0px");
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  await expect(page.locator(".preview-frame")).toBeVisible();
   await page.mouse.move(1, 1);
 }
 

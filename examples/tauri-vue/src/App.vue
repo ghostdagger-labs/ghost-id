@@ -10,10 +10,24 @@ import {
   type GhostIdUiConfig
 } from "@ghostid/vue";
 import { kaspaContent } from "@ghostid/kaspa/presentation";
+import { orreryTheme } from "@ghostid/theme-orrery";
+import { mergeGhostIdContent } from "@ghostid/ui-contract";
+import {
+  OrreryMark,
+  OrreryCreateIcon,
+  OrreryImportIcon,
+  OrreryLinkIcon,
+  orreryIconsKey
+} from "./orrery-icons.js";
 import { ghostTheme } from "@ghostid/theme-ghost";
-import { KeyRound, Keyboard, Smartphone } from "@lucide/vue";
+import {
+  KeyRound as GhostKeyRound,
+  Keyboard as GhostKeyboard,
+  Smartphone as GhostSmartphone
+} from "@lucide/vue";
 import {
   computed,
+  provide,
   markRaw,
   nextTick,
   onBeforeUnmount,
@@ -55,12 +69,13 @@ import {
 
 type Preview = "desktop" | "mobile";
 
-const TERMINOLOGY_PLURALS: Readonly<Record<WorkbenchSettings["terminology"], string>> =
-  Object.freeze({
-    identity: "identities",
-    wallet: "wallets",
-    profile: "profiles"
-  });
+const TERMINOLOGY_PLURALS: Readonly<
+  Record<Exclude<WorkbenchSettings["terminology"], "theme">, string>
+> = Object.freeze({
+  identity: "identities",
+  wallet: "wallets",
+  profile: "profiles"
+});
 
 interface GalleryRailGroup {
   readonly title: string;
@@ -170,7 +185,15 @@ const preview = ref<Preview>(initialSettings.preview);
 const seedReveal = ref<"grid" | "sheet" | "one-at-a-time">(initialSettings.seedReveal);
 const verification = ref<"type" | "place">(initialSettings.verification);
 const unlock = ref<"card" | "split" | "focus">(initialSettings.unlock);
-const terminology = ref<"identity" | "wallet" | "profile">(initialSettings.terminology);
+const terminology = ref<WorkbenchSettings["terminology"]>(initialSettings.terminology);
+const showPresentationControls = ref(false);
+const themeName = ref(initialSettings.themeName);
+const selectedTheme = computed(() => (themeName.value === "orrery" ? orreryTheme : ghostTheme));
+const useOrrery = computed(() => themeName.value === "orrery");
+provide(orreryIconsKey, useOrrery);
+const KeyRound = computed(() => (useOrrery.value ? OrreryCreateIcon : GhostKeyRound));
+const Keyboard = computed(() => (useOrrery.value ? OrreryImportIcon : GhostKeyboard));
+const Smartphone = computed(() => (useOrrery.value ? OrreryLinkIcon : GhostSmartphone));
 const theme = ref<"light" | "dark">(initialSettings.theme);
 const accent = ref<"spruce" | "teal" | "indigo" | "plum">(initialSettings.accent);
 const network = ref<"kaspa:mainnet" | "kaspa:testnet-10">(initialSettings.network);
@@ -251,16 +274,23 @@ const uiConfig = computed<GhostIdUiConfig>(() => ({
   seedReveal: seedReveal.value,
   verification: verification.value,
   unlock: unlock.value,
-  terminology: {
-    identity: terminology.value,
-    identities: TERMINOLOGY_PLURALS[terminology.value]
-  },
+  ...(terminology.value === "theme"
+    ? {}
+    : {
+        terminology: {
+          identity: terminology.value,
+          identities: TERMINOLOGY_PLURALS[terminology.value]
+        }
+      }),
   autoLockOptions: prototypeAutoLockOptions,
   qr: workbenchQrAdapter,
   scanner
 }));
 
-const galleryProps = computed<Record<string, unknown>>(() => {
+const presentation = computed(() =>
+  mergeGhostIdContent([selectedTheme.value.content, kaspaContent.content, uiConfig.value])
+);
+const rawGalleryProps = computed<Record<string, unknown>>(() => {
   const common = {
     busy: visualState.value === "busy",
     error:
@@ -269,6 +299,11 @@ const galleryProps = computed<Record<string, unknown>>(() => {
         : undefined,
     ...(galleryProgress[screenName.value as keyof typeof galleryProgress] ?? {})
   };
+  if (useOrrery.value && "stepLabel" in common && typeof common.stepLabel === "string") {
+    common.stepLabel = common.stepLabel
+      .replace("Your seed phrase", "Recovery phrase")
+      .replace("Stop and check", "Compare words");
+  }
   switch (screenName.value) {
     case "GenerateSeed":
       return { ...common, words: fixtureWords.value };
@@ -410,6 +445,15 @@ const galleryProps = computed<Record<string, unknown>>(() => {
   }
 });
 
+const galleryProps = computed(() => {
+  const props = { ...rawGalleryProps.value };
+  if (useOrrery.value) {
+    delete props.title;
+    delete props.progressLabel;
+  }
+  return props;
+});
+
 const galleryListeners: Record<string, (...args: unknown[]) => void> = {
   "update:wordCount": (value) => {
     if (value === 12 || value === 24) wordCount.value = value;
@@ -524,6 +568,7 @@ function currentWorkbenchSettings(): WorkbenchSettings {
     verification: verification.value,
     unlock: unlock.value,
     terminology: terminology.value,
+    themeName: themeName.value,
     theme: theme.value,
     accent: accent.value,
     network: network.value,
@@ -556,6 +601,11 @@ async function launchExperience() {
 }
 
 function handlePreferencesShortcut(event: KeyboardEvent) {
+  if (appRoute === "experience" && event.altKey && event.code === "KeyT") {
+    event.preventDefault();
+    showPresentationControls.value = !showPresentationControls.value;
+    return;
+  }
   if (appRoute !== "experience" || (!event.metaKey && !event.ctrlKey) || event.key !== ",") return;
   event.preventDefault();
   void focusConfigurationWindow();
@@ -629,6 +679,9 @@ async function remount() {
   }
 }
 
+watch([themeName, theme, accent, terminology], () => {
+  if (appRoute === "experience") history.replaceState(null, "", experienceUrl.value);
+});
 watch(wordCount, () => {
   phraseInput.value = fixtureWords.value;
 });
@@ -660,13 +713,37 @@ onBeforeUnmount(() => {
     :data-shell-accent="accent"
     :data-route="appRoute"
   >
+    <section
+      v-if="showPresentationControls"
+      class="presentation-controls"
+      aria-label="Preview appearance"
+    >
+      <label
+        >Theme<select v-model="themeName">
+          <option value="ghost">Ghost</option>
+          <option value="orrery">Orrery</option>
+        </select></label
+      >
+      <label
+        >Appearance<select v-model="theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label
+      >
+      <button type="button" @click="showPresentationControls = false">
+        Close appearance controls
+      </button>
+    </section>
     <aside class="workbench-controls" aria-label="Workbench configuration">
       <header class="workbench-brand">
         <span class="workbench-brand__mark" aria-hidden="true">G</span>
         <div class="workbench-brand__copy">
           <p>GhostID package workbench</p>
           <h1>Configure Ledger Desk</h1>
-          <span>Exercise the real packages under the conditions your app will use.</span>
+          <span
+            >Exercise the real packages under the conditions your app will use. Press Alt+T in a
+            preview to switch appearance without restarting.</span
+          >
         </div>
         <span class="workbench-brand__tag">Workbench</span>
       </header>
@@ -685,13 +762,22 @@ onBeforeUnmount(() => {
       </fieldset>
 
       <fieldset class="segment-group">
+        <legend>Theme</legend>
+        <div class="segmented">
+          <label><input v-model="themeName" type="radio" value="ghost" /><span>Ghost</span></label>
+          <label
+            ><input v-model="themeName" type="radio" value="orrery" /><span>Orrery</span></label
+          >
+        </div>
+      </fieldset>
+      <fieldset class="segment-group">
         <legend>Appearance</legend>
         <div class="segmented">
           <label><input v-model="theme" type="radio" value="light" /><span>Light</span></label>
           <label><input v-model="theme" type="radio" value="dark" /><span>Dark</span></label>
         </div>
       </fieldset>
-      <fieldset class="segment-group">
+      <fieldset v-if="!useOrrery" class="segment-group">
         <legend>Accent</legend>
         <div class="segmented segmented--four">
           <label><input v-model="accent" type="radio" value="spruce" /><span>Spruce</span></label>
@@ -824,6 +910,7 @@ onBeforeUnmount(() => {
         <summary>App configuration</summary>
         <label
           >Terminology<select v-model="terminology">
+            <option value="theme">Theme default</option>
             <option value="identity">Identity</option>
             <option value="wallet">Wallet</option>
             <option value="profile">Profile</option>
@@ -947,9 +1034,9 @@ onBeforeUnmount(() => {
       <div
         v-else-if="mode !== 'pairing'"
         class="preview-frame"
-        data-ghostid-theme="ghost"
+        :data-ghostid-theme="themeName"
         :data-ghostid-color-scheme="theme"
-        :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+        :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
       >
         <div class="preview-viewport">
           <GhostIdProvider
@@ -957,10 +1044,10 @@ onBeforeUnmount(() => {
             :key="generation"
             :client="liveClient"
             :config="uiConfig"
-            :theme="ghostTheme"
+            :theme="selectedTheme"
             :content="kaspaContent"
             :color-scheme="theme"
-            :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+            :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
             :dispose-on-unmount="false"
             :flow-factories="liveFlowFactories"
           >
@@ -977,12 +1064,13 @@ onBeforeUnmount(() => {
             :key="generation"
             :client="galleryClient"
             :config="uiConfig"
-            :theme="ghostTheme"
+            :theme="selectedTheme"
             :content="kaspaContent"
             :color-scheme="theme"
-            :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+            :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
           >
             <Welcome v-if="screenName === 'Welcome'" v-bind="galleryProps">
+              <template v-if="useOrrery" #mark><OrreryMark /></template>
               <template #actions>
                 <button
                   type="button"
@@ -990,7 +1078,7 @@ onBeforeUnmount(() => {
                   data-intent="primary"
                   @click="screenName = 'ChooseAction'"
                 >
-                  I understand — get started
+                  {{ presentation.copy.strings.welcomeContinue }}
                 </button>
                 <button
                   type="button"
@@ -998,7 +1086,11 @@ onBeforeUnmount(() => {
                   data-intent="quiet"
                   @click="screenName = 'JoinEnterKey'"
                 >
-                  I already have an identity on another device
+                  {{
+                    useOrrery
+                      ? `Link an existing ${presentation.terminology.identity}`
+                      : "I already have an identity on another device"
+                  }}
                 </button>
               </template>
             </Welcome>
@@ -1098,9 +1190,9 @@ onBeforeUnmount(() => {
           v-for="device in ['primary', 'companion'] as const"
           :key="device"
           class="device-preview"
-          data-ghostid-theme="ghost"
+          :data-ghostid-theme="themeName"
           :data-ghostid-color-scheme="theme"
-          :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+          :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
         >
           <header>{{ device === "primary" ? "Device A · sharing" : "Device B · joining" }}</header>
           <div class="preview-frame preview-frame--device">
@@ -1110,10 +1202,10 @@ onBeforeUnmount(() => {
                 :key="`a:${generation}`"
                 :client="liveClient"
                 :config="uiConfig"
-                :theme="ghostTheme"
+                :theme="selectedTheme"
                 :content="kaspaContent"
                 :color-scheme="theme"
-                :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+                :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="liveFlowFactories"
               >
@@ -1130,10 +1222,10 @@ onBeforeUnmount(() => {
                 :key="`b:${generation}`"
                 :client="companionClient"
                 :config="uiConfig"
-                :theme="ghostTheme"
+                :theme="selectedTheme"
                 :content="kaspaContent"
                 :color-scheme="theme"
-                :data-ghostid-accent="accent === 'spruce' ? undefined : accent"
+                :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="companionFlowFactories"
               >
