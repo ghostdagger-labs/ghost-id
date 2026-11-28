@@ -1,7 +1,9 @@
 import { computed, onScopeDispose, readonly, ref, shallowRef, watch, type Ref } from "vue";
+import { isGhostIdError } from "@ghostid/core";
 import { useGhostId } from "./context.js";
 import type {
   FlowBinding,
+  FlowBindingOptions,
   FlowControllerLike,
   FlowKind,
   GhostIdFlowActionByKind,
@@ -17,7 +19,8 @@ function stopSubscription(subscription: (() => void) | { unsubscribe(): void } |
 
 function bindFlow<Snapshot, Action>(
   kind: FlowKind,
-  explicit?: FlowControllerLike<Snapshot, Action>
+  explicit?: FlowControllerLike<Snapshot, Action>,
+  options: FlowBindingOptions = {}
 ): FlowBinding<Snapshot, Action> {
   const context = useGhostId();
   const factory = context.flowFactories[kind] as
@@ -30,7 +33,13 @@ function bindFlow<Snapshot, Action>(
   const initializationError = shallowRef<unknown>();
   let controller: FlowControllerLike<Snapshot, Action> | undefined;
   let subscription: (() => void) | { unsubscribe(): void } | undefined;
+  let disposed = false;
   const attach = (next: FlowControllerLike<Snapshot, Action>) => {
+    if (disposed) {
+      if (options.ownership !== "borrowed")
+        void Promise.resolve(next.dispose()).catch(() => undefined);
+      return;
+    }
     controller = next;
     state.value = next.snapshot();
     subscription = next.subscribe((snapshot) => {
@@ -58,7 +67,6 @@ function bindFlow<Snapshot, Action>(
   // Keep the public promise rejectable for callers that await it, while ensuring an
   // async factory failure is observed even when a host unmounts before initialization.
   void ready.catch(() => undefined);
-  let disposed = false;
   const dispose = async () => {
     if (disposed) return;
     disposed = true;
@@ -69,8 +77,9 @@ function bindFlow<Snapshot, Action>(
     }
     stopSubscription(subscription);
     subscription = undefined;
-    await controller?.dispose();
+    if (options.ownership !== "borrowed") await controller?.dispose();
     controller = undefined;
+    if (options.ownership === "borrowed") state.value = undefined;
   };
   onScopeDispose(() => void dispose().catch(() => undefined));
   const send = async (action: Action) => {
@@ -81,7 +90,13 @@ function bindFlow<Snapshot, Action>(
     const result = handler
       ? await handler.call(controller, action)
       : await invokeCoreController(kind, controller, action);
-    state.value = controller.snapshot();
+    if (!disposed) {
+      try {
+        state.value = controller.snapshot();
+      } catch (error) {
+        if (!isGhostIdError(error, "DISPOSED")) throw error;
+      }
+    }
     return result;
   };
   return {
@@ -221,40 +236,40 @@ export function useIdentities(): IdentitiesBinding {
 export function useCreateIdentity<
   S = GhostIdFlowSnapshotByKind["create"],
   A = GhostIdFlowActionByKind["create"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("create", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("create", controller, options);
 }
 export function useRestoreIdentity<
   S = GhostIdFlowSnapshotByKind["restore"],
   A = GhostIdFlowActionByKind["restore"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("restore", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("restore", controller, options);
 }
 export function useUnlock<
   S = GhostIdFlowSnapshotByKind["unlock"],
   A = GhostIdFlowActionByKind["unlock"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("unlock", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("unlock", controller, options);
 }
 export function useShareIdentity<
   S = GhostIdFlowSnapshotByKind["share"],
   A = GhostIdFlowActionByKind["share"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("share", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("share", controller, options);
 }
 export function useJoinIdentity<
   S = GhostIdFlowSnapshotByKind["join"],
   A = GhostIdFlowActionByKind["join"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("join", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("join", controller, options);
 }
 
 /** Internal host binding for the controller-backed management flow. */
 export function useIdentityController<
   S = GhostIdFlowSnapshotByKind["identity"],
   A = GhostIdFlowActionByKind["identity"]
->(controller?: FlowControllerLike<S, A>) {
-  return bindFlow("identity", controller);
+>(controller?: FlowControllerLike<S, A>, options: FlowBindingOptions = {}) {
+  return bindFlow("identity", controller, options);
 }
 
 export function useIdentity(id: Ref<string> | string) {

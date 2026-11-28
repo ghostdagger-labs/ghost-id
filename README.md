@@ -14,6 +14,18 @@ Under the hood, that identity is a **seed phrase** — a list of ordinary words 
 
 Everything in GhostID runs in the browser or a client app, and connects **peer-to-peer** wherever possible. Nothing about your identity is stored on a server you don't control.
 
+## Integrate GhostID
+
+In a Vue/Vite application:
+
+```sh
+bun add @ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue
+```
+
+Follow the runnable [client setup](packages/core/README.md) and [Vue integration](packages/vue/README.md#standard-integration). Mount `GhostIdExperience` inside `GhostIdProvider`, request `access`, `switch`, `manage`, `share`, `create`, `restore`, or `join`, and handle its typed completion/cancellation events. Your app controls routes and dialogs; GhostID coordinates its identity screens, prerequisite unlocks, and result acknowledgement. `useGhostIdExperience` provides the same coordinator for custom markup.
+
+Linking is optional and requires relay/ICE configuration. Each client supports one active experience; closing a surface clears its flows while keeping the provider's client available. Standalone controllers and screens remain supported.
+
 ## Getting your identity onto a device — three ways
 
 There are exactly three ways to have your identity present on a device, and keeping them cleanly separated is a design goal. The first makes a brand-new identity; the other two bring an identity you already have onto a new device — and they reach the **same end result** (your identity, encrypted, stored locally), differing only in trust and convenience.

@@ -112,8 +112,13 @@ export const Welcome = defineComponent({
 
 export const ChooseAction = defineComponent({
   name: "GhostIdChooseAction",
-  props: progressProps,
+  props: {
+    ...progressProps,
+    linkingAvailable: { type: Boolean, default: true },
+    showBack: Boolean
+  },
   emits: {
+    back: () => true,
     choose: (action: "create" | "restore" | "link") =>
       ["create", "restore", "link"].includes(action)
   },
@@ -167,7 +172,12 @@ export const ChooseAction = defineComponent({
         ScreenFrame,
         {
           part: "choose-action",
-          title: formatGhostIdCopy(config.copy.strings.chooseActionTitle, config.terminology),
+          title: formatGhostIdCopy(
+            props.linkingAvailable
+              ? config.copy.strings.chooseActionTitle
+              : config.copy.strings.chooseActionTitleWithoutLink,
+            config.terminology
+          ),
           description: formatGhostIdCopy(
             config.copy.strings.chooseActionDescription,
             config.terminology
@@ -188,6 +198,14 @@ export const ChooseAction = defineComponent({
               slots.eyebrow?.() ??
                 formatGhostIdCopy(config.copy.strings.chooseActionEyebrow, config.terminology)
             ),
+          actions: props.showBack
+            ? () =>
+                h(
+                  GhostIdButton,
+                  { part: "back-button", intent: "quiet", onClick: () => emit("back") },
+                  () => config.copy.actions.back
+                )
+            : slots.actions,
           default: () =>
             slots.default?.({
               choose: (action: string) => choose(action as "create" | "restore" | "link")
@@ -213,11 +231,13 @@ export const ChooseAction = defineComponent({
                   config.copy.strings.chooseRestoreTitle,
                   config.copy.strings.chooseRestoreDescription
                 ),
-                actionCard(
-                  "link",
-                  config.copy.strings.chooseLinkTitle,
-                  config.copy.strings.chooseLinkDescription
-                )
+                props.linkingAvailable
+                  ? actionCard(
+                      "link",
+                      config.copy.strings.chooseLinkTitle,
+                      config.copy.strings.chooseLinkDescription
+                    )
+                  : null
               ]
             )
         }
@@ -1303,9 +1323,11 @@ export const SelectIdentity = defineComponent({
   name: "GhostIdSelectIdentity",
   props: {
     ...progressProps,
+    linkingAvailable: { type: Boolean, default: true },
+    showBack: Boolean,
     identities: { type: Array as PropType<readonly IdentitySummaryLike[]>, required: true }
   },
-  emits: ["select", "create", "restore", "link"],
+  emits: ["select", "create", "restore", "link", "back"],
   setup(props, { emit, slots }) {
     const { config } = useGhostId();
     const format = (template: string, values?: Readonly<Record<string, string | number>>) =>
@@ -1410,11 +1432,20 @@ export const SelectIdentity = defineComponent({
                 { part: "restore-action", intent: "secondary", onClick: () => emit("restore") },
                 () => config.copy.actions.restore
               ),
-              h(
-                GhostIdButton,
-                { part: "link-action", intent: "secondary", onClick: () => emit("link") },
-                () => config.copy.actions.link
-              )
+              props.linkingAvailable
+                ? h(
+                    GhostIdButton,
+                    { part: "link-action", intent: "secondary", onClick: () => emit("link") },
+                    () => config.copy.actions.link
+                  )
+                : null,
+              props.showBack
+                ? h(
+                    GhostIdButton,
+                    { part: "back-button", intent: "quiet", onClick: () => emit("back") },
+                    () => config.copy.actions.back
+                  )
+                : null
             ]
         }
       );
@@ -1425,6 +1456,7 @@ export const EnterPassword = defineComponent({
   name: "GhostIdEnterPassword",
   props: {
     ...progressProps,
+    linkingAvailable: { type: Boolean, default: true },
     identity: { type: Object as PropType<IdentitySummaryLike>, required: true },
     identities: {
       type: Array as PropType<readonly IdentitySummaryLike[]>,
@@ -1539,18 +1571,20 @@ export const EnterPassword = defineComponent({
                   },
                   () => config.copy.actions.restore
                 ),
-                h(
-                  GhostIdButton,
-                  {
-                    part: "link-action",
-                    intent: "secondary",
-                    onClick: () => {
-                      clear();
-                      emit("link");
-                    }
-                  },
-                  () => config.copy.actions.link
-                )
+                props.linkingAvailable
+                  ? h(
+                      GhostIdButton,
+                      {
+                        part: "link-action",
+                        intent: "secondary",
+                        onClick: () => {
+                          clear();
+                          emit("link");
+                        }
+                      },
+                      () => config.copy.actions.link
+                    )
+                  : null
               ])
             ])
           : undefined;

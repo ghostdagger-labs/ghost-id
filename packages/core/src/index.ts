@@ -1,5 +1,22 @@
 export { createGhostId } from "./client.js";
 export type { GhostIdClient } from "./client.js";
+export type {
+  GhostIdExperienceIntent,
+  GhostIdExperienceRequest,
+  GhostIdExperienceOptions,
+  GhostIdExperienceCoordinator,
+  GhostIdExperienceSnapshot,
+  GhostIdExperienceRoute,
+  GhostIdExperienceAction,
+  GhostIdExperienceResult,
+  GhostIdExperienceCancellation,
+  ExperienceFlow,
+  ExperienceFlowKind,
+  ExperienceFlowSnapshots,
+  ExperienceFlowController,
+  ExperienceFlowFactories,
+  ExperienceFlowOutcome
+} from "./experience.js";
 export {
   ARGON2ID_DEFAULTS,
   ARGON2ID_LIMITS,

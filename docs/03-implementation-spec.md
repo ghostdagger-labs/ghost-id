@@ -1,5 +1,7 @@
 # GhostID — Implementation Specification
 
+> Integration ownership: the framework-neutral core experience coordinator owns standard identity navigation and prerequisite flows; Vue renders it through `GhostIdExperience` / `useGhostIdExperience`. Applications own route/dialog placement and handle typed outcomes. Existing individual flows/screens remain supported. Requests are fixed per instance; one active experience leases a client. Success screens await acknowledgement, explicit targets remain fixed, and closing a surface leaves the client alive. See [the ownership decision](adr/0004-identity-experience-ownership.md). The design-prototype HTML remains a visual reference.
+
 _Document 3 of 3. Audience: an engineer or AI agent implementing GhostID in TypeScript against Kaspa. Normative. Defines package architecture, cryptographic contracts, the peer-to-peer wire protocol, identity management, lifecycle rules, and the test plan. RFC 2119 keywords apply._
 
 ---

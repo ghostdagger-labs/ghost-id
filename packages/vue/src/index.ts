@@ -1,6 +1,16 @@
 export { formatGhostIdCopy, resolveGhostIdUiConfig } from "./config.js";
 export * from "@ghostid/ui-contract";
 export { GhostIdProvider, useGhostId } from "./context.js";
+export { GhostIdExperience, useGhostIdExperience } from "./experience.js";
+export type {
+  GhostIdExperienceRequest,
+  GhostIdExperienceIntent,
+  GhostIdExperienceSnapshot,
+  GhostIdExperienceAction,
+  GhostIdExperienceResult,
+  GhostIdExperienceCancellation,
+  ExperienceFlowOutcome
+} from "@ghostid/core";
 export {
   useCreateIdentity,
   useIdentities,
@@ -70,6 +80,7 @@ export type {
   AutoLockPolicyLike,
   CreateIdentityFlowAction,
   FlowBinding,
+  FlowBindingOptions,
   FlowControllerLike,
   FlowKind,
   GhostIdClientLike,

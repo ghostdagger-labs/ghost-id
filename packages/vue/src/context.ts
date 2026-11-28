@@ -8,6 +8,7 @@ import {
   shallowReactive,
   shallowReadonly,
   shallowRef,
+  toRaw,
   watchEffect,
   type InjectionKey,
   type PropType
@@ -48,6 +49,8 @@ export const GhostIdProvider = defineComponent({
     disposeOnUnmount: { type: Boolean, default: true }
   },
   setup(props, { attrs, slots }) {
+    // Class-based clients must retain their receiver even when passed through reactive state.
+    const client = toRaw(props.client);
     const contentLayers = () => {
       const presets = props.content
         ? Array.isArray(props.content)
@@ -67,39 +70,34 @@ export const GhostIdProvider = defineComponent({
       mutableConfig.copyValues = next.copyValues;
       mutableConfig.copy = next.copy;
     });
-    const snapshot = shallowRef(props.client.snapshot());
+    const snapshot = shallowRef(client.snapshot());
     const event = shallowRef<unknown>();
     const clientFactories: GhostIdFlowFactories = {
-      ...(props.client.createIdentityFlow
-        ? { create: () => props.client.createIdentityFlow!() }
-        : {}),
-      ...(props.client.createRestoreFlow
-        ? { restore: () => props.client.createRestoreFlow!() }
-        : {}),
-      ...(props.client.createUnlockFlow ? { unlock: () => props.client.createUnlockFlow!() } : {}),
-      ...(props.client.createShareFlow ? { share: () => props.client.createShareFlow!() } : {}),
-      ...(props.client.createJoinFlow ? { join: () => props.client.createJoinFlow!() } : {}),
-      ...(props.client.createManagementFlow
-        ? { identity: () => props.client.createManagementFlow!() }
-        : {})
+      ...(client.createIdentityFlow ? { create: () => client.createIdentityFlow!() } : {}),
+      ...(client.createRestoreFlow ? { restore: () => client.createRestoreFlow!() } : {}),
+      ...(client.createUnlockFlow ? { unlock: () => client.createUnlockFlow!() } : {}),
+      ...(client.createShareFlow ? { share: () => client.createShareFlow!() } : {}),
+      ...(client.createJoinFlow ? { join: () => client.createJoinFlow!() } : {}),
+      ...(client.createManagementFlow ? { identity: () => client.createManagementFlow!() } : {})
     };
     const context: GhostIdVueContext = {
-      client: props.client,
+      client,
       config,
       snapshot,
       event,
-      flowFactories: Object.freeze({ ...clientFactories, ...props.flowFactories })
+      flowFactories: Object.freeze({ ...clientFactories, ...props.flowFactories }),
+      experienceFlowFactories: Object.freeze({ ...props.flowFactories })
     };
     provide(contextKey, context);
 
     let subscription: (() => void) | { unsubscribe(): void } | undefined;
     onMounted(() => {
-      snapshot.value = props.client.snapshot();
+      snapshot.value = client.snapshot();
       // Initialization failures are reflected by the client snapshot. Consume the
       // promise here so a host that relies on rendered error states never gets an
       // unrelated unhandled-rejection event from mounting the provider.
-      void props.client.ready?.().catch(() => undefined);
-      subscription = props.client.subscribe((next, nextEvent) => {
+      void client.ready?.().catch(() => undefined);
+      subscription = client.subscribe((next, nextEvent) => {
         snapshot.value = next;
         event.value = nextEvent;
       });
@@ -109,14 +107,14 @@ export const GhostIdProvider = defineComponent({
       subscription = undefined;
       if (props.disposeOnUnmount) {
         try {
-          void Promise.resolve(props.client.dispose()).catch(() => undefined);
+          void Promise.resolve(client.dispose()).catch(() => undefined);
         } catch {
           // Teardown is best-effort and must not leak through Vue's unmount boundary.
         }
       }
     });
 
-    const activity = () => props.client.recordActivity();
+    const activity = () => client.recordActivity();
     return () => {
       const presentationAttributes: Record<string, string> = {};
       if (props.theme) {
@@ -134,7 +132,7 @@ export const GhostIdProvider = defineComponent({
           onKeydownCapture: activity,
           onPointerdownCapture: activity
         },
-        slots.default?.({ client: props.client, snapshot: snapshot.value, config })
+        slots.default?.({ client, snapshot: snapshot.value, config })
       );
     };
   }

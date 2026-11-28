@@ -7,22 +7,30 @@ The official batteries-included web theme and voice for GhostID's stock UI. The 
 
 ## Use it
 
-```ts
-import { ghostTheme } from "@ghostid/theme-ghost";
-import "@ghostid/theme-ghost/theme.css";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
-```
+Create `identity.ts` using the [core setup](../core/README.md), then:
 
 ```vue
-<GhostIdProvider
-  :client="client"
-  :theme="ghostTheme"
-  :content="kaspaContent"
-  color-scheme="light"
-  data-ghostid-accent="spruce"
->
-  <GhostIdFlowHost />
-</GhostIdProvider>
+<script setup lang="ts">
+import { ref } from "vue";
+import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
+import { ghostTheme } from "@ghostid/theme-ghost";
+import { kaspaContent } from "@ghostid/kaspa/presentation";
+import "@ghostid/theme-ghost/theme.css";
+import { client } from "./identity";
+const open = ref(true);
+</script>
+
+<template>
+  <GhostIdProvider
+    :client="client"
+    :theme="ghostTheme"
+    :content="kaspaContent"
+    color-scheme="light"
+    data-ghostid-accent="spruce"
+  >
+    <GhostIdExperience v-if="open" @complete="open = false" @cancel="open = false" />
+  </GhostIdProvider>
+</template>
 ```
 
 The provider emits `data-ghostid-theme="ghost"` and

@@ -1,5 +1,6 @@
 export const GHOST_ID_ERROR_CODES = [
   "CONFIG_INVALID",
+  "EXPERIENCE_BUSY",
   "DISPOSED",
   "MNEMONIC_INVALID",
   "PASSWORD_WEAK",
@@ -39,6 +40,7 @@ export interface GhostIdErrorContext {
 
 const DEFAULT_MESSAGES: Readonly<Record<GhostIdErrorCode, string>> = {
   CONFIG_INVALID: "GhostID is not configured correctly.",
+  EXPERIENCE_BUSY: "Another identity experience is already active for this client.",
   DISPOSED: "This GhostID client has been disposed.",
   MNEMONIC_INVALID: "The recovery phrase is invalid.",
   PASSWORD_WEAK: "Choose a stronger password.",

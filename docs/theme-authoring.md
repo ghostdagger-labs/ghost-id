@@ -1,19 +1,21 @@
 # GhostID themes and content
 
-GhostID keeps the tested stock screen composition, navigation, interaction, and security behavior in its framework bindings. Themes change presentation: CSS tokens, visual styling, terminology, template values, and copy. They do not replace the stock flows.
+GhostID keeps the tested stock screen composition, interaction and security behavior in its framework bindings, with identity navigation in the shared core coordinator. Themes change presentation: CSS tokens, visual styling, terminology, template values, and copy. They do not replace the stock flows.
 
 ## The three adoption paths
 
-Dev A can use the official package unchanged:
+Dev A can use the official package unchanged. Start with the runnable [Vue integration](../packages/vue/README.md#standard-integration), including its real client setup. The presentation imports and placement are:
 
 ```ts
+import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
+import { client } from "./identity";
 import { ghostTheme } from "@ghostid/theme-ghost";
 import "@ghostid/theme-ghost/theme.css";
 ```
 
 ```vue
 <GhostIdProvider :client="client" :theme="ghostTheme">
-  <GhostIdFlowHost />
+  <GhostIdExperience />
 </GhostIdProvider>
 ```
 
@@ -134,3 +136,5 @@ Import `orreryTheme` and `@ghostid/theme-orrery/theme.css`, then bind the provid
 local Geist fonts, and calm wallet/recovery-phrase copy are isolated from the Ghost preset.
 See the [Orrery package guide](../packages/theme-orrery/README.md) for icon slots, token mapping,
 font provenance, exact-palette contrast measurements, and workbench preview instructions.
+
+The standard experience forwards existing screen/icon slots and adds capability-aware linking entry points. Its `experience` root exposes `data-state`; initialization failures use `experience-error` with retry/cancel actions. Themes style these surfaces without owning routing, controller lifetimes, or dialog focus. Unmounting an experience leaves its provider/client available.

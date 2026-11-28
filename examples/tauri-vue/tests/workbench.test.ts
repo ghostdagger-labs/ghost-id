@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
-import { validateMnemonic } from "@ghostid/core";
+import { createGhostId, MemoryIdentityStore, validateMnemonic } from "@ghostid/core";
 import { GhostIdProvider, JoinEnterKey } from "@ghostid/vue";
 import { h, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,6 @@ import { createCameraScanner } from "../src/camera.js";
 import type { CameraScannerError } from "../src/camera.js";
 import { formatSanitizedEvent } from "../src/event-log.js";
 import {
-  createGalleryClient,
   identityFixture,
   secondIdentityFixture,
   thirdIdentityFixture,
@@ -25,6 +24,37 @@ vi.mock("../src/live.js", async (importOriginal) => {
   const original = (await importOriginal()) as object;
   return { ...original, createLiveClient: createLiveClientMock };
 });
+
+// Real coordinator/vault with inexpensive test-only key derivation.
+function testClient() {
+  return createGhostId({
+    appId: "dev.ghostid.workbench.test",
+    defaultChainId: "test:chain",
+    store: new MemoryIdentityStore(),
+    broadcastChannelFactory: () => undefined,
+    adapters: [
+      {
+        chainId: "test:chain",
+        derivePublic: async () => ({
+          publicKey: new Uint8Array(33),
+          address: identityFixture.publicProfile!.addresses[0]!.address,
+          path: "test"
+        }),
+        signMessage: async () => "signed",
+        verifyMessage: async () => true
+      }
+    ],
+    keystore: {
+      deriver: {
+        deriveKey: async (password, salt) =>
+          new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new Uint8Array([...password, ...salt]))
+          )
+      }
+    },
+    linking: { relayUrls: ["ws://localhost:8787/v1/ws"] }
+  });
+}
 
 const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
 
@@ -65,7 +95,7 @@ afterEach(() => {
 beforeEach(() => {
   createLiveClientMock.mockReset();
   createLiveClientMock.mockImplementation(async () => ({
-    client: createGalleryClient(),
+    client: testClient(),
     flowFactories: {}
   }));
   setSurface("configuration");
@@ -75,7 +105,7 @@ beforeEach(() => {
 
 describe("Tauri workbench", () => {
   it("switches Orrery presentation without replacing a live client, provider, or active flow", async () => {
-    const client = createGalleryClient();
+    const client = testClient();
     client.dispose = vi.fn();
     const state = { flow: "create", state: "name-identity", busy: false };
     const unsubscribe = vi.fn();
@@ -105,7 +135,7 @@ describe("Tauri workbench", () => {
     expect(createLiveClientMock).toHaveBeenCalledTimes(1);
     expect(client.dispose).not.toHaveBeenCalled();
     expect(create).toHaveBeenCalledTimes(1);
-    expect(controller.subscribe).toHaveBeenCalledTimes(1);
+    expect(controller.subscribe).toHaveBeenCalledTimes(2);
     expect(controller.dispose).not.toHaveBeenCalled();
     expect(unsubscribe).not.toHaveBeenCalled();
     expect((field.element as HTMLInputElement).value).toBe("Travel");
@@ -173,35 +203,13 @@ describe("Tauri workbench", () => {
   });
 
   it("shows a compact authenticated address without changing its canonical value", async () => {
-    const galleryClient = createGalleryClient();
-    const managementSnapshot = {
-      flow: "management",
-      state: "identity-home",
-      revision: 0,
-      busy: false,
-      identity: { ...identityFixture, locked: false },
-      effectivePolicy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
-    } as const;
-    createLiveClientMock.mockResolvedValueOnce({
-      client: {
-        ...galleryClient,
-        vault: {
-          ...galleryClient.vault,
-          getActiveIdentityId: () => identityFixture.id,
-          getUnlockedIdentityId: () => identityFixture.id
-        }
-      },
-      flowFactories: {
-        identity: () => ({
-          snapshot: () => managementSnapshot,
-          subscribe: (listener: (snapshot: typeof managementSnapshot) => void) => {
-            listener(managementSnapshot);
-            return () => undefined;
-          },
-          dispose: vi.fn()
-        })
-      }
+    const client = testClient();
+    await client.vault.createIdentity({
+      mnemonic: VALID_MNEMONIC,
+      password: "correct horse battery staple! 2026",
+      label: "Main"
     });
+    createLiveClientMock.mockResolvedValueOnce({ client, flowFactories: {} });
     setSurface("ledger");
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
@@ -661,7 +669,7 @@ describe("Tauri workbench", () => {
   });
 
   it.each([0, 1])("rolls back the other pairing runtime when device %i fails", async (failure) => {
-    const survivor = createGalleryClient();
+    const survivor = testClient();
     survivor.dispose = vi.fn();
     let call = 0;
     createLiveClientMock.mockImplementation(async () => {
@@ -680,7 +688,7 @@ describe("Tauri workbench", () => {
   });
 
   it("disposes a live runtime exactly once when its Ledger Desk window unmounts", async () => {
-    const liveClient = createGalleryClient();
+    const liveClient = testClient();
     liveClient.dispose = vi.fn();
     createLiveClientMock.mockResolvedValue({ client: liveClient, flowFactories: {} });
     setSurface("ledger");
@@ -696,9 +704,9 @@ describe("Tauri workbench", () => {
 
   it("disposes stale async initializations and retains only the latest live client", async () => {
     const coordinator = new LiveRuntimeCoordinator();
-    const staleClient = createGalleryClient();
+    const staleClient = testClient();
     staleClient.dispose = vi.fn();
-    const currentClient = createGalleryClient();
+    const currentClient = testClient();
     currentClient.dispose = vi.fn();
     let resolveStale: ((runtime: LiveClient) => void) | undefined;
     const stale = coordinator.replace(
@@ -767,7 +775,7 @@ describe("Tauri workbench", () => {
     const update = vi.fn();
     const host = mount(GhostIdProvider, {
       props: {
-        client: createGalleryClient(),
+        client: testClient(),
         config: { scanner: createCameraScanner() }
       },
       slots: {

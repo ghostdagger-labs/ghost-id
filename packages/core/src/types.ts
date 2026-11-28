@@ -277,7 +277,7 @@ export interface VerifyMessageInput {
   readonly signature: string;
 }
 
-export type ClientStatus = "booting" | "ready" | "disposed";
+export type ClientStatus = "booting" | "ready" | "error" | "disposed";
 
 export interface GhostIdSnapshot {
   readonly status: ClientStatus;

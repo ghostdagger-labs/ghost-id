@@ -12,6 +12,7 @@ export type {
   GhostIdTerminology
 } from "@ghostid/ui-contract";
 import type {
+  GhostIdClient,
   CreateFlowSnapshot,
   JoinFlowSnapshot,
   ManagementFlowSnapshot,
@@ -91,6 +92,10 @@ export interface ResolvedGhostIdUiConfig {
   readonly autoLockOptions: readonly AutoLockOption[];
   readonly qr?: QrAdapter;
   readonly scanner?: ScannerAdapter;
+}
+
+export interface FlowBindingOptions {
+  readonly ownership?: "owned" | "borrowed";
 }
 
 export interface FlowControllerLike<Snapshot = unknown, Action = unknown> {
@@ -182,6 +187,8 @@ export interface IdentityVaultLike {
 
 export interface GhostIdClientLike<ClientSnapshot = unknown> {
   readonly vault: IdentityVaultLike;
+  readonly capabilities?: GhostIdClient["capabilities"];
+  createExperience?: GhostIdClient["createExperience"];
   ready?(): Promise<void>;
   snapshot(): ClientSnapshot;
   subscribe(
@@ -216,6 +223,7 @@ export interface GhostIdVueContext<ClientSnapshot = unknown> {
   /** Most recent client event, kept separate from the immutable client snapshot. */
   readonly event: ShallowRef<unknown>;
   readonly flowFactories: GhostIdFlowFactories;
+  readonly experienceFlowFactories: GhostIdFlowFactories;
 }
 
 export interface FlowBinding<Snapshot = unknown, Action = unknown> {

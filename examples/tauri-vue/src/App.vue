@@ -1053,7 +1053,6 @@ onBeforeUnmount(() => {
           >
             <LivePanel
               :intent="primaryIntent"
-              :word-count="wordCount"
               device-label="This device"
               @event="record"
               @share-link="captureShareLink"
@@ -1211,7 +1210,6 @@ onBeforeUnmount(() => {
               >
                 <LivePanel
                   :intent="primaryIntent"
-                  :word-count="wordCount"
                   device-label="Device A"
                   @event="record"
                   @share-link="captureShareLink"
@@ -1231,7 +1229,6 @@ onBeforeUnmount(() => {
               >
                 <LivePanel
                   :intent="companionIntent"
-                  :word-count="wordCount"
                   device-label="Device B"
                   :prefill-link="transferredLink"
                   @event="record"

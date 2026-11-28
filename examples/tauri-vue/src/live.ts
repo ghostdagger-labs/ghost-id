@@ -194,10 +194,6 @@ export async function createLiveClient(settings: LiveSettings): Promise<LiveClie
   }
 
   const flowFactories: GhostIdFlowFactories = {
-    create: () => client.createIdentityFlow({ wordCount: settings.wordCount }),
-    restore: () => client.createRestoreFlow(),
-    unlock: () => client.createUnlockFlow(),
-    identity: () => client.createManagementFlow(),
     share: () => withPairingPresentation(client.createShareFlow()),
     join: () => withPairingPresentation(client.createJoinFlow())
   };

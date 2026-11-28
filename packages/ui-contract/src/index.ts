@@ -58,6 +58,10 @@ const DEFAULT_COPY_SOURCE = {
     welcomeWarningDescription:
       "You will be shown a list of words. That list is your {identity}. Anyone who sees it becomes you, and if you lose it, nobody — not us, not anyone — can give it back.",
     welcomeContinue: "I understand — get started",
+    welcomeExistingLink: "I already have {anIdentity} on another device",
+    chooseActionTitleWithoutLink: "Two ways in. Both end the same way.",
+    manageLinkTitle: "Link device",
+    manageLinkDescription: "Securely copy this {identity} to another device.",
     chooseActionEyebrow: "Add {anIdentity}",
     chooseActionTitle: "Three ways in. All of them end the same way.",
     chooseActionDescription:

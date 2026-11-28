@@ -25,3 +25,11 @@ or light/dark scheme without restarting the current flow. Theme selection travel
 Terminology uses the selected theme by default and can still be overridden in App configuration.
 See [the Orrery package guide](../../packages/theme-orrery/README.md) for the icon-slot recipe,
 font provenance, and exact-palette contrast limitations.
+
+## Experience integration
+
+`LivePanel.vue` owns Ledger Desk's workspace, full-page experience placement, and management dialog. Its state describes application surfaces and requested intents. `BrandedExperience.vue` supplies application icon slots to the public `GhostIdExperience`; there is no application-owned GhostID screen switch. The standard management UI supplies Link device. Opening Switch identity leaves the current session unlocked until a different identity is selected; cancelling the picker returns to the workspace.
+
+The dialog owns Escape/backdrop dismissal, focus trapping, and restoration. Its experience can close and reopen without disposing the client. `LiveRuntimeCoordinator` owns client replacement/disposal, so these providers set `disposeOnUnmount=false`. Pairing Lab uses one experience per pane and a separate client for each durable device scope. It preserves copy-based pairing-link handoff, presentation smoothing decorators, and sanitized diagnostics. A handed-off link prefills the new keyed join instance without connecting automatically. Gallery still uses standalone screens for visual inspection.
+
+Client construction uses public package exports and the configured word count. Only pairing presentation needs custom flow factories. Changes to runtime configuration replace clients; presentation settings remain reactive. See the [Vue guide](../../packages/vue/README.md) for standard integration, outcomes, and custom markup, and [ADR 0004](../../docs/adr/0004-identity-experience-ownership.md) for the ownership boundary.

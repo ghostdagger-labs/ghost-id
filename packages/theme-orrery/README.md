@@ -8,19 +8,23 @@ Orrery Style Guide v1 for GhostID’s stock web screens: exact light/dark palett
 bun add @ghostid/theme-orrery @ghostid/vue
 ```
 
+Create `identity.ts` using the [core setup](../core/README.md).
+
 ```vue
 <script setup lang="ts">
-import { GhostIdProvider, GhostIdFlowHost, type GhostIdClientLike } from "@ghostid/vue";
+import { ref } from "vue";
+import { client } from "./identity";
+import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
 import { orreryTheme } from "@ghostid/theme-orrery";
 import "@ghostid/theme-orrery/theme.css";
 
-// Supply your existing client and host appearance state.
-defineProps<{ client: GhostIdClientLike; appScheme: "light" | "dark" }>();
+const open = ref(true);
+defineProps<{ appScheme: "light" | "dark" }>();
 </script>
 
 <template>
   <GhostIdProvider :client="client" :theme="orreryTheme" :color-scheme="appScheme">
-    <GhostIdFlowHost />
+    <GhostIdExperience v-if="open" @complete="open = false" @cancel="open = false" />
   </GhostIdProvider>
 </template>
 ```

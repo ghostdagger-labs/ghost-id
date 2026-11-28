@@ -178,7 +178,11 @@ test.describe("@pairing @forced-turn live browser pairing", () => {
     await page.getByLabel("Pairing lab").check();
     await page.getByText("App configuration").click();
     await page.getByLabel("Endpoint preset").selectOption("local-forced-turn");
+    await page.getByLabel("Type", { exact: true }).check();
+    const opened = page.waitForEvent("popup");
     await page.getByRole("button", { name: "Open pairing lab" }).click();
+    page = await opened;
+    await page.waitForLoadState("domcontentloaded");
 
     const devices = page.locator(".device-preview");
     const sharing = devices.nth(0);
@@ -218,7 +222,7 @@ test.describe("@pairing @forced-turn live browser pairing", () => {
     });
     await sharing.locator('[data-ghostid-part="copy-button"]').click();
 
-    await joining.locator('[data-ghostid-part="link-existing-button"]').click();
+    // Copy handoff opens a fresh join request; connecting remains a user action.
     await expect(joining.locator('[data-ghostid-part="join-enter-key"]')).toBeVisible();
     await expect(joining.locator('[data-ghostid-part="join-value-input"]')).not.toHaveValue("");
     await joining.locator('[data-ghostid-part="continue-button"]').click();

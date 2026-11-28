@@ -1,3 +1,4 @@
+import type { ExperienceFlowOutcome } from "@ghostid/core";
 import {
   defineComponent,
   h,
@@ -20,6 +21,7 @@ import {
 import { formatGhostIdCopy } from "./config.js";
 import type {
   FlowBinding,
+  FlowBindingOptions,
   FlowControllerLike,
   GhostIdStringCopy,
   ResolvedGhostIdUiConfig
@@ -384,23 +386,14 @@ function createFlowHost(
   name: string,
   screens: Readonly<Record<string, Component>>,
   useBinding: (
-    controller?: FlowControllerLike<FlowHostSnapshot, FlowHostAction>
+    controller?: FlowControllerLike<FlowHostSnapshot, FlowHostAction>,
+    options?: FlowBindingOptions
   ) => FlowBinding<FlowHostSnapshot, FlowHostAction>
 ) {
   return defineComponent({
     name,
-    emits: [
-      "exit",
-      "restart",
-      "select",
-      "create",
-      "restore",
-      "link",
-      "all-identities",
-      "forgot-password",
-      "copy"
-    ],
     props: {
+      controllerOwnership: { type: String as PropType<"owned" | "borrowed">, default: "owned" },
       controller: {
         type: Object as PropType<FlowControllerLike<FlowHostSnapshot, FlowHostAction>>,
         default: undefined
@@ -421,9 +414,37 @@ function createFlowHost(
         })
       }
     },
+    emits: {
+      exit: () => true,
+      outcome: (outcome: ExperienceFlowOutcome) => Boolean(outcome),
+      restart: () => true,
+      select: (identityId: string) => typeof identityId === "string",
+      create: () => true,
+      restore: () => true,
+      link: () => true,
+      "all-identities": () => true,
+      "forgot-password": (identityId: string) => typeof identityId === "string",
+      copy: (value: string) => typeof value === "string"
+    },
     setup(props, { emit, slots }) {
       const { client, config, snapshot: clientSnapshot, event: clientEvent } = useGhostId();
-      const binding = useBinding(props.controller);
+      const binding = useBinding(props.controller, { ownership: props.controllerOwnership });
+      const exit = (outcome?: ExperienceFlowOutcome) => {
+        const state = binding.state.value?.state;
+        const resolved: ExperienceFlowOutcome =
+          outcome ??
+          (state === "complete" || state === "success"
+            ? { type: "complete" }
+            : state === "denied" || state === "timeout"
+              ? { type: "cancel", reason: state }
+              : state === "error"
+                ? { type: "cancel", reason: "failed" }
+                : state === "cancelled"
+                  ? { type: "cancel", reason: "user" }
+                  : { type: "back" });
+        emit("outcome", resolved);
+        emit("exit");
+      };
       // The core controller remains the source of truth for entropy. This short-lived
       // view copy exists only while words are actually rendered and is cleared on every exit.
       const transientWords = shallowRef<readonly string[]>([]);
@@ -472,7 +493,7 @@ function createFlowHost(
         clearTransient();
       });
       const exitBoundFlow = (identityId: string): void => {
-        if (exitingForLock) return;
+        if (exitingForLock || props.controllerOwnership === "borrowed") return;
         const flow = binding.state.value as
           | (FlowHostSnapshot & {
               readonly flow?: string;
@@ -492,7 +513,7 @@ function createFlowHost(
         void binding
           .dispose()
           .catch(() => undefined)
-          .then(() => emit("exit"));
+          .then(() => exit({ type: "interrupted" }));
       };
       watch(
         () => binding.state.value?.state,
@@ -509,7 +530,7 @@ function createFlowHost(
             !unlockExitEmitted
           ) {
             unlockExitEmitted = true;
-            emit("exit");
+            exit();
           }
         }
       );
@@ -622,7 +643,9 @@ function createFlowHost(
             await binding.send(props.mapAction("cancel", []));
           } finally {
             if (event === "select") emit("select", String(payload[0] ?? ""));
-            else emit(event as "create" | "restore" | "link");
+            else if (event === "create") emit("create");
+            else if (event === "restore") emit("restore");
+            else emit("link");
           }
           return;
         }
@@ -643,7 +666,7 @@ function createFlowHost(
             ))
         ) {
           clearTransient();
-          emit("exit");
+          exit();
           return;
         }
         const activeSnapshot = binding.state.value as
@@ -660,7 +683,7 @@ function createFlowHost(
           try {
             await client.vault.lock(activeIdentity.id);
             await binding.dispose();
-            emit("exit");
+            exit({ type: "locked" });
           } catch (error) {
             exitingForLock = false;
             throw error;
@@ -673,7 +696,7 @@ function createFlowHost(
           ["identity-home", "complete"].includes(activeSnapshot?.state ?? "")
         ) {
           clearTransient();
-          emit("exit");
+          exit({ type: "back" });
           return;
         }
         if (event === "all-identities" || event === "forgot-password") {
@@ -688,7 +711,7 @@ function createFlowHost(
         }
         if (event === "delete" && activeIdentity?.id) {
           await binding.send(props.mapAction("delete", []));
-          emit("exit");
+          exit({ type: "deleted" });
           return;
         }
         const sensitiveState = activeSnapshot?.state ?? "";
@@ -719,6 +742,14 @@ function createFlowHost(
           }
         }
         const resultingState = binding.state.value?.state;
+        if (
+          props.controllerOwnership === "borrowed" &&
+          resultingState === "cancelled" &&
+          (event === "back" || event === "cancel")
+        ) {
+          exit(event === "back" ? { type: "back" } : { type: "cancel", reason: "user" });
+          return;
+        }
         if (event === "back" && typeof result === "string") {
           const words = result.split(/\s+/u);
           if (resultingState === "generate-seed") transientWords.value = words;

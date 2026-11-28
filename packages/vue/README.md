@@ -4,7 +4,67 @@ Headless Vue 3 bindings for GhostID. The package owns provider-scoped flow subsc
 
 Pass a `GhostIdClient` to `GhostIdProvider`. Behavioral choices (`seedReveal`, `verification`, `unlock`, auto-lock choices, QR, and scanner adapters) resolve once per provider. Theme, content, copy, terminology, template values, and color scheme update reactively without replacing the client or current flow. Remount the provider only when changing behavior.
 
-Use the seven composables for custom markup or the exported flow hosts and individual screen components. For the supported batteries-included experience, compose the stock flows with `ghostTheme` and import `@ghostid/theme-ghost/theme.css` separately.
+## Standard integration
+
+Install `@ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue`. Create the real client in `identity.ts` using the [core setup](../core/README.md), then mount this component in your application:
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
+import type { GhostIdExperienceResult } from "@ghostid/core";
+import { ghostTheme } from "@ghostid/theme-ghost";
+import { kaspaContent } from "@ghostid/kaspa/presentation";
+import "@ghostid/theme-ghost/theme.css";
+import { client } from "./identity";
+
+const open = ref(true);
+const identityId = ref<string>();
+function complete(result: GhostIdExperienceResult) {
+  identityId.value = result.identityId;
+  open.value = false;
+}
+</script>
+
+<template>
+  <GhostIdProvider :client="client" :theme="ghostTheme" :content="kaspaContent">
+    <GhostIdExperience v-if="open" intent="access" @complete="complete" @cancel="open = false" />
+    <p v-else>Application workspace: {{ identityId }}</p>
+  </GhostIdProvider>
+</template>
+```
+
+Use the experience in a route component for full-page access, or inside an app-owned dialog for `manage`, `switch`, or `share`. The application owns router calls, modal placement, Escape/backdrop handling, focus trapping/restoration, and application pages. GhostID owns identity-screen transitions. Closing a dialog unmounts the experience silently; it does not dispose or lock the client. Keep the provider above surfaces that reopen. The provider disposes its client on unmount by default; use `:dispose-on-unmount="false"` when another application owner disposes it.
+
+The props are `intent` (default `access`), `identityId` (access/manage/share), and `pairingLink` (join). Requests are fixed for a mounted instance. Change a Vue `:key` or unmount/remount to start a new request. A pairing link only prefills the editable field; the user still chooses Connect.
+
+`complete` emits the original intent, identity ID, and completion reason. `cancel` emits the intent and cancellation reason. `error` reports coordinator/initialization failures; field validation remains in the existing screens. `copy` forwards the user-requested sharing-link handoff for applications such as Pairing Lab. Never log that link. See the [core intent/outcome contract](../core/README.md#coordinated-journeys). Creation, restoration, and pairing retain success screens until acknowledged. Unlock needs no result screen. Management's Link device action resumes after unlock and returns to management on completion/cancellation.
+
+There is one active experience per client. A second surface reports `EXPERIENCE_BUSY` without disturbing the first. Retryable error surfaces hold the lease until retry, cancellation, or unmount. Two clients support two independent panes. Linking controls use `client.capabilities.linking`; standalone acquisition/selection/unlock screens retain their backward-compatible `linkingAvailable=true` default.
+
+## Custom markup and standalone flows
+
+`useGhostIdExperience(request)` starts on mount and disposes on scope teardown. It returns typed readonly `state` and `activeFlow` refs, typed `send`, and `dispose`. Its snapshot contains no sensitive child state. Render routes from `state.value.route` and use the discriminated handle to choose a borrowed flow binding/host. For example, this child renders a custom create UI using the same typed actions (the parent passes the `create` handle's controller):
+
+```vue
+<script setup lang="ts">
+import { useCreateIdentity } from "@ghostid/vue";
+import type { ExperienceFlow } from "@ghostid/core";
+
+const props = defineProps<{ flow: Extract<ExperienceFlow, { kind: "create" }> }>();
+const { state, send } = useCreateIdentity(props.flow.controller, { ownership: "borrowed" });
+</script>
+
+<template>
+  <button v-if="state?.state === 'generate-seed'" @click="send({ type: 'reveal' })">
+    Reveal recovery phrase
+  </button>
+</template>
+```
+
+Use `send({ type: "flow-exit", flowId: flow.id, outcome: { type: "complete" } })` on the experience when the user acknowledges a result. Core verifies the outcome. For stock hosts, forward their typed `outcome` event and pass `controller-ownership="borrowed"`; legacy `exit` remains available for existing consumers. The experience itself handles this wiring.
+
+Existing standalone controllers, composables, flow hosts, and individual screens remain supported. Their bindings/hosts own supplied controllers by default; borrowed mode only detaches subscriptions and clears UI state. Provider `flowFactories` overrides are adapted for experiences as well, preserving presentation decorators; omitted factories use the client's defaults and configured word count. Forward icon/presentation slots directly to `GhostIdExperience`. Theme/copy changes do not restart the journey.
 
 ## Styling contract
 

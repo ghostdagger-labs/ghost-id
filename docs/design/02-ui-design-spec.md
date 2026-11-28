@@ -1,5 +1,7 @@
 # GhostID — UI Design Specification (Headless)
 
+> Integration ownership: the framework-neutral core experience coordinator owns standard identity navigation and prerequisite flows; Vue renders it through `GhostIdExperience` / `useGhostIdExperience`. Applications own route/dialog placement and handle typed outcomes. Existing individual flows/screens remain supported. Requests are fixed per instance; one active experience leases a client. Success screens await acknowledgement, explicit targets remain fixed, and closing a surface leaves the client alive. See [the ownership decision](../adr/0004-identity-experience-ownership.md). The design-prototype HTML remains a visual reference.
+
 _Document 2 of 3. Audience: a designer or AI agent building GhostID's user interface. GhostID ships as a **headless UI package** — an npm/bun library a developer installs, configures, and styles to match their brand. This document defines the **behavior, flows, states, accessibility, and security display rules** the package must provide, and the **theming contract** through which a consumer brands it. It specifies component contracts and state machines, not a fixed visual skin. Cryptographic and protocol details live in Document 3. RFC 2119 keywords apply._
 
 _Terminology: the canonical domain term is **identity**. Consumer apps MAY surface it under any word (a reference mockup labels it "wallet"); all user-facing copy is overridable (§8)._

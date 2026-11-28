@@ -556,7 +556,7 @@ import {
 import { ghostTheme } from "@ghostid/theme-ghost";
 import { orreryTheme } from "@ghostid/theme-orrery";
 import { mergeGhostIdContent } from "@ghostid/ui-contract";
-import { GhostIdProvider, resolveGhostIdUiConfig } from "@ghostid/vue";
+import { GhostIdProvider, GhostIdExperience, useGhostIdExperience, resolveGhostIdUiConfig } from "@ghostid/vue";
 
 const identity = deriveIdentityMaterial(
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
@@ -609,6 +609,8 @@ const runtimeExports = [
   ghostTheme,
   mergeGhostIdContent,
   GhostIdProvider,
+  GhostIdExperience,
+  useGhostIdExperience,
   resolveGhostIdUiConfig
 ];
 if (runtimeExports.some((value) => value === undefined)) {
@@ -635,6 +637,26 @@ for (const specifier of [
 if (orreryTheme.id !== "orrery" || mergeGhostIdContent([orreryTheme.content]).copy.strings.welcomeTitle !== "Set up your GhostID.") {
   throw new Error("Orrery theme content is missing from the installed package.");
 }
+const client = createGhostId({
+  appId: "com.example.packaged-experience",
+  adapters: [new KaspaAdapter(KASPA_MAINNET)],
+  defaultChainId: KASPA_MAINNET,
+  store: new MemoryIdentityStore(),
+  wordCount: 24
+});
+const journey = client.createExperience();
+await journey.start();
+if (journey.snapshot().route !== "welcome") throw new Error("Packaged access did not resolve.");
+await journey.send({ type: "continue" });
+await journey.send({ type: "choose", intent: "create" });
+const flow = journey.getActiveFlow();
+if (flow?.kind !== "create" || flow.controller.snapshot().wordCount !== 24) {
+  throw new Error("Packaged experience did not use the configured create flow.");
+}
+await journey.send({ type: "cancel" });
+await journey.dispose();
+if (client.snapshot().status !== "ready") throw new Error("Closing an experience disposed its client.");
+client.dispose();
 console.log("Clean Bun ESM smoke passed.");
 `,
     "utf8"
@@ -672,6 +694,8 @@ import {
 } from "@ghostid/ui-contract";
 import {
   GhostIdProvider,
+  GhostIdExperience,
+  useGhostIdExperience,
   resolveGhostIdUiConfig,
   type GhostIdUiConfig
 } from "@ghostid/vue";
@@ -702,6 +726,8 @@ void [
   kaspaContent,
   encodePairingLink,
   GhostIdProvider,
+  GhostIdExperience,
+  useGhostIdExperience,
   resolveGhostIdUiConfig(ui),
   mergeGhostIdContent([theme.content, kaspaContent.content, content.content]),
   parsed,
@@ -732,6 +758,24 @@ async function verifyViteTauriConsumer(
       cp(join(tauriExample, file), join(fixture, file))
     )
   );
+  // Compile the exact documented snippets with installed public exports.
+  const documented = join(fixture, "src", "documented");
+  await mkdir(documented, { recursive: true });
+  const coreGuide = await readFile(join(root, "packages/core/README.md"), "utf8");
+  const setup = coreGuide.match(/```ts\n([\s\S]*?)```/u)?.[1];
+  if (!setup) throw new Error("Core onboarding example is missing.");
+  await writeFile(join(documented, "identity.ts"), setup);
+  for (const [name, path] of [
+    ["Experience", "packages/vue/README.md"],
+    ["Ghost", "packages/theme-ghost/README.md"],
+    ["Orrery", "packages/theme-orrery/README.md"]
+  ] as const) {
+    const guide = await readFile(join(root, path), "utf8");
+    const samples = [...guide.matchAll(/```vue\n([\s\S]*?)```/gu)];
+    for (const [index, sample] of samples.entries()) {
+      await writeFile(join(documented, `${name}${index}.vue`), sample[1]!);
+    }
+  }
   await copyTauriHost(join(tauriExample, "src-tauri"), join(fixture, "src-tauri"));
   await writeJson(join(fixture, "package.json"), {
     name: "ghostid-clean-vite-tauri-consumer",

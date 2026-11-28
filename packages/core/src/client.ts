@@ -1,6 +1,12 @@
 import { GhostIdError } from "./errors.js";
 import type { GhostIdEvent, GhostIdListener } from "./events.js";
 import {
+  IdentityExperience,
+  type GhostIdExperienceCoordinator,
+  type GhostIdExperienceRequest,
+  type GhostIdExperienceOptions
+} from "./experience.js";
+import {
   BootFlowController,
   CreateIdentityFlowController,
   type CreateFlowOptions,
@@ -32,6 +38,7 @@ import { IdentityVault, type Vault } from "./vault.js";
 
 export interface GhostIdClient {
   readonly vault: Vault;
+  readonly capabilities: Readonly<{ linking: boolean }>;
   ready(): Promise<void>;
   snapshot(): Readonly<GhostIdSnapshot>;
   subscribe(listener: GhostIdListener): () => void;
@@ -45,6 +52,10 @@ export interface GhostIdClient {
   createManagementFlow(identityId?: string): Promise<ManagementFlowController>;
   createShareFlow(identityId?: string): LiveShareIdentityFlowController;
   createJoinFlow(): LiveJoinIdentityFlowController;
+  createExperience(
+    request?: GhostIdExperienceRequest,
+    options?: GhostIdExperienceOptions
+  ): GhostIdExperienceCoordinator;
   dispose(): void;
 }
 
@@ -88,6 +99,9 @@ function isTerminalFlowSnapshot(snapshot: {
 
 class GhostIdClientImpl implements GhostIdClient {
   readonly vault: IdentityVault;
+  readonly capabilities: Readonly<{ linking: boolean }>;
+  readonly #wordCount: 12 | 24;
+  #experience?: IdentityExperience;
   readonly #listeners = new Set<GhostIdListener>();
   readonly #activeFlows = new Set<DisposableFlow>();
   readonly #flowTracking = new Map<DisposableFlow, FlowTrackingCleanup>();
@@ -114,6 +128,8 @@ class GhostIdClientImpl implements GhostIdClient {
 
   constructor(config: GhostIdConfig) {
     this.vault = new IdentityVault(config);
+    this.capabilities = Object.freeze({ linking: Boolean(config.linking?.relayUrls.length) });
+    this.#wordCount = config.wordCount ?? 12;
     this.#appId = config.appId;
     this.#clock = config.clock;
     this.#scheduler = config.scheduler;
@@ -133,9 +149,15 @@ class GhostIdClientImpl implements GhostIdClient {
         ? (config.lifecycle?.source ?? defaultLifecycleSource())
         : undefined;
     this.#visibilityListener = () => {
-      if (this.#lifecycleSource?.visibilityState === "hidden") this.#disposeActiveFlows();
+      if (this.#lifecycleSource?.visibilityState === "hidden") {
+        this.#experience?.interrupt();
+        this.#disposeActiveFlows();
+      }
     };
-    this.#navigationListener = () => this.#disposeActiveFlows();
+    this.#navigationListener = () => {
+      this.#experience?.interrupt();
+      this.#disposeActiveFlows();
+    };
     if (this.#lockOnHidden) {
       this.#lifecycleSource?.addEventListener("visibilitychange", this.#visibilityListener);
     }
@@ -143,6 +165,7 @@ class GhostIdClientImpl implements GhostIdClient {
       this.#lifecycleSource?.addEventListener("pagehide", this.#navigationListener);
     }
     this.#unsubscribeVault = this.vault.subscribe((event) => {
+      this.#experience?.handleVaultEvent(event);
       if (
         event.type === "LOCKED" ||
         (event.type === "VAULT_INVALIDATED" && event.action !== "updated")
@@ -155,11 +178,60 @@ class GhostIdClientImpl implements GhostIdClient {
 
   ready(): Promise<void> {
     this.#assertUsable();
-    this.#ready ??= this.vault.initialize().then(async () => {
-      await this.#refreshTail;
-      await this.#refresh();
-    });
+    if (!this.#ready) {
+      this.#snapshot = deepFreeze({
+        ...this.#snapshot,
+        status: "booting",
+        lastError: undefined,
+        revision: this.#snapshot.revision + 1
+      });
+      this.#notify();
+      this.#ready = this.vault
+        .initialize()
+        .then(async () => {
+          await this.#refreshTail;
+          await this.#refresh();
+          if (this.#snapshot.status === "error") throw this.#snapshot.lastError;
+        })
+        .catch((error: unknown) => {
+          this.#ready = undefined;
+          if (!this.#disposed) {
+            this.#snapshot = deepFreeze({
+              ...this.#snapshot,
+              status: "error",
+              lastError:
+                error instanceof GhostIdError
+                  ? error
+                  : new GhostIdError("OPERATION_FAILED", {
+                      context: { operation: "initialize" },
+                      retryable: true
+                    }),
+              revision: this.#snapshot.revision + 1
+            });
+            this.#notify();
+          }
+          throw error;
+        });
+    }
     return this.#ready;
+  }
+
+  createExperience(
+    request: GhostIdExperienceRequest = {},
+    options: GhostIdExperienceOptions = {}
+  ): GhostIdExperienceCoordinator {
+    this.#assertUsable();
+    return new IdentityExperience(this, request, options, {
+      acquire: (experience) => {
+        this.#assertUsable();
+        if (this.#experience && this.#experience !== experience)
+          throw new GhostIdError("EXPERIENCE_BUSY");
+        this.#experience = experience;
+      },
+      release: (experience) => {
+        if (this.#experience === experience) this.#experience = undefined;
+      }
+    });
   }
 
   snapshot(): Readonly<GhostIdSnapshot> {
@@ -195,7 +267,9 @@ class GhostIdClientImpl implements GhostIdClient {
 
   createIdentityFlow(options?: CreateFlowOptions): CreateIdentityFlowController {
     this.#assertUsable();
-    return this.#track(new CreateIdentityFlowController(this.vault, options));
+    return this.#track(
+      new CreateIdentityFlowController(this.vault, { wordCount: this.#wordCount, ...options })
+    );
   }
 
   createRestoreFlow(): RestoreIdentityFlowController {
@@ -208,6 +282,7 @@ class GhostIdClientImpl implements GhostIdClient {
   ): Promise<UnlockFlowController> {
     this.#assertUsable();
     await this.ready();
+    this.#assertUsable();
     if (!identityId) throw new GhostIdError("IDENTITY_NOT_ACTIVE");
     await this.vault.selectIdentity(identityId);
     return this.#track(
@@ -220,6 +295,7 @@ class GhostIdClientImpl implements GhostIdClient {
   ): Promise<ManagementFlowController> {
     this.#assertUsable();
     await this.ready();
+    this.#assertUsable();
     if (!identityId) throw new GhostIdError("IDENTITY_NOT_ACTIVE");
     return this.#track(
       new ManagementFlowController(this.vault, await this.vault.getIdentity(identityId))
@@ -282,6 +358,7 @@ class GhostIdClientImpl implements GhostIdClient {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    void this.#experience?.dispose();
     this.#disposeActiveFlows();
     if (this.#lockOnHidden) {
       this.#lifecycleSource?.removeEventListener("visibilitychange", this.#visibilityListener);
@@ -323,7 +400,7 @@ class GhostIdClientImpl implements GhostIdClient {
     } catch (error) {
       this.#snapshot = deepFreeze({
         ...this.#snapshot,
-        status: "ready",
+        status: "error",
         lastError:
           error instanceof GhostIdError
             ? error
@@ -331,6 +408,10 @@ class GhostIdClientImpl implements GhostIdClient {
         revision: this.#snapshot.revision + 1
       });
     }
+    this.#notify(event);
+  }
+
+  #notify(event?: GhostIdEvent): void {
     for (const listener of [...this.#listeners]) {
       try {
         listener(this.snapshot(), event);

@@ -536,11 +536,17 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       managementModal.locator('[data-ghostid-part="management-actions"] > button').first()
     ).toHaveAttribute("data-ghostid-part", "link-device-action");
     await managementModal.locator('[data-ghostid-part="link-device-action"]').click();
-    await expect(managementModal).toBeHidden();
-    await expect(ledger.locator('[data-ghostid-part="share-start"]')).toBeVisible();
-    await ledger.locator('[data-ghostid-part="cancel-button"]').click();
-    await expect(ledger.locator('[data-ghostid-part="share-result"]')).toBeVisible();
-    await ledger.locator('[data-ghostid-part="complete-button"]').click();
+    await expect(managementModal).toBeVisible();
+    await expect(managementModal.locator('[data-ghostid-part="share-start"]')).toBeVisible();
+    await managementModal.locator('[data-ghostid-part="cancel-button"]').click();
+    await expect(managementModal.locator('[data-ghostid-part="identity-home"]')).toBeVisible();
+    await ledger.keyboard.press("Escape");
+    await expect(settingsButton).toBeFocused();
+
+    // Opening and cancelling the picker preserves the unlocked application session.
+    await ledger.getByRole("button", { name: "Switch identity" }).click();
+    await expect(ledger.locator('[data-ghostid-part="select-identity"]')).toBeVisible();
+    await ledger.locator('[data-ghostid-part="back-button"]').click();
     await expect(ledger.locator('[data-app-screen="authenticated"]')).toBeVisible();
 
     await settingsButton.click();
@@ -582,5 +588,40 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await ledger.locator('[data-ghostid-part="lock-button"]').click();
     await expect(ledger.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
     await expect(ledger.locator('[data-ghostid-part="password-input"]')).toHaveValue("");
+
+    // Restore another identity through the same access journey, then switch back.
+    await ledger.locator('[data-ghostid-part="all-identities-button"]').click();
+    await ledger.locator('[data-ghostid-part="restore-action"]').click();
+    const restoredWords =
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(
+        " "
+      );
+    const restoreInputs = ledger.locator('[data-ghostid-part="seed-word-input"]');
+    await expect(restoreInputs).toHaveCount(12);
+    for (const [index, word] of restoredWords.entries()) await restoreInputs.nth(index).fill(word);
+    await ledger.locator('[data-ghostid-part="continue-button"]').click();
+    await ledger.locator('[data-ghostid-part="identity-name-input"]').fill("Restored acceptance");
+    await ledger.locator('[data-ghostid-part="continue-button"]').click();
+    await ledger.locator('[data-ghostid-part="password-input"]').nth(0).fill(password);
+    await ledger.locator('[data-ghostid-part="password-input"]').nth(1).fill(password);
+    await ledger.locator('[data-ghostid-part="continue-button"]').click();
+    await expect(ledger.locator('[data-ghostid-part="setup-complete"]')).toBeVisible({
+      timeout: 60_000
+    });
+    await ledger.locator('[data-ghostid-part="complete-button"]').click();
+    await expect(
+      ledger.getByRole("heading", { name: "Welcome, Restored acceptance" })
+    ).toBeVisible();
+    await ledger.getByRole("button", { name: "Switch identity" }).click();
+    await ledger
+      .locator('[data-ghostid-part="identity-card"]')
+      .filter({ hasText: "Persistent renamed" })
+      .click();
+    await expect(ledger.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
+    await ledger.locator('[data-ghostid-part="password-input"]').fill(password);
+    await ledger.locator('[data-ghostid-part="unlock-button"]').click();
+    await expect(ledger.getByRole("heading", { name: "Welcome, Persistent renamed" })).toBeVisible({
+      timeout: 60_000
+    });
   });
 });
