@@ -93,17 +93,30 @@ bun run verify:packages --registry --manager=both
 
 Only after consumer checks pass, promote each package using `npm dist-tag add PACKAGE@0.1.0-beta.1 beta --registry=https://registry.npmjs.org/`, and inspect all tags. On a package's first publication npm can also assign `latest` despite `--tag=candidate`, as happened with Ghostlink; explicitly document and verify that state. Later betas must preserve an existing stable `latest`. `candidate` is publicly installable and is not a private staging area.
 
-Configure these trusted-publisher fields for **each of the seven packages**:
+All seven packages have a GitHub Actions trusted publisher configured with these fields:
 
 | Setting             | Value                                   |
 | ------------------- | --------------------------------------- |
+| Label               | `GhostID SDK releases`                  |
 | GitHub organization | `ghostdagger-labs`                      |
 | Repository          | `ghost-id`                              |
 | Workflow filename   | `sdk-packages.yml`                      |
 | Environment         | `npm-release`                           |
 | Allowed actions     | Direct `npm publish` and `npm dist-tag` |
 
-The first beta used local bootstrap publication. Trusted-publisher connections have not yet been created or validated for GhostID. Create them near the next legitimate release: Ghostlink's initial unvalidated connections expired after two days. The GitHub workflow and environment are prepared, but `publish: true` requires completing this npm setup first.
+All seven connections were saved and their fields and permissions read back on 2026-11-27 (America/Boise). npm also grants `npm stage publish` automatically. The GitHub `npm-release` environment exists, the publishing job uses `id-token: write`, and neither repository nor environment secrets contain a stored npm token. The workflow pins npm 11.21.3 for OIDC publication and tag management. Future releases use the manual `sdk-packages.yml` dispatch on their reviewed release tag with `publish: true`.
+
+The connections are **pending validation**: no GhostID version has yet been published through GitHub Actions. npm requires each connection's first successful publication within two days; saving settings or running a dry run does not validate it. Complete the next legitimate release before the deadlines below, or recreate expired connections immediately before that release. All deadlines are **2026-11-29, America/Boise (MST)**, as converted from npm's displayed UTC times. Use the earliest deadline, **8:26 p.m.**, when releasing all seven packages together.
+
+| Package settings                                                                                   | First-publication deadline |
+| -------------------------------------------------------------------------------------------------- | -------------------------- |
+| [Core](https://www.npmjs.com/package/@ghostdagger/ghostid-core/access)                             | 8:26 p.m.                  |
+| [Signaling protocol](https://www.npmjs.com/package/@ghostdagger/ghostid-signaling-protocol/access) | 8:29 p.m.                  |
+| [UI contract](https://www.npmjs.com/package/@ghostdagger/ghostid-ui-contract/access)               | 8:30 p.m.                  |
+| [Kaspa](https://www.npmjs.com/package/@ghostdagger/ghostid-kaspa/access)                           | 8:32 p.m.                  |
+| [Vue](https://www.npmjs.com/package/@ghostdagger/ghostid-vue/access)                               | 8:33 p.m.                  |
+| [Ghost theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-ghost/access)               | 8:34 p.m.                  |
+| [Orrery theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-orrery/access)             | 8:34 p.m.                  |
 
 Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.3 supports OIDC for publication and tag management. Configure trust near the next legitimate release, check any displayed validation deadline, and recreate expired connections. Saving settings is not proof of successful OIDC publication. Do not republish an existing version merely to validate trust. Subsequent workflow releases generate provenance automatically; verify the attestation's repository, source commit and archive digest.
 
