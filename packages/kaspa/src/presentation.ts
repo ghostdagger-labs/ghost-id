@@ -1,4 +1,4 @@
-import { defineGhostIdContent } from "@ghostid/ui-contract";
+import { defineGhostIdContent } from "@ghostdagger/ghostid-ui-contract";
 
 /** Chain presentation values for applications backed by the Kaspa adapter. */
 export const kaspaContent = defineGhostIdContent({

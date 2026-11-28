@@ -4,7 +4,7 @@ import {
   ManagementFlowController,
   type IdentitySummary,
   type Vault
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 import { h, type Component } from "vue";
 import { describe, expect, it, vi } from "vitest";
 

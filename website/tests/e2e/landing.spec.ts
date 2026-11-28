@@ -20,7 +20,7 @@ test.describe("GhostID landing page", () => {
       page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link")
     ).toHaveCount(5);
     await expect(page.locator("main section")).toHaveCount(7);
-    await expect(page.getByText("@ghostid/theme-reference", { exact: true })).toBeVisible();
+    await expect(page.getByText("@ghostdagger/ghostid-theme-ghost", { exact: true })).toBeVisible();
 
     const response = await page.goto("/prototype/");
     expect(response?.status()).toBe(200);
@@ -82,13 +82,13 @@ test.describe("GhostID landing page", () => {
     await expect(copyButtons.first()).toHaveText("Copied");
     await expect(copyButtons.last()).toHaveText("Copied install command");
     expect(await page.evaluate(() => localStorage.getItem("copied-command"))).toBe(
-      "bun add @ghostid/core @ghostid/vue"
+      "bun add @ghostdagger/ghostid-core@beta @ghostdagger/ghostid-kaspa@beta @ghostdagger/ghostid-vue@beta @ghostdagger/ghostid-theme-ghost@beta vue"
     );
 
-    await page.getByRole("tab", { name: "@ghostid/core" }).click();
-    await expect(page.getByRole("tabpanel")).toContainText("createVault");
-    await page.getByRole("tab", { name: "@ghostid/core" }).press("ArrowLeft");
-    await expect(page.getByRole("tab", { name: "@ghostid/vue" })).toHaveAttribute(
+    await page.getByRole("tab", { name: "@ghostdagger/ghostid-core" }).click();
+    await expect(page.getByRole("tabpanel")).toContainText("createGhostId");
+    await page.getByRole("tab", { name: "@ghostdagger/ghostid-core" }).press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "@ghostdagger/ghostid-vue" })).toHaveAttribute(
       "aria-selected",
       "true"
     );

@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, test } from "bun:test";
-import { encodeBase64Url } from "@ghostid/signaling-protocol";
+import { encodeBase64Url } from "@ghostdagger/ghostid-signaling-protocol";
 
 import { loadSignalingConfig, type SignalingConfig } from "../src/config.js";
 import { FixedWindowRateLimiter } from "../src/rate-limit.js";

@@ -2,7 +2,7 @@ import {
   formatGhostIdCopy,
   mergeGhostIdContent,
   type GhostIdContentOverrides
-} from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-ui-contract";
 import type { GhostIdUiConfig, ResolvedGhostIdUiConfig } from "./types.js";
 
 function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {

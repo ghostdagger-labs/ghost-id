@@ -1,5 +1,5 @@
 {
-  "name": "@ghostid/website",
+  "name": "@ghostdagger/ghostid-website",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test:e2e": "playwright test -c playwright.config.ts"
   },
   "dependencies": {
-    "@ghostid/theme-ghost": "workspace:*",
+    "@ghostdagger/ghostid-theme-ghost": "workspace:*",
     "three": "0.160.0",
     "vue": "3.5.42"
   },
@@ -28,7 +28,7 @@
     "vitest": "5.0.3",
     "vue-tsc": "3.3.11"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "bun": ">=1.4.2",
     "node": ">=20.19"

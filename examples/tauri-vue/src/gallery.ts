@@ -32,8 +32,8 @@ import {
   Welcome,
   type GhostIdClientLike,
   type IdentitySummaryLike
-} from "@ghostid/vue";
-import { deriveIdentityMaterial } from "@ghostid/core";
+} from "@ghostdagger/ghostid-vue";
+import { deriveIdentityMaterial } from "@ghostdagger/ghostid-core";
 import { defineComponent, h, inject, type Component } from "vue";
 
 import { OrreryMark, orreryIconsKey } from "./orrery-icons.js";

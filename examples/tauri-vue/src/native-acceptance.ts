@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { createGhostId } from "@ghostid/core";
-import { initializeKaspa, KaspaAdapter, KASPA_TESTNET_10 } from "@ghostid/kaspa";
+import { createGhostId } from "@ghostdagger/ghostid-core";
+import { initializeKaspa, KaspaAdapter, KASPA_TESTNET_10 } from "@ghostdagger/ghostid-kaspa";
 import { CameraScannerError, createCameraScanner } from "./camera.js";
 
 const ACCEPTANCE_APP_ID = "dev.ghostid.workbench.acceptance";

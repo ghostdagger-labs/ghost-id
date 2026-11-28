@@ -18,8 +18,8 @@ import {
   type RandomSource,
   type SecretInput,
   type SelectedCandidatePairDiagnostic
-} from "@ghostid/core";
-import type { IceConfigurationResponse, RelayRole } from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-core";
+import type { IceConfigurationResponse, RelayRole } from "@ghostdagger/ghostid-signaling-protocol";
 
 const APP_ID = "dev.ghostid.pairing-harness";
 const APP_CONTEXT = "browser-forced-turn-v1";

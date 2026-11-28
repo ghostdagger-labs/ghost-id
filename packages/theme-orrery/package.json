@@ -1,6 +1,6 @@
 {
-  "name": "@ghostid/theme-orrery",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-theme-orrery",
+  "version": "0.1.0-beta.1",
   "description": "Orrery brand theme and voice for GhostID, with local Geist fonts",
   "type": "module",
   "sideEffects": [
@@ -30,21 +30,22 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ghostid/ui-contract": "workspace:*",
-    "@ghostid/theme-ghost": "workspace:*"
+    "@ghostdagger/ghostid-ui-contract": "workspace:*",
+    "@ghostdagger/ghostid-theme-ghost": "workspace:*"
   },
   "devDependencies": {
     "typescript": "5.9.3",
     "vitest": "5.0.3"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "bun": ">=1.4.2",
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

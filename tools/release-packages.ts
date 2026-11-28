@@ -23,6 +23,11 @@ export interface ReleaseManifest {
   readonly repository?: unknown;
   readonly homepage?: string;
   readonly bugs?: unknown;
+  readonly publishConfig?: {
+    readonly registry?: string;
+    readonly access?: string;
+    readonly tag?: string;
+  };
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
   readonly optionalDependencies?: Readonly<Record<string, string>>;
@@ -60,7 +65,7 @@ export async function loadReleasePackages(root: string): Promise<readonly Releas
   }
   return RELEASE_DIRECTORIES.map((directory) => {
     const manifest = discovered.get(directory)!;
-    const name = `@ghostid/${directory}`;
+    const name = `@ghostdagger/ghostid-${directory}`;
     if (
       manifest.name !== name ||
       !EXACT_VERSION.test(manifest.version ?? "") ||
@@ -70,7 +75,12 @@ export async function loadReleasePackages(root: string): Promise<readonly Releas
         `${directory}/package.json needs the expected name, an exact version, and a license declaration.`
       );
     }
-    return { directory, name, manifest, archive: `ghostid-${directory}-${manifest.version}.tgz` };
+    return {
+      directory,
+      name,
+      manifest,
+      archive: `ghostdagger-ghostid-${directory}-${manifest.version}.tgz`
+    };
   });
 }
 
@@ -80,7 +90,15 @@ export function verifyReleaseManifest(
   packed: Partial<ReleaseManifest>,
   releases: readonly ReleasePackage[]
 ): void {
-  for (const field of ["name", "version", "license", "repository", "homepage", "bugs"] as const) {
+  for (const field of [
+    "name",
+    "version",
+    "license",
+    "repository",
+    "homepage",
+    "bugs",
+    "publishConfig"
+  ] as const) {
     if (JSON.stringify(packed[field]) !== JSON.stringify(release.manifest[field])) {
       throw new Error(`${release.archive} ${field} differs from its source manifest.`);
     }

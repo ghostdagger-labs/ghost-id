@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mnemonicToEntropy } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { initializeKaspa, KaspaAdapter, KASPA_MAINNET, KASPA_TESTNET_10 } from "../src/index.js";
-import type { SecretInput } from "@ghostid/core";
+import type { SecretInput } from "@ghostdagger/ghostid-core";
 
 const MNEMONIC =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";

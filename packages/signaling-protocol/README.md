@@ -1,4 +1,4 @@
-# `@ghostid/signaling-protocol`
+# `@ghostdagger/ghostid-signaling-protocol`
 
 Strict, framework-neutral GhostID v1 wire contracts for pairing links, the untrusted
 signaling relay, ICE configuration, and authenticated DataChannel transfer acknowledgements.

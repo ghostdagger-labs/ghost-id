@@ -12,7 +12,7 @@ session. It is not a trusted identity backend and cannot accept identity transfe
 - `POST /v1/sessions/:sessionId/ice` — returns STUN configuration and, when enabled,
   session-bounded coturn REST credentials after role-capability authentication.
 
-Request and response shapes are exported by `@ghostid/signaling-protocol`. The relay accepts only
+Request and response shapes are exported by `@ghostdagger/ghostid-signaling-protocol`. The relay accepts only
 schema-valid introduction messages. It does not persist or log request bodies, SDP, ICE candidates,
 capabilities, public keys, ciphertext, IP addresses, or transfer data.
 

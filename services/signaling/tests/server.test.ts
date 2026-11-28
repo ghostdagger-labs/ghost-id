@@ -6,7 +6,7 @@ import {
   RelayServerMessageSchema,
   encodeBase64Url,
   type RelayServerMessage
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 
 import { loadSignalingConfig } from "../src/config.js";
 import { startSignalingServer, type RunningSignalingServer } from "../src/server.js";

@@ -1,8 +1,8 @@
 {
-  "name": "@ghostid/core",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-core",
+  "version": "0.1.0-beta.1",
   "description": "Framework-agnostic self-sovereign identity vault and flows for GhostID",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -30,7 +30,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@ghostid/signaling-protocol": "workspace:*",
+    "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@scure/bip32": "2.4.0",
@@ -50,8 +50,9 @@
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

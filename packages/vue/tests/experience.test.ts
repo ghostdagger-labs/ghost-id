@@ -3,7 +3,7 @@ import {
   MemoryIdentityStore,
   type GhostIdClient,
   type GhostIdExperienceResult
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h, ref, type Component } from "vue";
 import { describe, expect, it, vi } from "vitest";

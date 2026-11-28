@@ -13,7 +13,7 @@ import {
   type RelayRoutableMessage,
   type RelayServerMessage,
   type SessionDescription
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 
 import { GhostIdError } from "../src/errors.js";
 import {

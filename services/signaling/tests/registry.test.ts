@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { AppIdSchema, type RelayServerMessage, encodeBase64Url } from "@ghostid/signaling-protocol";
-import type { PairConfirmedMessage, RelayRole } from "@ghostid/signaling-protocol";
+import {
+  AppIdSchema,
+  type RelayServerMessage,
+  encodeBase64Url
+} from "@ghostdagger/ghostid-signaling-protocol";
+import type { PairConfirmedMessage, RelayRole } from "@ghostdagger/ghostid-signaling-protocol";
 
 import {
   RelayProtocolError,

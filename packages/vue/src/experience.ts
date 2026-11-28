@@ -19,7 +19,7 @@ import {
   type GhostIdExperienceIntent,
   type GhostIdExperienceRequest,
   type GhostIdExperienceResult
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 import { useGhostId } from "./context.js";
 import { formatGhostIdCopy } from "./config.js";
 import { GhostIdButton, ScreenFrame } from "./primitives.js";

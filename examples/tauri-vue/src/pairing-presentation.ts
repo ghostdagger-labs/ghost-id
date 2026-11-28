@@ -1,4 +1,4 @@
-import type { GhostIdFlowController, GhostIdFlowSnapshotByKind } from "@ghostid/vue";
+import type { GhostIdFlowController, GhostIdFlowSnapshotByKind } from "@ghostdagger/ghostid-vue";
 
 type PairingFlow = "share" | "join";
 type PairingStage = "connecting" | "receiving" | "transferring";

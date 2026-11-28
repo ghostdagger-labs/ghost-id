@@ -1,0 +1,17 @@
+{
+  "mode": "pre",
+  "tag": "beta",
+  "initialVersions": {
+    "@ghostdagger/ghostid-example-tauri-vue": "0.1.0",
+    "@ghostdagger/ghostid-core": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-kaspa": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-signaling-protocol": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-theme-ghost": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-theme-orrery": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-ui-contract": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-vue": "0.1.0-beta.1",
+    "@ghostdagger/ghostid-signaling-service": "0.1.0",
+    "@ghostdagger/ghostid-website": "0.1.0"
+  },
+  "changesets": []
+}

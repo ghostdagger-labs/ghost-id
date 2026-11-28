@@ -5,7 +5,7 @@
     "rootDir": "src",
     "outDir": "dist",
     "paths": {
-      "@ghostid/signaling-protocol": ["packages/signaling-protocol/dist/index.d.ts"]
+      "@ghostdagger/ghostid-signaling-protocol": ["packages/signaling-protocol/dist/index.d.ts"]
     },
     "declaration": true,
     "declarationMap": true,

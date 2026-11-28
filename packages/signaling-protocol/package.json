@@ -1,8 +1,8 @@
 {
-  "name": "@ghostid/signaling-protocol",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-signaling-protocol",
+  "version": "0.1.0-beta.1",
   "description": "Strict GhostID pairing-link, signaling, and peer-control wire contracts.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -37,8 +37,9 @@
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

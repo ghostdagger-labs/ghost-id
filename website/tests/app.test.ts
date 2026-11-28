@@ -56,7 +56,7 @@ describe("GhostID landing page", () => {
       "Full ownership means full responsibility",
       "Install it, style it, ship an identity nobody can revoke."
     ]);
-    expect(wrapper.text()).toContain("@ghostid/theme-reference");
+    expect(wrapper.text()).toContain("@ghostdagger/ghostid-theme-ghost");
     expect(wrapper.text()).toContain("browser and client only. No backend to trust.");
     expect(
       wrapper.findAll("a").filter((link) => link.attributes("href")?.endsWith("/prototype/"))
@@ -111,11 +111,11 @@ describe("GhostID landing page", () => {
     const coreTab = wrapper.get<HTMLButtonElement>("#code-tab-core");
 
     expect(vueTab.attributes("aria-selected")).toBe("true");
-    expect(wrapper.get('[role="tabpanel"]').text()).toContain("useCreateIdentity");
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain("GhostIdExperience");
 
     await coreTab.trigger("click");
     expect(coreTab.attributes("aria-selected")).toBe("true");
-    expect(wrapper.get('[role="tabpanel"]').text()).toContain("createVault");
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain("createGhostId");
 
     await coreTab.trigger("keydown", { key: "ArrowLeft" });
     expect(vueTab.attributes("aria-selected")).toBe("true");

@@ -1,6 +1,6 @@
 {
-  "name": "@ghostid/vue",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-vue",
+  "version": "0.1.0-beta.1",
   "description": "Headless Vue bindings and accessible flow components for GhostID",
   "type": "module",
   "sideEffects": false,
@@ -25,8 +25,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ghostid/core": "workspace:*",
-    "@ghostid/ui-contract": "workspace:*",
+    "@ghostdagger/ghostid-core": "workspace:*",
+    "@ghostdagger/ghostid-ui-contract": "workspace:*",
     "@scure/bip39": "2.4.0"
   },
   "peerDependencies": {
@@ -39,14 +39,15 @@
     "vitest": "5.0.3",
     "vue": "3.5.42"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "bun": ">=1.4.2",
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

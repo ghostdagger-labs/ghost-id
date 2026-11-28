@@ -24,16 +24,16 @@
       },
     },
     "examples/tauri-vue": {
-      "name": "@ghostid/example-tauri-vue",
+      "name": "@ghostdagger/ghostid-example-tauri-vue",
       "version": "0.1.0",
       "dependencies": {
-        "@ghostid/core": "workspace:*",
-        "@ghostid/kaspa": "workspace:*",
-        "@ghostid/signaling-protocol": "workspace:*",
-        "@ghostid/theme-ghost": "workspace:*",
-        "@ghostid/theme-orrery": "workspace:*",
-        "@ghostid/ui-contract": "workspace:*",
-        "@ghostid/vue": "workspace:*",
+        "@ghostdagger/ghostid-core": "workspace:*",
+        "@ghostdagger/ghostid-kaspa": "workspace:*",
+        "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
+        "@ghostdagger/ghostid-theme-ghost": "workspace:*",
+        "@ghostdagger/ghostid-theme-orrery": "workspace:*",
+        "@ghostdagger/ghostid-ui-contract": "workspace:*",
+        "@ghostdagger/ghostid-vue": "workspace:*",
         "@lucide/vue": "1.44.0",
         "@tauri-apps/api": "2.8.0",
         "jsqr": "1.4.0",
@@ -53,10 +53,10 @@
       },
     },
     "packages/core": {
-      "name": "@ghostid/core",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-core",
+      "version": "0.1.0-beta.1",
       "dependencies": {
-        "@ghostid/signaling-protocol": "workspace:*",
+        "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
         "@noble/curves": "2.4.0",
         "@noble/hashes": "2.4.0",
         "@scure/bip32": "2.4.0",
@@ -73,11 +73,11 @@
       },
     },
     "packages/kaspa": {
-      "name": "@ghostid/kaspa",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-kaspa",
+      "version": "0.1.0-beta.1",
       "dependencies": {
-        "@ghostid/core": "workspace:*",
-        "@ghostid/ui-contract": "workspace:*",
+        "@ghostdagger/ghostid-core": "workspace:*",
+        "@ghostdagger/ghostid-ui-contract": "workspace:*",
         "@scure/bip39": "2.4.0",
       },
       "devDependencies": {
@@ -86,8 +86,8 @@
       },
     },
     "packages/signaling-protocol": {
-      "name": "@ghostid/signaling-protocol",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-signaling-protocol",
+      "version": "0.1.0-beta.1",
       "dependencies": {
         "zod": "4.6.6",
       },
@@ -97,10 +97,10 @@
       },
     },
     "packages/theme-ghost": {
-      "name": "@ghostid/theme-ghost",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-theme-ghost",
+      "version": "0.1.0-beta.1",
       "dependencies": {
-        "@ghostid/ui-contract": "workspace:*",
+        "@ghostdagger/ghostid-ui-contract": "workspace:*",
       },
       "devDependencies": {
         "typescript": "5.9.3",
@@ -108,11 +108,11 @@
       },
     },
     "packages/theme-orrery": {
-      "name": "@ghostid/theme-orrery",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-theme-orrery",
+      "version": "0.1.0-beta.1",
       "dependencies": {
-        "@ghostid/theme-ghost": "workspace:*",
-        "@ghostid/ui-contract": "workspace:*",
+        "@ghostdagger/ghostid-theme-ghost": "workspace:*",
+        "@ghostdagger/ghostid-ui-contract": "workspace:*",
       },
       "devDependencies": {
         "typescript": "5.9.3",
@@ -120,19 +120,19 @@
       },
     },
     "packages/ui-contract": {
-      "name": "@ghostid/ui-contract",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-ui-contract",
+      "version": "0.1.0-beta.1",
       "devDependencies": {
         "@types/bun": "1.4.2",
         "typescript": "5.9.3",
       },
     },
     "packages/vue": {
-      "name": "@ghostid/vue",
-      "version": "0.1.0",
+      "name": "@ghostdagger/ghostid-vue",
+      "version": "0.1.0-beta.1",
       "dependencies": {
-        "@ghostid/core": "workspace:*",
-        "@ghostid/ui-contract": "workspace:*",
+        "@ghostdagger/ghostid-core": "workspace:*",
+        "@ghostdagger/ghostid-ui-contract": "workspace:*",
         "@scure/bip39": "2.4.0",
       },
       "devDependencies": {
@@ -147,10 +147,10 @@
       },
     },
     "services/signaling": {
-      "name": "@ghostid/signaling-service",
+      "name": "@ghostdagger/ghostid-signaling-service",
       "version": "0.1.0",
       "dependencies": {
-        "@ghostid/signaling-protocol": "workspace:*",
+        "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
         "zod": "4.6.6",
       },
       "devDependencies": {
@@ -159,10 +159,10 @@
       },
     },
     "website": {
-      "name": "@ghostid/website",
+      "name": "@ghostdagger/ghostid-website",
       "version": "0.1.0",
       "dependencies": {
-        "@ghostid/theme-ghost": "workspace:*",
+        "@ghostdagger/ghostid-theme-ghost": "workspace:*",
         "three": "0.160.0",
         "vue": "3.5.42",
       },
@@ -256,25 +256,25 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.4.1", "", { "dependencies": { "@eslint/core": "^0.17.0", "levn": "^0.4.1" } }, "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA=="],
 
-    "@ghostid/core": ["@ghostid/core@workspace:packages/core"],
+    "@ghostdagger/ghostid-core": ["@ghostdagger/ghostid-core@workspace:packages/core"],
 
-    "@ghostid/example-tauri-vue": ["@ghostid/example-tauri-vue@workspace:examples/tauri-vue"],
+    "@ghostdagger/ghostid-example-tauri-vue": ["@ghostdagger/ghostid-example-tauri-vue@workspace:examples/tauri-vue"],
 
-    "@ghostid/kaspa": ["@ghostid/kaspa@workspace:packages/kaspa"],
+    "@ghostdagger/ghostid-kaspa": ["@ghostdagger/ghostid-kaspa@workspace:packages/kaspa"],
 
-    "@ghostid/signaling-protocol": ["@ghostid/signaling-protocol@workspace:packages/signaling-protocol"],
+    "@ghostdagger/ghostid-signaling-protocol": ["@ghostdagger/ghostid-signaling-protocol@workspace:packages/signaling-protocol"],
 
-    "@ghostid/signaling-service": ["@ghostid/signaling-service@workspace:services/signaling"],
+    "@ghostdagger/ghostid-signaling-service": ["@ghostdagger/ghostid-signaling-service@workspace:services/signaling"],
 
-    "@ghostid/theme-ghost": ["@ghostid/theme-ghost@workspace:packages/theme-ghost"],
+    "@ghostdagger/ghostid-theme-ghost": ["@ghostdagger/ghostid-theme-ghost@workspace:packages/theme-ghost"],
 
-    "@ghostid/theme-orrery": ["@ghostid/theme-orrery@workspace:packages/theme-orrery"],
+    "@ghostdagger/ghostid-theme-orrery": ["@ghostdagger/ghostid-theme-orrery@workspace:packages/theme-orrery"],
 
-    "@ghostid/ui-contract": ["@ghostid/ui-contract@workspace:packages/ui-contract"],
+    "@ghostdagger/ghostid-ui-contract": ["@ghostdagger/ghostid-ui-contract@workspace:packages/ui-contract"],
 
-    "@ghostid/vue": ["@ghostid/vue@workspace:packages/vue"],
+    "@ghostdagger/ghostid-vue": ["@ghostdagger/ghostid-vue@workspace:packages/vue"],
 
-    "@ghostid/website": ["@ghostid/website@workspace:website"],
+    "@ghostdagger/ghostid-website": ["@ghostdagger/ghostid-website@workspace:website"],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
@@ -902,9 +902,9 @@
 
     "@eslint/eslintrc/ignore": ["ignore@5.3.2", "", {}, "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g=="],
 
-    "@ghostid/example-tauri-vue/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
+    "@ghostdagger/ghostid-example-tauri-vue/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
 
-    "@ghostid/vue/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
+    "@ghostdagger/ghostid-vue/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
 
     "@manypkg/find-root/@types/node": ["@types/node@12.20.55", "", {}, "sha512-J8xLz7q2OFulZ2cyGTLE1TbbZcjpno7FaN6zdJNrgAdrJ+DZzh/uFR6YrTb4C+nXakvud8Q4+rbhoIWlYQbUFQ=="],
 

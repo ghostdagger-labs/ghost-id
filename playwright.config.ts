@@ -37,7 +37,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } }
   ],
   webServer: {
-    command: "bun run --filter '@ghostid/example-tauri-vue' dev --host 127.0.0.1",
+    command: "bun run --filter '@ghostdagger/ghostid-example-tauri-vue' dev --host 127.0.0.1",
     url: "http://127.0.0.1:1420",
     reuseExistingServer: !process.env.CI
   }

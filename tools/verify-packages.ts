@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,16 +40,32 @@ interface PackageManifest {
   readonly engines?: Readonly<Record<string, string>>;
   readonly publishConfig?: {
     readonly access?: string;
-    readonly provenance?: boolean;
+    readonly registry?: string;
+    readonly tag?: string;
   };
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const artifacts = join(root, "artifacts", "packages");
+const registryConsumer = process.argv.includes("--registry");
+const managerArg = process.argv.find((arg) => arg.startsWith("--manager="))?.split("=")[1] ?? "bun";
+if (!["bun", "npm", "pnpm", "all", "both"].includes(managerArg))
+  throw new Error("Unknown consumer manager.");
+const managers =
+  managerArg === "all"
+    ? ["bun", "npm", "pnpm"]
+    : managerArg === "both"
+      ? ["npm", "pnpm"]
+      : [managerArg];
+for (const arg of process.argv.slice(2)) {
+  if (arg !== "--registry" && !arg.startsWith("--manager="))
+    throw new Error(`Unknown option: ${arg}`);
+}
+let consumerManager = "bun";
 const tauriExample = join(root, "examples", "tauri-vue");
 
 const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze({
-  "@ghostid/core": {
+  "@ghostdagger/ghostid-core": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -69,7 +85,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       /privateKey\s*:/u
     ]
   },
-  "@ghostid/kaspa": {
+  "@ghostdagger/ghostid-kaspa": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -90,7 +106,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     publicSurfaceFiles: ["package/dist/index.d.ts"],
     forbiddenPublicSurface: [/privateKey\s*:/u]
   },
-  "@ghostid/signaling-protocol": {
+  "@ghostdagger/ghostid-signaling-protocol": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -102,7 +118,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPublicSurface: []
   },
-  "@ghostid/ui-contract": {
+  "@ghostdagger/ghostid-ui-contract": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -114,7 +130,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPublicSurface: []
   },
-  "@ghostid/vue": {
+  "@ghostdagger/ghostid-vue": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -127,7 +143,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     forbiddenPaths: [/\.css$/u],
     forbiddenPublicSurface: []
   },
-  "@ghostid/theme-ghost": {
+  "@ghostdagger/ghostid-theme-ghost": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -151,7 +167,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     sideEffects: ["**/*.css"],
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
   },
-  "@ghostid/theme-orrery": {
+  "@ghostdagger/ghostid-theme-orrery": {
     required: [
       "package/package.json",
       "package/README.md",
@@ -209,10 +225,15 @@ for (const [packageName, expectation] of Object.entries(expectations)) {
   ) as PackageManifest;
 
   verifyReleaseManifest(release, manifest, releasePackages);
+  if (
+    (await runTar(["-xOzf", archive, "package/LICENSE"])) !==
+    (await readFile(join(root, "LICENSE"), "utf8"))
+  )
+    throw new Error(`${packageName} license differs from the project license.`);
   verifyArchive(packageName, expectation, archive, listing, manifest);
   await verifyExactArchiveListing(packageName, listing);
   await verifyPublicSurface(expectation, archive);
-  if (packageName === "@ghostid/kaspa") await verifyKaspaProvenance(archive);
+  if (packageName === "@ghostdagger/ghostid-kaspa") await verifyKaspaProvenance(archive);
 
   archivesByPackage.set(packageName, archive);
   manifestsByPackage.set(packageName, manifest);
@@ -222,7 +243,7 @@ await verifyTauriPublicImports(manifestsByPackage);
 await verifyCleanConsumers(archivesByPackage);
 
 console.log(
-  `Verified ${archives.length} GhostID npm tarballs, clean Bun/TypeScript execution, and the clean Tauri/Vite consumer${process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1" ? " including its native host" : ""}.`
+  `Verified ${archives.length} GhostID npm tarballs and ${registryConsumer ? "registry" : "archive"} consumers (${managers.join(", ")})${process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1" ? " including its native host" : ""}.`
 );
 
 function verifyArchive(
@@ -262,7 +283,9 @@ function verifyArchive(
     manifest.engines?.bun !== ">=1.4.2" ||
     manifest.engines.node !== ">=20.19" ||
     manifest.publishConfig?.access !== "public" ||
-    manifest.publishConfig.provenance !== true
+    manifest.publishConfig.registry !== "https://registry.npmjs.org/" ||
+    manifest.publishConfig.tag !== "candidate" ||
+    manifest.license !== "MIT"
   ) {
     throw new Error(`${basename(archive)} has incomplete engine or publish metadata.`);
   }
@@ -294,8 +317,13 @@ async function verifyExactArchiveListing(
   packageName: string,
   listing: readonly string[]
 ): Promise<void> {
-  const allowed = new Set(["package/package.json", "package/README.md"]);
-  const directory = packageName.slice("@ghostid/".length);
+  const allowed = new Set([
+    "package/package.json",
+    "package/README.md",
+    "package/LICENSE",
+    "package/CHANGELOG.md"
+  ]);
+  const directory = packageName.slice("@ghostdagger/ghostid-".length);
   const packageDirectory = join(root, "packages", directory);
   for (const document of ["CHANGELOG.md", "LICENSE"]) {
     if (await Bun.file(join(packageDirectory, document)).exists()) {
@@ -310,11 +338,11 @@ async function verifyExactArchiveListing(
       allowed.add(`package/dist/${stem}${suffix}`);
     }
   }
-  if (packageName.startsWith("@ghostid/theme-")) {
+  if (packageName.startsWith("@ghostdagger/ghostid-theme-")) {
     for (const path of expectations[packageName]!.required) allowed.add(path);
   }
 
-  if (packageName === "@ghostid/kaspa") {
+  if (packageName === "@ghostdagger/ghostid-kaspa") {
     for (const path of [
       "package/PROVENANCE.md",
       "package/vendor/kaspa.js",
@@ -383,7 +411,10 @@ function verifyExports(
   if (!manifest.main || !manifest.types) {
     throw new Error(`${packageName} must expose both ESM main and declaration entry points.`);
   }
-  if (packageName.startsWith("@ghostid/theme-") && manifest.style !== "./dist/theme.css") {
+  if (
+    packageName.startsWith("@ghostdagger/ghostid-theme-") &&
+    manifest.style !== "./dist/theme.css"
+  ) {
     throw new Error(`${packageName} must expose its complete stylesheet through style.`);
   }
 }
@@ -444,7 +475,7 @@ async function verifyTauriPublicImports(
   sourceFiles.push(join(tauriExample, "vite.config.ts"));
   const imports = new Set<string>();
   const importPattern =
-    /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])(@ghostid\/[a-z0-9-]+(?:\/[^"'\\\s)]+)?)\1/gu;
+    /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])(@ghostdagger\/ghostid-[a-z0-9-]+(?:\/[^"'\\\s)]+)?)\1/gu;
 
   for (const file of sourceFiles) {
     const source = await readFile(file, "utf8");
@@ -457,7 +488,7 @@ async function verifyTauriPublicImports(
   if (imports.size === 0) throw new Error("The Tauri example does not exercise GhostID packages.");
 
   for (const specifier of imports) {
-    const parsed = /^(@ghostid\/[^/]+)(\/.*)?$/u.exec(specifier);
+    const parsed = /^(@ghostdagger\/ghostid-[^/]+)(\/.*)?$/u.exec(specifier);
     if (!parsed?.[1]) throw new Error(`Unable to parse GhostID import ${specifier}.`);
     const packageName = parsed[1];
     const subpath = parsed[2] ? `.${parsed[2]}` : ".";
@@ -477,8 +508,14 @@ async function verifyTauriPublicImports(
 async function verifyCleanConsumers(archivesByPackage: ReadonlyMap<string, string>): Promise<void> {
   const temporaryRoot = await mkdtemp(join(tmpdir(), "ghostid-package-check-"));
   try {
-    await verifyBunConsumer(join(temporaryRoot, "bun-consumer"), archivesByPackage);
-    await verifyViteTauriConsumer(join(temporaryRoot, "vite-tauri-consumer"), archivesByPackage);
+    for (const manager of managers) {
+      consumerManager = manager;
+      await verifyBunConsumer(join(temporaryRoot, `${manager}-consumer`), archivesByPackage);
+      await verifyViteTauriConsumer(
+        join(temporaryRoot, `${manager}-vite-tauri-consumer`),
+        archivesByPackage
+      );
+    }
   } finally {
     if (process.env.GHOSTID_KEEP_PACKAGE_FIXTURES === "1") {
       console.log(`Kept package fixtures at ${temporaryRoot}.`);
@@ -499,11 +536,13 @@ async function verifyBunConsumer(
     private: true,
     type: "module",
     scripts: {
-      smoke: "bun ./smoke.mjs",
+      smoke: `${consumerManager === "bun" ? "bun" : "node"} ./smoke.mjs`,
       "check:types": "tsc -p tsconfig.json"
     },
     dependencies: await fixtureDependencies(archivesByPackage),
-    overrides: fixtureOverrides(archivesByPackage),
+    ...(!registryConsumer && consumerManager !== "pnpm"
+      ? { overrides: fixtureOverrides(archivesByPackage) }
+      : {}),
     devDependencies: {
       typescript: rootManifest.devDependencies!.typescript
     }
@@ -526,24 +565,25 @@ async function verifyBunConsumer(
   });
   await writeFile(
     join(fixture, "smoke.mjs"),
-    `import {
+    `import { readFile, access } from "node:fs/promises";
+import {
   GHOST_ID_ERROR_CODES,
   MemoryIdentityStore,
   createDefaultArgon2idDeriver,
   createGhostId,
   deriveIdentityMaterial
-} from "@ghostid/core";
-import { KASPA_MAINNET, KaspaAdapter, initializeKaspa } from "@ghostid/kaspa";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
+} from "@ghostdagger/ghostid-core";
+import { KASPA_MAINNET, KaspaAdapter, initializeKaspa } from "@ghostdagger/ghostid-kaspa";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
 import {
   PairingLinkPayloadSchema,
   decodePairingLink,
   encodePairingLink
-} from "@ghostid/signaling-protocol";
-import { ghostTheme } from "@ghostid/theme-ghost";
-import { orreryTheme } from "@ghostid/theme-orrery";
-import { mergeGhostIdContent } from "@ghostid/ui-contract";
-import { GhostIdProvider, GhostIdExperience, useGhostIdExperience, resolveGhostIdUiConfig } from "@ghostid/vue";
+} from "@ghostdagger/ghostid-signaling-protocol";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
+import { orreryTheme } from "@ghostdagger/ghostid-theme-orrery";
+import { mergeGhostIdContent } from "@ghostdagger/ghostid-ui-contract";
+import { GhostIdProvider, GhostIdExperience, useGhostIdExperience, resolveGhostIdUiConfig } from "@ghostdagger/ghostid-vue";
 
 const identity = deriveIdentityMaterial(
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
@@ -571,8 +611,8 @@ derivedKey.fill(0);
 
 // Load the exact packaged WASM asset, then exercise the public Kaspa adapter
 // against the published all-zero-entropy KAT.
-const kaspaWasmUrl = import.meta.resolve("@ghostid/kaspa/wasm");
-const kaspaWasm = await Bun.file(new URL(kaspaWasmUrl)).arrayBuffer();
+const kaspaWasmUrl = import.meta.resolve("@ghostdagger/ghostid-kaspa/wasm");
+const kaspaWasm = await readFile(new URL(kaspaWasmUrl));
 await initializeKaspa({ wasmModule: kaspaWasm });
 const entropy = new Uint8Array(16);
 const secret = { bytes: entropy, dispose: () => entropy.fill(0) };
@@ -605,20 +645,21 @@ if (runtimeExports.some((value) => value === undefined)) {
 }
 
 for (const specifier of [
-  "@ghostid/core/argon2-worker",
-  "@ghostid/kaspa/presentation",
-  "@ghostid/kaspa/wasm",
-  "@ghostid/ui-contract",
-  "@ghostid/theme-ghost",
-  "@ghostid/theme-ghost/theme.css",
-  "@ghostid/theme-orrery",
-  "@ghostid/theme-orrery/theme.css"
+  "@ghostdagger/ghostid-core/argon2-worker",
+  "@ghostdagger/ghostid-kaspa/presentation",
+  "@ghostdagger/ghostid-kaspa/wasm",
+  "@ghostdagger/ghostid-ui-contract",
+  "@ghostdagger/ghostid-theme-ghost",
+  "@ghostdagger/ghostid-theme-ghost/theme.css",
+  "@ghostdagger/ghostid-theme-orrery",
+  "@ghostdagger/ghostid-theme-orrery/theme.css"
 ]) {
   const resolved = import.meta.resolve(specifier);
   const file = resolved.startsWith("file:") ? new URL(resolved) : resolved;
-  if (!resolved || !(await Bun.file(file).exists())) {
+  if (!resolved) {
     throw new Error(\`Unable to resolve packaged asset \${specifier}.\`);
   }
+  await access(file);
 }
 
 if (orreryTheme.id !== "orrery" || mergeGhostIdContent([orreryTheme.content]).copy.strings.welcomeTitle !== "Set up your GhostID.") {
@@ -644,7 +685,7 @@ await journey.send({ type: "cancel" });
 await journey.dispose();
 if (client.snapshot().status !== "ready") throw new Error("Closing an experience disposed its client.");
 client.dispose();
-console.log("Clean Bun ESM smoke passed.");
+console.log("Clean ESM runtime smoke passed.");
 `,
     "utf8"
   );
@@ -658,34 +699,34 @@ console.log("Clean Bun ESM smoke passed.");
   type GhostIdConfig,
   type GhostIdErrorCode,
   type SecretInput
-} from "@ghostid/core";
-import type * as Argon2WorkerEntry from "@ghostid/core/argon2-worker";
+} from "@ghostdagger/ghostid-core";
+import type * as Argon2WorkerEntry from "@ghostdagger/ghostid-core/argon2-worker";
 import {
   KASPA_MAINNET,
   KaspaAdapter,
   initializeKaspa,
   type KaspaChainId
-} from "@ghostid/kaspa";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
+} from "@ghostdagger/ghostid-kaspa";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
 import {
   PairingLinkPayloadSchema,
   encodePairingLink,
   type PairingLinkPayload
-} from "@ghostid/signaling-protocol";
-import { ghostTheme } from "@ghostid/theme-ghost";
-import { orreryTheme } from "@ghostid/theme-orrery";
+} from "@ghostdagger/ghostid-signaling-protocol";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
+import { orreryTheme } from "@ghostdagger/ghostid-theme-orrery";
 import {
   defineGhostIdContent,
   mergeGhostIdContent,
   type GhostIdThemePreset
-} from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-ui-contract";
 import {
   GhostIdProvider,
   GhostIdExperience,
   useGhostIdExperience,
   resolveGhostIdUiConfig,
   type GhostIdUiConfig
-} from "@ghostid/vue";
+} from "@ghostdagger/ghostid-vue";
 
 const adapter: BlockchainAdapter = new KaspaAdapter(KASPA_MAINNET);
 const chain: KaspaChainId = KASPA_MAINNET;
@@ -726,9 +767,9 @@ void [
     "utf8"
   );
 
-  await run([process.execPath, "install", "--ignore-scripts"], fixture);
-  await run([process.execPath, "run", "smoke"], fixture);
-  await run([process.execPath, "run", "check:types"], fixture);
+  await installConsumer(fixture, archivesByPackage);
+  await run([managerExecutable(), "run", "smoke"], fixture);
+  await run([managerExecutable(), "run", "check:types"], fixture);
 }
 
 async function verifyViteTauriConsumer(
@@ -763,6 +804,11 @@ async function verifyViteTauriConsumer(
       await writeFile(join(documented, `${name}${index}.vue`), sample[1]!);
     }
   }
+  const { codeSamples } = await import("../website/src/content.js");
+  const websiteSamples = join(documented, "website");
+  await mkdir(websiteSamples, { recursive: true });
+  await writeFile(join(websiteSamples, "identity.ts"), codeSamples.core);
+  await writeFile(join(websiteSamples, "Experience.vue"), codeSamples.vue);
   await copyTauriHost(join(tauriExample, "src-tauri"), join(fixture, "src-tauri"));
   await writeJson(join(fixture, "package.json"), {
     name: "ghostid-clean-vite-tauri-consumer",
@@ -776,7 +822,9 @@ async function verifyViteTauriConsumer(
       ...exampleManifest.dependencies,
       ...(await fixtureDependencies(archivesByPackage))
     },
-    overrides: fixtureOverrides(archivesByPackage),
+    ...(!registryConsumer && consumerManager !== "pnpm"
+      ? { overrides: fixtureOverrides(archivesByPackage) }
+      : {}),
     devDependencies: {
       ...Object.fromEntries(
         ["@tauri-apps/cli", "@vitejs/plugin-vue", "typescript", "vite", "vue-tsc"].map((name) => [
@@ -787,8 +835,8 @@ async function verifyViteTauriConsumer(
     }
   });
 
-  await run([process.execPath, "install", "--ignore-scripts"], fixture);
-  await run([process.execPath, "run", "build"], fixture);
+  await installConsumer(fixture, archivesByPackage);
+  await run([managerExecutable(), "run", "build"], fixture);
 
   const outputFiles = await walkFiles(join(fixture, "dist"));
   const relativeOutput = outputFiles.map((file) => relative(join(fixture, "dist"), file));
@@ -822,13 +870,13 @@ async function verifyViteTauriConsumer(
   }
 
   await verifyCopiedTauriHost(join(fixture, "src-tauri"));
-  if (process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1") {
+  if (process.env.GHOSTID_VERIFY_NATIVE_TAURI === "1" && consumerManager === "bun") {
     if (process.platform !== "darwin") {
       throw new Error(
         "GHOSTID_VERIFY_NATIVE_TAURI=1 is supported only on the macOS acceptance runner."
       );
     }
-    await run([process.execPath, "run", "tauri:build"], fixture);
+    await run([managerExecutable(), "run", "tauri:build"], fixture);
     await runTauriNativeAcceptance(fixture, "Clean packed Tauri consumer");
   }
 }
@@ -893,7 +941,10 @@ async function fixtureDependencies(
 ): Promise<Readonly<Record<string, string>>> {
   const example = (await Bun.file(join(tauriExample, "package.json")).json()) as PackageManifest;
   return Object.fromEntries([
-    ...[...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`]),
+    ...[...archivesByPackage.entries()].map(([name, archive]) => [
+      name,
+      registryConsumer ? releasesByName.get(name)!.manifest.version : `file:${archive}`
+    ]),
     ["@tauri-apps/api", example.dependencies!["@tauri-apps/api"]],
     ["vue", example.dependencies!.vue]
   ]);
@@ -902,7 +953,7 @@ async function fixtureDependencies(
 function fixtureOverrides(
   archivesByPackage: ReadonlyMap<string, string>
 ): Readonly<Record<string, string>> {
-  // Before publication, force transitive @ghostid/* version edges to these exact archives instead
+  // Before publication, force transitive @ghostdagger/ghostid-* version edges to these exact archives instead
   // of letting the package manager consult the registry for versions that do not exist there yet.
   return Object.fromEntries(
     [...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`])
@@ -927,7 +978,16 @@ async function run(command: readonly string[], cwd: string): Promise<void> {
   const child = Bun.spawn([...command], {
     cwd,
     stdout: "inherit",
-    stderr: "inherit"
+    stderr: "inherit",
+    env: {
+      ...consumerEnvironment(cwd),
+      ...(command.includes("tauri:build")
+        ? {
+            CARGO_HOME: process.env.CARGO_HOME ?? join(homedir(), ".cargo"),
+            RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(homedir(), ".rustup")
+          }
+        : {})
+    }
   });
   const exitCode = await child.exited;
   if (exitCode !== 0) {
@@ -948,4 +1008,50 @@ async function runTarBytes(arguments_: readonly string[]): Promise<Uint8Array> {
   ]);
   if (exitCode !== 0) throw new Error(`tar ${arguments_.join(" ")} failed: ${stderr}`);
   return new Uint8Array(stdout);
+}
+
+function managerExecutable(): string {
+  return consumerManager === "bun" ? process.execPath : consumerManager;
+}
+
+function consumerEnvironment(fixture: string): NodeJS.ProcessEnv {
+  // Fresh credentials, caches and stores; never pass publisher credentials to an install.
+  return {
+    PATH: process.env.PATH,
+    HOME: join(fixture, "home"),
+    TMPDIR: tmpdir(),
+    CI: "true",
+    npm_config_userconfig: join(fixture, "empty.npmrc"),
+    npm_config_globalconfig: join(fixture, "empty-global.npmrc"),
+    npm_config_registry: "https://registry.npmjs.org/",
+    npm_config_cache: join(fixture, ".npm-cache"),
+    BUN_INSTALL_CACHE_DIR: join(fixture, ".bun-cache")
+  };
+}
+
+async function installConsumer(
+  fixture: string,
+  archivesByPackage: ReadonlyMap<string, string>
+): Promise<void> {
+  await mkdir(join(fixture, "home"), { recursive: true });
+  await writeFile(join(fixture, "empty.npmrc"), "");
+  await writeFile(join(fixture, "empty-global.npmrc"), "");
+  if (consumerManager === "pnpm") {
+    // JSON is valid YAML. pnpm 11 reads overrides from the workspace file.
+    await writeJson(
+      join(fixture, "pnpm-workspace.yaml"),
+      registryConsumer ? {} : { overrides: fixtureOverrides(archivesByPackage) }
+    );
+  }
+  await run(
+    [
+      managerExecutable(),
+      "install",
+      "--ignore-scripts",
+      ...(consumerManager === "pnpm"
+        ? ["--store-dir", join(fixture, ".pnpm-store"), "--no-frozen-lockfile"]
+        : [])
+    ],
+    fixture
+  );
 }

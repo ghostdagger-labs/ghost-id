@@ -1,10 +1,14 @@
-import { createGhostId, IndexedDbIdentityStore, type GhostIdClient } from "@ghostid/core";
-import { initializeKaspa, KaspaAdapter } from "@ghostid/kaspa";
+import {
+  createGhostId,
+  IndexedDbIdentityStore,
+  type GhostIdClient
+} from "@ghostdagger/ghostid-core";
+import { initializeKaspa, KaspaAdapter } from "@ghostdagger/ghostid-kaspa";
 import {
   IceConfigurationResponseSchema,
   type IceConfigurationResponse
-} from "@ghostid/signaling-protocol";
-import type { GhostIdClientLike, GhostIdFlowFactories } from "@ghostid/vue";
+} from "@ghostdagger/ghostid-signaling-protocol";
+import type { GhostIdClientLike, GhostIdFlowFactories } from "@ghostdagger/ghostid-vue";
 import { withPairingPresentation } from "./pairing-presentation.js";
 
 export interface LiveSettings {

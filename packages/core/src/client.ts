@@ -278,12 +278,11 @@ class GhostIdClientImpl implements GhostIdClient {
     return this.#track(new RestoreIdentityFlowController(this.vault));
   }
 
-  async createUnlockFlow(
-    identityId = this.vault.getActiveIdentityId()
-  ): Promise<UnlockFlowController> {
+  async createUnlockFlow(identityId?: string): Promise<UnlockFlowController> {
     this.#assertUsable();
     await this.ready();
     this.#assertUsable();
+    identityId ??= this.vault.getActiveIdentityId();
     if (!identityId) throw new GhostIdError("IDENTITY_NOT_ACTIVE");
     await this.vault.selectIdentity(identityId);
     return this.#track(
@@ -291,12 +290,11 @@ class GhostIdClientImpl implements GhostIdClient {
     );
   }
 
-  async createManagementFlow(
-    identityId = this.vault.getActiveIdentityId()
-  ): Promise<ManagementFlowController> {
+  async createManagementFlow(identityId?: string): Promise<ManagementFlowController> {
     this.#assertUsable();
     await this.ready();
     this.#assertUsable();
+    identityId ??= this.vault.getActiveIdentityId();
     if (!identityId) throw new GhostIdError("IDENTITY_NOT_ACTIVE");
     return this.#track(
       new ManagementFlowController(this.vault, await this.vault.getIdentity(identityId))

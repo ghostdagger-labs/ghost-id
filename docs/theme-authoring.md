@@ -7,10 +7,10 @@ GhostID keeps the tested stock screen composition, interaction and security beha
 Dev A can use the official package unchanged. Start with the runnable [Vue integration](../packages/vue/README.md#standard-integration), including its real client setup. The presentation imports and placement are:
 
 ```ts
-import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
+import { GhostIdProvider, GhostIdExperience } from "@ghostdagger/ghostid-vue";
 import { client } from "./identity";
-import { ghostTheme } from "@ghostid/theme-ghost";
-import "@ghostid/theme-ghost/theme.css";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
+import "@ghostdagger/ghostid-theme-ghost/theme.css";
 ```
 
 ```vue
@@ -42,15 +42,15 @@ A web theme package exposes exactly a typed root and `./theme.css`:
   },
   "sideEffects": ["**/*.css"],
   "dependencies": {
-    "@ghostid/theme-ghost": "^0.1.0",
-    "@ghostid/ui-contract": "^0.1.0"
+    "@ghostdagger/ghostid-theme-ghost": "^0.1.0",
+    "@ghostdagger/ghostid-ui-contract": "^0.1.0"
   }
 }
 ```
 
 ```ts
 // src/index.ts
-import { defineGhostIdTheme } from "@ghostid/ui-contract";
+import { defineGhostIdTheme } from "@ghostdagger/ghostid-ui-contract";
 
 export const midnightFuryTheme = defineGhostIdTheme({
   id: "midnight-fury",
@@ -65,7 +65,7 @@ export const midnightFuryTheme = defineGhostIdTheme({
 
 ```css
 /* src/theme.css */
-@import "@ghostid/theme-ghost/theme.css";
+@import "@ghostdagger/ghostid-theme-ghost/theme.css";
 
 @layer ghostid.theme {
   [data-ghostid-theme="midnight-fury"] {
@@ -103,7 +103,7 @@ The deterministic order is:
 Each group merges per key, so a later action override does not erase strings or terminology. A broad `create`, `restore`, `link`, or `continue` action also supplies its matching entry-screen label unless that same layer provides the specific string.
 
 ```ts
-import { kaspaContent } from "@ghostid/kaspa/presentation";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
 
 const brandContent = defineGhostIdContent({
   id: "brand",
@@ -126,12 +126,12 @@ const brandContent = defineGhostIdContent({
 
 Theme, content, application copy, and color-scheme prop replacements update live without disposing the GhostID client or current flow. Behavioral configuration such as seed reveal, verification, unlock, adapters, and auto-lock options is fixed for the provider lifetime; remount to change behavior safely.
 
-`@ghostid/ui-contract` is canonical. `@ghostid/vue` re-exports the same helpers and types for application convenience. Future React and Solid bindings must preserve the same web parts and states so web themes remain portable. Blockchain packages may expose framework-free presentation presets such as `@ghostid/kaspa/presentation`. Native Swift implementations will mirror the documented contract in their ecosystem rather than consume npm CSS.
+`@ghostdagger/ghostid-ui-contract` is canonical. `@ghostdagger/ghostid-vue` re-exports the same helpers and types for application convenience. Future React and Solid bindings must preserve the same web parts and states so web themes remain portable. Blockchain packages may expose framework-free presentation presets such as `@ghostdagger/ghostid-kaspa/presentation`. Native Swift implementations will mirror the documented contract in their ecosystem rather than consume npm CSS.
 
 ## Orrery brand theme
 
-`@ghostid/theme-orrery` implements the supplied Orrery Style Guide v1 using this contract.
-Import `orreryTheme` and `@ghostid/theme-orrery/theme.css`, then bind the provider's
+`@ghostdagger/ghostid-theme-orrery` implements the supplied Orrery Style Guide v1 using this contract.
+Import `orreryTheme` and `@ghostdagger/ghostid-theme-orrery/theme.css`, then bind the provider's
 `color-scheme` to the host application's resolved light/dark state. Its single violet accent,
 local Geist fonts, and calm wallet/recovery-phrase copy are isolated from the Ghost preset.
 See the [Orrery package guide](../packages/theme-orrery/README.md) for icon slots, token mapping,

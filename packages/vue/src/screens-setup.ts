@@ -9,7 +9,7 @@ import {
   type Component,
   type PropType
 } from "vue";
-import { validateMnemonic } from "@ghostid/core";
+import { validateMnemonic } from "@ghostdagger/ghostid-core";
 import { wordlist as englishWordlist } from "@scure/bip39/wordlists/english.js";
 import { formatGhostIdCopy } from "./config.js";
 import { useGhostId } from "./context.js";

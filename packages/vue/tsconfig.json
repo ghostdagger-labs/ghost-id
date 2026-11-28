@@ -5,7 +5,7 @@
     "moduleResolution": "NodeNext",
     "baseUrl": "../..",
     "paths": {
-      "@ghostid/ui-contract": ["packages/ui-contract/src/index.ts"]
+      "@ghostdagger/ghostid-ui-contract": ["packages/ui-contract/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,

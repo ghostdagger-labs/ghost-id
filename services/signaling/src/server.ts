@@ -6,7 +6,7 @@ import {
   SessionIdSchema,
   type RelayErrorCode,
   type RelayServerMessage
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 import type { Server, ServerWebSocket } from "bun";
 import { isIP } from "node:net";
 

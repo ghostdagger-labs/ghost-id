@@ -4,7 +4,7 @@ import {
   MAX_SESSION_TTL_MS,
   MIN_SESSION_TTL_MS,
   type IceServer
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 import { isIP } from "node:net";
 
 export interface TurnRestConfig {

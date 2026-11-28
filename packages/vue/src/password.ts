@@ -2,7 +2,7 @@ import {
   MAX_PASSWORD_BYTES,
   MIN_PASSWORD_CODE_POINTS,
   assessPassword as assessCorePassword
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 import { onScopeDispose, readonly, ref, watch, type WatchSource } from "vue";
 
 export interface PasswordAssessment {

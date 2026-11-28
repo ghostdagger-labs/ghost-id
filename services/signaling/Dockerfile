@@ -8,8 +8,8 @@ RUN bun install --frozen-lockfile
 
 COPY packages/signaling-protocol packages/signaling-protocol
 COPY services/signaling services/signaling
-RUN bun run --filter '@ghostid/signaling-protocol' build
-RUN bun run --filter '@ghostid/signaling-service' build
+RUN bun run --filter '@ghostdagger/ghostid-signaling-protocol' build
+RUN bun run --filter '@ghostdagger/ghostid-signaling-service' build
 
 FROM oven/bun:1.4.2-alpine@sha256:d888c0ae6c86d7866ff10c5aafdd9077b36aee6455b33dd270fb93c0dd5cef6f AS runtime
 

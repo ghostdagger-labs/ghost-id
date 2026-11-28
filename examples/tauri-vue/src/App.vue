@@ -8,10 +8,10 @@ import {
   type GhostIdClientLike,
   type GhostIdFlowFactories,
   type GhostIdUiConfig
-} from "@ghostid/vue";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
-import { orreryTheme } from "@ghostid/theme-orrery";
-import { mergeGhostIdContent } from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-vue";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
+import { orreryTheme } from "@ghostdagger/ghostid-theme-orrery";
+import { mergeGhostIdContent } from "@ghostdagger/ghostid-ui-contract";
 import {
   OrreryMark,
   OrreryCreateIcon,
@@ -19,7 +19,7 @@ import {
   OrreryLinkIcon,
   orreryIconsKey
 } from "./orrery-icons.js";
-import { ghostTheme } from "@ghostid/theme-ghost";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
 import {
   KeyRound as GhostKeyRound,
   Keyboard as GhostKeyboard,

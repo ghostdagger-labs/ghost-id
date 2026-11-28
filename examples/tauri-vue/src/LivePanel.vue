@@ -3,8 +3,8 @@ import type {
   GhostIdExperienceRequest,
   GhostIdExperienceResult,
   GhostIdSnapshot
-} from "@ghostid/core";
-import { useGhostId } from "@ghostid/vue";
+} from "@ghostdagger/ghostid-core";
+import { useGhostId } from "@ghostdagger/ghostid-vue";
 import { Settings, X } from "@lucide/vue";
 import { computed, nextTick, onMounted, ref, shallowRef, useId, watch } from "vue";
 import BrandedExperience from "./BrandedExperience.vue";

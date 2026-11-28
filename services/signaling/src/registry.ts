@@ -7,7 +7,7 @@ import {
   type RelayRoutableMessage,
   type RelayServerMessage,
   encodeBase64Url
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 
 export interface RelayConnection {
   readonly id: string;

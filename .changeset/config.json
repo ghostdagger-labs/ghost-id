@@ -7,5 +7,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@ghostid/signaling-service", "@ghostid/example-tauri-vue"]
+  "ignore": ["@ghostdagger/ghostid-signaling-service", "@ghostdagger/ghostid-example-tauri-vue"]
 }

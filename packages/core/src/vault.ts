@@ -1,4 +1,4 @@
-import { AppIdSchema } from "@ghostid/signaling-protocol";
+import { AppIdSchema } from "@ghostdagger/ghostid-signaling-protocol";
 
 import type { Argon2idDeriver, Argon2idParams } from "./crypto/argon2.js";
 import { resolveArgon2idParams } from "./crypto/argon2.js";

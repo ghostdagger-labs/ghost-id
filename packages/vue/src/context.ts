@@ -17,7 +17,7 @@ import type {
   GhostIdColorScheme,
   GhostIdContentPreset,
   GhostIdThemePreset
-} from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-ui-contract";
 import { resolveGhostIdUiConfig } from "./config.js";
 import type {
   GhostIdClientLike,

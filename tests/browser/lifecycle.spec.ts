@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type * as Core from "@ghostid/core";
+import type * as Core from "@ghostdagger/ghostid-core";
 
 interface LifecycleProbe {
   snapshot(): { unlocked: boolean; flowDisposed: boolean };

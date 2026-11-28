@@ -20,7 +20,7 @@ import {
   type PairingLinkPayload,
   type RelayRoutableMessage,
   type RelayServerMessage
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 
 import { GhostIdError, operationError } from "../errors.js";
 import type { Clock, IdentityTransferDto, RandomSource, Scheduler } from "../types.js";

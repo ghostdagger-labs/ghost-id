@@ -1,8 +1,8 @@
 {
-  "name": "@ghostid/signaling-service",
+  "name": "@ghostdagger/ghostid-signaling-service",
   "version": "0.1.0",
   "description": "Minimal, untrusted WebSocket introduction relay for GhostID device linking.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,10 +10,10 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "bun run --cwd ../.. --filter '@ghostid/signaling-protocol' build && bun test"
+    "test": "bun run --cwd ../.. --filter '@ghostdagger/ghostid-signaling-protocol' build && bun test"
   },
   "dependencies": {
-    "@ghostid/signaling-protocol": "workspace:*",
+    "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
     "zod": "4.6.6"
   },
   "devDependencies": {

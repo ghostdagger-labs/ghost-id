@@ -15,9 +15,9 @@ export default defineConfig({
     // They belong to the linked core workspace, so resolve them through that
     // package instead of treating them as direct dependencies of this app.
     include: [
-      "@ghostid/core > @zxcvbn-ts/core",
-      "@ghostid/core > @zxcvbn-ts/language-common",
-      "@ghostid/core > @zxcvbn-ts/language-en"
+      "@ghostdagger/ghostid-core > @zxcvbn-ts/core",
+      "@ghostdagger/ghostid-core > @zxcvbn-ts/language-common",
+      "@ghostdagger/ghostid-core > @zxcvbn-ts/language-en"
     ]
   },
   server: {

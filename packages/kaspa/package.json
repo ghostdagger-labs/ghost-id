@@ -1,8 +1,8 @@
 {
-  "name": "@ghostid/kaspa",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-kaspa",
+  "version": "0.1.0-beta.1",
   "description": "Official-WASM-backed Kaspa adapter for GhostID",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -33,8 +33,8 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@ghostid/core": "workspace:*",
-    "@ghostid/ui-contract": "workspace:*",
+    "@ghostdagger/ghostid-core": "workspace:*",
+    "@ghostdagger/ghostid-ui-contract": "workspace:*",
     "@scure/bip39": "2.4.0"
   },
   "devDependencies": {
@@ -46,8 +46,9 @@
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

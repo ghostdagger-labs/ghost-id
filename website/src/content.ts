@@ -1,4 +1,5 @@
-export const INSTALL_COMMAND = "bun add @ghostid/core @ghostid/vue";
+export const INSTALL_COMMAND =
+  "bun add @ghostdagger/ghostid-core@beta @ghostdagger/ghostid-kaspa@beta @ghostdagger/ghostid-vue@beta @ghostdagger/ghostid-theme-ghost@beta vue";
 
 export const heroStats = [
   { value: "BIP-39 / 32 / 44", label: "Standard derivation" },
@@ -123,51 +124,45 @@ export const secretFields = [
 
 export const codeSamples = {
   vue: `<script setup lang="ts">
-import { useCreateIdentity } from '@ghostid/vue'
+import { ref } from 'vue'
+import {
+  GhostIdProvider, GhostIdExperience
+} from '@ghostdagger/ghostid-vue'
+import { ghostTheme } from '@ghostdagger/ghostid-theme-ghost'
+import { kaspaContent } from '@ghostdagger/ghostid-kaspa/presentation'
+import '@ghostdagger/ghostid-theme-ghost/theme.css'
+import { client } from './identity'
 
-const {
-  step,          // 'seed' | 'backup' | 'verify' | 'name' | 'password'
-  mnemonic,      // readable only while step === 'seed'
-  reveal,        // explicit user action — the R1 gate
-  verifyWord,    // per-word BIP-39 validation + autocomplete
-  setLabel,
-  setPassword,   // policy + offline strength estimate
-  persist        // Argon2id + AES-256-GCM -> IndexedDB
-} = useCreateIdentity({ words: 12 })
+const open = ref(true)
 </script>
 
 <template>
-  <!-- your markup, our behaviour -->
-  <GhostSeedGrid #default="{ words, revealed }">
-    <li v-for="w in words" :key="w.index"
-        data-ghostid-part="seed-word"
-        :data-revealed="revealed">
-      <span>{{ w.index }}</span> {{ w.word }}
-    </li>
-  </GhostSeedGrid>
+  <GhostIdProvider
+    :client="client" :theme="ghostTheme" :content="kaspaContent"
+  >
+    <GhostIdExperience
+      v-if="open" intent="access"
+      @complete="open = false" @cancel="open = false"
+    />
+  </GhostIdProvider>
 </template>`,
-  core: `import { createVault } from '@ghostid/core'
-import { KaspaAdapter } from '@ghostid/kaspa'
+  core: `import { createGhostId } from '@ghostdagger/ghostid-core'
+import {
+  KaspaAdapter, KASPA_MAINNET, initializeKaspa
+} from '@ghostdagger/ghostid-kaspa'
+import wasmUrl from '@ghostdagger/ghostid-kaspa/wasm?url'
 
-const vault = await createVault({
-  chain: new KaspaAdapter({ network: 'mainnet' }),
-  signaling: ['wss://relay.example.org'],
-  iceServers: [{ urls: 'stun:stun.example.org' }],
-  keystore: { memKiB: 65536, iterations: 3 },  // floors enforced
-  autoLock: { mode: 'duration', durationMs: 900000 }
+await initializeKaspa({ wasmUrl })
+export const client = createGhostId({
+  appId: 'com.example.product',
+  adapters: [new KaspaAdapter(KASPA_MAINNET)],
+  defaultChainId: KASPA_MAINNET,
+  wordCount: 24
 })
 
-// Create: entropy never leaves this process
-const draft = await vault.createIdentity({ words: 12 })
-await draft.confirmBackup(userTypedWords)   // exact match, or retry
-const id = await draft.persist({ label: 'Main Identity', password })
-
-// Link: X25519 handshake, 4-word SAS from the transcript
-const share = await vault.share(id)
-share.on('peer', ({ device, sas }) => {
-  // sas -> ['orbit', 'pelican', 'walnut', 'gravity']
-  // approve() throws until the user affirms the words match
-})`
+// Save as identity.ts in a Vite application.
+// Add linking configuration when your app supports device linking.
+// Your application owns the client until it is disposed.`
 } as const;
 
 export type CodeSample = keyof typeof codeSamples;
@@ -226,8 +221,20 @@ export const tradeoffs = [
 ] as const;
 
 export const packages = [
-  { name: "@ghostid/core", description: "Vault, keystore v1, flows, pairing, transport" },
-  { name: "@ghostid/kaspa", description: "The Kaspa BlockchainAdapter" },
-  { name: "@ghostid/vue", description: "Headless composables and components" },
-  { name: "@ghostid/theme-reference", description: "Opt-in reference stylesheet" }
+  {
+    name: "@ghostdagger/ghostid-core",
+    description: "Vault, keystore v1, flows, pairing, transport"
+  },
+  { name: "@ghostdagger/ghostid-kaspa", description: "The Kaspa BlockchainAdapter" },
+  { name: "@ghostdagger/ghostid-vue", description: "Headless composables and components" },
+  { name: "@ghostdagger/ghostid-theme-ghost", description: "Ghost theme, content and local fonts" },
+  { name: "@ghostdagger/ghostid-theme-orrery", description: "Orrery light and dark theme" },
+  {
+    name: "@ghostdagger/ghostid-ui-contract",
+    description: "Framework-neutral content and theme contracts"
+  },
+  {
+    name: "@ghostdagger/ghostid-signaling-protocol",
+    description: "Pairing links and relay wire schemas"
+  }
 ] as const;

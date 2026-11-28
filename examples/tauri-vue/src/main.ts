@@ -1,5 +1,5 @@
 import { createApp } from "vue";
-import "@ghostid/theme-orrery/theme.css";
+import "@ghostdagger/ghostid-theme-orrery/theme.css";
 import "./workbench.css";
 import App from "./App.vue";
 import { installNativeAcceptanceLogGuard, runNativeAcceptance } from "./native-acceptance.js";

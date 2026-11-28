@@ -3,7 +3,7 @@ import type {
   DerivationOptions,
   DerivedPublicData,
   SecretInput
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 import { entropyToMnemonic, mnemonicToSeedSync } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import type * as KaspaSdk from "../vendor/kaspa.js";

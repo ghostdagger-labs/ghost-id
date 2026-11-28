@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { GhostIdProvider, ShareCode } from "@ghostid/vue";
+import { GhostIdProvider, ShareCode } from "@ghostdagger/ghostid-vue";
 import { h } from "vue";
 import { describe, expect, it } from "vitest";
 import { createGalleryClient } from "../src/gallery.js";

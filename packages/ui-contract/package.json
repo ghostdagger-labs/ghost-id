@@ -1,8 +1,8 @@
 {
-  "name": "@ghostid/ui-contract",
-  "version": "0.1.0",
+  "name": "@ghostdagger/ghostid-ui-contract",
+  "version": "0.1.0-beta.1",
   "description": "Framework- and blockchain-neutral UI theme and content contract for GhostID",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -34,8 +34,9 @@
     "node": ">=20.19"
   },
   "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
     "access": "public",
-    "provenance": true
+    "tag": "candidate"
   },
   "repository": {
     "type": "git",

@@ -13,7 +13,7 @@ This document defines the security boundary for GhostID v0.1. It is normative wh
 ## Trusted components
 
 - The consumer application and every same-origin script it executes.
-- `@ghostid/core`, the configured `BlockchainAdapter`, and their audited dependencies.
+- `@ghostdagger/ghostid-core`, the configured `BlockchainAdapter`, and their audited dependencies.
 - The browser or Tauri webview, Web Crypto implementation, operating system, and device while uncompromised.
 - The human comparison of all SAS words on the two intended devices.
 

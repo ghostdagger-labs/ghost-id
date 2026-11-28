@@ -1,9 +1,9 @@
-# `@ghostid/kaspa`
+# `@ghostdagger/ghostid-kaspa`
 
 Kaspa `BlockchainAdapter` for GhostID, backed by the pinned official Rusty Kaspa browser WASM release.
 
 ```ts
-import { initializeKaspa, KaspaAdapter } from "@ghostid/kaspa";
+import { initializeKaspa, KaspaAdapter } from "@ghostdagger/ghostid-kaspa";
 
 await initializeKaspa();
 const adapter = new KaspaAdapter("kaspa:mainnet");
@@ -15,5 +15,5 @@ KIP-5 natively signs strings. The adapter preserves ordinary UTF-8 messages exac
 domain-separated, injective hex representation only for non-UTF-8 byte arrays (and escapes that
 reserved domain), so the core byte-oriented signing facade remains lossless.
 
-The framework-free `@ghostid/kaspa/presentation` subpath exports `kaspaContent`. Compose it in a
+The framework-free `@ghostdagger/ghostid-kaspa/presentation` subpath exports `kaspaContent`. Compose it in a
 UI provider to supply “Kaspa” and “Kaspa address” for the chain-neutral copy templates.

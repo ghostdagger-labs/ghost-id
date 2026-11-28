@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { mergeGhostIdContent } from "@ghostid/ui-contract";
+import { mergeGhostIdContent } from "@ghostdagger/ghostid-ui-contract";
 import { kaspaContent } from "../src/presentation.js";
 
 describe("Kaspa presentation preset", () => {

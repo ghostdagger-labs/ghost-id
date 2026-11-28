@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GhostIdExperience, useGhostId } from "@ghostid/vue";
+import { GhostIdExperience, useGhostId } from "@ghostdagger/ghostid-vue";
 import { computed, inject } from "vue";
 import { KeyRound, Keyboard, Smartphone } from "@lucide/vue";
 import {

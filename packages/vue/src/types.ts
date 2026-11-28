@@ -4,13 +4,13 @@ import type {
   GhostIdCopy,
   GhostIdCopyOverrides,
   GhostIdTerminology
-} from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-ui-contract";
 export type {
   GhostIdCopy,
   GhostIdCopyOverrides,
   GhostIdStringCopy,
   GhostIdTerminology
-} from "@ghostid/ui-contract";
+} from "@ghostdagger/ghostid-ui-contract";
 import type {
   GhostIdClient,
   CreateFlowSnapshot,
@@ -19,7 +19,7 @@ import type {
   RestoreFlowSnapshot,
   ShareFlowSnapshot,
   UnlockFlowSnapshot
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 
 export type SeedRevealVariant = "grid" | "sheet" | "one-at-a-time";
 export type VerificationVariant = "type" | "place";

@@ -325,20 +325,24 @@ svg {
 }
 
 .install-command {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 48px;
-  padding: 0 6px 0 15px;
+  min-height: 48px;
+  padding: 6px 6px 6px 15px;
   border: 1px solid var(--gid-line);
   border-radius: 11px;
   background: var(--gid-surface);
 }
 
 .install-command code {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--gid-ink);
-  font: 500 13.5px/1 var(--gid-mono);
-  white-space: nowrap;
+  font: 500 13.5px/1.4 var(--gid-mono);
 }
 
 .install-command code span {
@@ -346,6 +350,7 @@ svg {
 }
 
 .install-command button {
+  flex-shrink: 0;
   height: 36px;
   padding: 0 12px;
   border: 0;
@@ -862,6 +867,8 @@ svg {
 }
 
 .code-tabs button {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 7px 11px;
   border: 0;
   border-radius: 7px;
@@ -1035,6 +1042,7 @@ svg {
 }
 
 .package-grid code {
+  overflow-wrap: anywhere;
   display: block;
   color: var(--gid-ink);
   font: 500 13px/1.3 var(--gid-mono);

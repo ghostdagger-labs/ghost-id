@@ -1,4 +1,4 @@
-import type { GhostIdFlowController, GhostIdFlowSnapshotByKind } from "@ghostid/vue";
+import type { GhostIdFlowController, GhostIdFlowSnapshotByKind } from "@ghostdagger/ghostid-vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   pairingStageCompletionMs,

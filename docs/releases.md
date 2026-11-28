@@ -1,27 +1,108 @@
-# Preparing package releases
+# Public SDK releases
 
-GhostID packages use independent versions managed by Changesets. The reviewed public package list and dependency build order live in `tools/release-packages.ts`. Packing reads each version from its package manifest; the root workspace version is not a release version for all libraries.
+The initial release under review is **0.1.0-beta.1**, licensed MIT and published as seven `@ghostdagger/ghostid-*` packages. Nothing in this preparation publishes packages, changes repository visibility, or creates release tags. The public-source target is `ghostdagger-labs/ghost-id`.
 
-## Preparing and verifying artifacts
+| Package                                   | Publication order |
+| ----------------------------------------- | ----------------- |
+| `@ghostdagger/ghostid-signaling-protocol` | 1                 |
+| `@ghostdagger/ghostid-core`               | 2                 |
+| `@ghostdagger/ghostid-ui-contract`        | 3                 |
+| `@ghostdagger/ghostid-kaspa`              | 4                 |
+| `@ghostdagger/ghostid-vue`                | 5                 |
+| `@ghostdagger/ghostid-theme-ghost`        | 6                 |
+| `@ghostdagger/ghostid-theme-orrery`       | 7                 |
 
-1. Add a Changeset for changes to public packages. Commit the implementation and dependency lockfile together.
-2. When preparing a release, run `bun run version-packages`. This applies pending Changesets and refreshes Bun's lockfile without running install scripts. Review the resulting versions, changelogs, and internal dependency updates.
-3. Run `bun install --frozen-lockfile`, `bun run check`, `bun run audit:dependencies`, and `bun run audit:licenses`.
-4. Run `bun run check:packages`. This packs all seven libraries, verifies their contents and source metadata, checks that each `workspace:*` dependency became the corresponding package's actual version, and exercises isolated consumers. Their tool versions come from workspace manifests rather than duplicate hard-coded pins.
-5. Run the browser and forced-TURN suites, and the macOS Tauri acceptance checks required by `.github/workflows/package-artifacts.yml`.
+The root, signaling service, example and website remain private package manifests. MIT applies to first-party code; vendored Kaspa and font licenses retain their own notices. The own-code LICENSE is copied into every public package and checked against the root. `PROVENANCE.md` and font notices remain in the archives.
 
-The artifact workflow labels its upload with the commit SHA. Tarballs under `artifacts/packages` retain each package's own version. A version bump, a prerelease, or a license change does not require editing the packing scripts. Changelogs and a `LICENSE` file are included when present in each package directory. Bun does not automatically inherit a workspace-root license; copy the selected license into each public package when licensing the project.
+## Versions and first-release preparation
 
-These commands and workflows only prepare and verify artifacts. They do not publish to npm. Package versions in the working repository remain unchanged until `version-packages` is intentionally run.
+Versions remain independent under Changesets. The two unpublished development Changesets were consolidated into the seven initial-beta changelogs. `.changeset/pre.json` keeps subsequent Changesets in beta mode; add a Changeset for later changes and run `bun run version-packages`. Review the resulting versions, changelogs, exact internal dependencies and `bun.lock`. Use `bun run changeset pre exit` followed by `bun run version-packages` when deliberately preparing stable releases.
 
-## Before enabling publication
+The workflow's `release` input is the identifier for the Git tag and artifact manifest, not a forced version for every package. `packages` is an explicit comma-separated list of package directories (for example `core,kaspa,vue`) or `all` for this initial release. Select every changed dependency and dependent required by the version plan. Already-published versions are never silently skipped: publication checks the entire selected set before writing and fails if any version exists. Selected packages must share the release identifier's channel (`alpha`, `beta`, `rc`, or stable `latest`). Unselected packages must already be available at their manifest versions for the post-publication consumers to install.
 
-The packages currently declare `UNLICENSED`; selecting and supplying the project's license remains a release decision. The verifier compares the packed license with the source declaration rather than forcing `UNLICENSED` forever.
+## Local review
 
-Confirm control of the `@ghostid` npm scope and configure the intended publisher. Each manifest provides repository, package-directory, homepage, and issue metadata. Verify the source repository's visibility and npm provenance requirements before configuring a publishing workflow. Any future publisher should publish the exact verified tarballs in dependency order, with an explicit dist-tag, without rebuilding them.
+Use Bun 1.4.2, Node 24, npm 11.21.3 and pnpm 11.7.0 for release verification. Keep Bun as the workspace package manager; npm and pnpm are isolated consumer/publisher tools.
 
-## Dependency security maintenance
+```sh
+bun install --frozen-lockfile
+bun run check
+bun run audit:dependencies
+bun run audit:licenses
+bun run check:packages
+bun run verify:packages --manager=both
+bun run test:browser
+bun run test:website:browser
+bun run test:integration
+bun run test:tauri:rust
+GHOSTID_VERIFY_NATIVE_TAURI=1 bun run verify:packages
+bun run test:tauri:smoke
+bun run release:prepare --release 0.1.0-beta.1 --packages all
+bun run release:dry-run --release 0.1.0-beta.1
+```
 
-Runtime dependencies and direct development dependencies are pinned. Commit `bun.lock` after updates and run the full audit when checking for lower-severity findings (`bun audit`); the CI gate rejects high and critical findings.
+Visual baseline jobs run on macOS 15 because the reviewed workbench snapshots are Chromium/macOS baselines. Functional browser coverage still includes Chromium, Firefox and WebKit; forced-TURN runs on Linux. Do not rename macOS screenshots to Linux names or automatically accept new snapshots to make CI green.
 
-Two root overrides currently apply to the development-only `@vue/test-utils` → `js-beautify` tree: `glob@14.0.2` and `editorconfig@4.0.1`. Upstream ranges otherwise retain vulnerable glob/minimatch versions. The editorconfig override requires Node 22 when executed with Node; the repository's development commands use the pinned Bun runtime. Remove these overrides when upstream dependency ranges include the fixes. They are not dependencies of the published browser libraries.
+`check:packages` builds and packs all seven libraries. `verify:packages` tests existing archives without repacking. It verifies exports, metadata, actual workspace versions, license inclusion, the vendored WASM hashes, runtime Argon2/Kaspa known-answer tests, declarations, documented snippets and the complete Vite/Tauri consumer. `--manager=both` repeats runtime/declaration/build checks with npm and pnpm. `--registry` installs exact registry versions with no local overrides. Every consumer uses fresh caches, stores and empty npm configuration; publisher credentials are not inherited.
+
+`release:prepare` records source revision, source cleanliness, selected packages, archive file lists, SHA-512 integrity and `SHA256SUMS`. It repacks into a temporary directory and compares the bytes with the already-tested archives; it never replaces them. `release:verify` checks the existing manifest and archives. Dirty-checkout artifacts are useful for review but cannot be published by the workflow. Rebuild from the reviewed clean commit for an actual release.
+
+## GitHub workflow
+
+`.github/workflows/sdk-packages.yml` is manual-only. Pushes and tags never publish automatically; `publish` defaults to false. Its reusable `package-artifacts.yml` runs all existing gates, including forced-TURN, browser/website, native Tauri acceptance, npm/pnpm consumers and the publication dry run. It uploads seven tarballs, `release.json` and `SHA256SUMS` as `ghostid-npm-tarballs-COMMIT_SHA`.
+
+For verification only, dispatch from the reviewed branch with `publish: false`, `release: 0.1.0-beta.1`, and `packages: all`. The workflow must first be present on the default branch for manual dispatch.
+
+After review and the one-time bootstrap below, create `sdk-vRELEASE` at the exact clean commit, select that tag, and dispatch with `publish: true`. The Ubuntu publishing job downloads the verified artifacts without installing workspace dependencies or rebuilding. It validates repository, public-source status, tag, commit, selected package set, metadata and checksums. Only that job receives `id-token: write` in the `npm-release` environment.
+
+It publishes selected packages in dependency order under `candidate`, waits for anonymous install metadata and matching downloaded archives, runs fresh npm/pnpm registry consumers, then promotes each selected package to its version's channel. It reads back tags through npm's JSON endpoint with bounded propagation retries, preserving any pre-existing `latest` during prereleases. `previous-tags.json` is saved even when a publishing step fails. No long-lived npm write token belongs in GitHub.
+
+## One-time bootstrap and account setup
+
+Before publication, refresh the authorized `ghostdagger` publisher's npm login and verify organization rights and account 2FA. The readiness review found the local login expired; dry runs do not prove publishing authorization. Make the reviewed source repository public after reviewing the committed history for secrets and create the GitHub `npm-release` environment. These account/visibility steps are not performed by local preparation.
+
+npm requires a package to exist before configuring its trusted publisher. As with Ghostlink, bootstrap the first real beta locally from the exact CI-verified artifacts in a clean checkout of their release tag. Do not create placeholder versions. Verify `release.json`, its source SHA and `SHA256SUMS` first:
+
+```sh
+bun run release:verify --release 0.1.0-beta.1
+npm login --registry=https://registry.npmjs.org/
+```
+
+Publish each selected tarball in the order above, substituting its full filename:
+
+```sh
+npm publish ./artifacts/packages/ghostdagger-ghostid-signaling-protocol-0.1.0-beta.1.tgz --registry=https://registry.npmjs.org/ --access=public --tag=candidate --ignore-scripts --provenance=false
+```
+
+The local bootstrap has no GitHub provenance. After all seven publications, run:
+
+```sh
+bun run release:registry --release 0.1.0-beta.1
+bun run verify:packages --registry --manager=both
+```
+
+Only after consumer checks pass, promote each package using `npm dist-tag add PACKAGE@0.1.0-beta.1 beta --registry=https://registry.npmjs.org/`, and inspect all tags. On a package's first publication npm can also assign `latest` despite `--tag=candidate`, as happened with Ghostlink; explicitly document and verify that state. Later betas must preserve an existing stable `latest`. `candidate` is publicly installable and is not a private staging area.
+
+Configure these trusted-publisher fields for **each of the seven packages**:
+
+| Setting             | Value                                   |
+| ------------------- | --------------------------------------- |
+| GitHub organization | `ghostdagger-labs`                      |
+| Repository          | `ghost-id`                              |
+| Workflow filename   | `sdk-packages.yml`                      |
+| Environment         | `npm-release`                           |
+| Allowed actions     | Direct `npm publish` and `npm dist-tag` |
+
+Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.3 supports OIDC for publication and tag management. Configure trust near the next legitimate release, check any displayed validation deadline, and recreate expired connections. Saving settings is not proof of successful OIDC publication. Do not republish an existing version merely to validate trust. Subsequent workflow releases generate provenance automatically; verify the attestation's repository, source commit and archive digest.
+
+## Partial releases and recovery
+
+Publication and tag promotion are not atomic across seven packages. On any failure, inspect all versions, archive integrity and tags before proceeding. Do not blindly rerun, auto-skip existing versions, delete releases, or move an existing release tag. Corrected artifacts need new versions; recovery of unchanged artifacts requires separately verifying their identity. The explicit selection mechanism is for a reviewed version plan, not an automatic partial-failure workaround.
+
+After registry checks and promotion pass, create the GitHub release with the original tarballs, `release.json`, `SHA256SUMS`, and release notes. Mark beta releases as prereleases and retain the Orrery exact-palette contrast caveat. Keep public installation examples on an explicit beta/version until a stable release is intended.
+
+## Dependency maintenance
+
+Runtime and direct development dependencies are pinned. Commit lockfile changes with manifest updates. The high/critical advisory gate is `bun run audit:dependencies`; use `bun audit` for all severities. The development-only `@vue/test-utils` → `js-beautify` tree still uses `glob@14.0.2` and `editorconfig@4.0.1` overrides; remove them when upstream ranges include the fixes. They are not published browser runtime dependencies.
+
+References: [Ghostlink publishing pattern](https://github.com/ghostdagger-labs/ghostlink/blob/main/docs/releases/publishing.md), [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/), [npm trust prerequisites](https://docs.npmjs.com/cli/v11/commands/npm-trust/), [npm provenance](https://docs.npmjs.com/generating-provenance-statements/).

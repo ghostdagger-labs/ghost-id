@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
-import { createGhostId, MemoryIdentityStore, validateMnemonic } from "@ghostid/core";
-import { GhostIdProvider, JoinEnterKey } from "@ghostid/vue";
+import { createGhostId, MemoryIdentityStore, validateMnemonic } from "@ghostdagger/ghostid-core";
+import { GhostIdProvider, JoinEnterKey } from "@ghostdagger/ghostid-vue";
 import { h, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCameraScanner } from "../src/camera.js";

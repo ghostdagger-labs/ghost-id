@@ -63,11 +63,11 @@ Behavioral configuration is immutable for the provider lifetime. Presentation co
 
 ### 3.2 Composable web themes
 
-`@ghostid/theme-ghost` ships the official `ghostTheme` preset at its root and a complete `./theme.css`. The stylesheet separates framework-neutral stock geometry/state rules in `ghostid.base` from Ghost tokens in `ghostid.theme`. Themes identify themselves through `data-ghostid-theme`; light and dark use the explicit `data-ghostid-color-scheme`. Web themes SHOULD provide both schemes. Future Vue, React, and Solid bindings MUST preserve the same stock parts and states so themes remain portable.
+`@ghostdagger/ghostid-theme-ghost` ships the official `ghostTheme` preset at its root and a complete `./theme.css`. The stylesheet separates framework-neutral stock geometry/state rules in `ghostid.base` from Ghost tokens in `ghostid.theme`. Themes identify themselves through `data-ghostid-theme`; light and dark use the explicit `data-ghostid-color-scheme`. Web themes SHOULD provide both schemes. Future Vue, React, and Solid bindings MUST preserve the same stock parts and states so themes remain portable.
 
 Community themes MAY import and bundle the Ghost stylesheet to reuse its foundation, then define a new theme ID and semantic tokens in `ghostid.theme`. Application CSS outside a cascade layer remains able to override a theme. Colors and copy are permissive: accessibility and copy guidance is advice, not a contract-level validator or certification mechanism. The official Ghost theme is nevertheless tested for contrast, focus, reduced motion, local assets, responsiveness, and stock-screen coverage.
 
-Theme and blockchain presentation packages depend on the framework-neutral `@ghostid/ui-contract`. Content merges in this order: defaults, theme content, content presets in array order, then application config. Terminology, template values, `copy.strings`, and `copy.actions` merge independently by key. See `docs/theme-authoring.md`.
+Theme and blockchain presentation packages depend on the framework-neutral `@ghostdagger/ghostid-ui-contract`. Content merges in this order: defaults, theme content, content presets in array order, then application config. Terminology, template values, `copy.strings`, and `copy.actions` merge independently by key. See `docs/theme-authoring.md`.
 
 ## 4. Global security-critical display rules
 

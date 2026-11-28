@@ -1,5 +1,5 @@
 {
-  "name": "@ghostid/example-tauri-vue",
+  "name": "@ghostdagger/ghostid-example-tauri-vue",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,19 +12,19 @@
     "tauri:build": "tauri build -- --locked"
   },
   "dependencies": {
-    "@ghostid/core": "workspace:*",
-    "@ghostid/kaspa": "workspace:*",
-    "@ghostid/signaling-protocol": "workspace:*",
-    "@ghostid/theme-ghost": "workspace:*",
-    "@ghostid/vue": "workspace:*",
+    "@ghostdagger/ghostid-core": "workspace:*",
+    "@ghostdagger/ghostid-kaspa": "workspace:*",
+    "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
+    "@ghostdagger/ghostid-theme-ghost": "workspace:*",
+    "@ghostdagger/ghostid-vue": "workspace:*",
     "@lucide/vue": "1.44.0",
     "@tauri-apps/api": "2.8.0",
     "jsqr": "1.4.0",
     "uqr": "0.1.3",
     "vue": "3.5.42",
-    "@ghostid/theme-orrery": "workspace:*",
+    "@ghostdagger/ghostid-theme-orrery": "workspace:*",
     "lucide-vue-next": "0.460.0",
-    "@ghostid/ui-contract": "workspace:*"
+    "@ghostdagger/ghostid-ui-contract": "workspace:*"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.8.4",
@@ -36,5 +36,5 @@
     "vitest": "5.0.3",
     "vue-tsc": "3.3.11"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

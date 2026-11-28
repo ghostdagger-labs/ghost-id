@@ -26,7 +26,7 @@ import {
   type TransferAad,
   type TransferFailedMessage,
   type TransferImportedAck
-} from "@ghostid/signaling-protocol";
+} from "@ghostdagger/ghostid-signaling-protocol";
 
 import { GhostIdError } from "../errors.js";
 import type { IdentityTransferDto, RandomSource } from "../types.js";

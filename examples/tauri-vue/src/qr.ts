@@ -1,4 +1,4 @@
-import type { QrAdapter } from "@ghostid/vue";
+import type { QrAdapter } from "@ghostdagger/ghostid-vue";
 import { computed, defineComponent, h, markRaw } from "vue";
 import { renderSVG, type QrCodeGenerateSvgOptions } from "uqr";
 

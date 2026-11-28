@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
         <div class="brand">
           <div class="brand__mark">G</div>
           <span class="brand__name">GhostID</span>
-          <span class="brand__version">v0.1 · alpha</span>
+          <span class="brand__version">v0.1 · beta</span>
         </div>
         <nav class="site-nav" aria-label="Primary navigation">
           <a class="site-nav__link" href="#how">How it works</a>
@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
                 @click="selectCodeSample('vue')"
                 @keydown="onCodeTabKeydown"
               >
-                @ghostid/vue
+                @ghostdagger/ghostid-vue
               </button>
               <button
                 id="code-tab-core"
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
                 @click="selectCodeSample('core')"
                 @keydown="onCodeTabKeydown"
               >
-                @ghostid/core
+                @ghostdagger/ghostid-core
               </button>
             </div>
             <pre

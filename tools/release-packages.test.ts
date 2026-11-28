@@ -28,11 +28,13 @@ async function fixture(): Promise<string> {
   for (const directory of RELEASE_DIRECTORIES) {
     await mkdir(join(root, "packages", directory), { recursive: true });
     await writeJson(join(root, "packages", directory, "package.json"), {
-      name: `@ghostid/${directory}`,
+      name: `@ghostdagger/ghostid-${directory}`,
       version: "0.1.0",
       license: "UNLICENSED",
       files: ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
-      ...(directory === "kaspa" ? { dependencies: { "@ghostid/core": "workspace:*" } } : {})
+      ...(directory === "kaspa"
+        ? { dependencies: { "@ghostdagger/ghostid-core": "workspace:*" } }
+        : {})
     });
   }
   return root;
@@ -43,6 +45,61 @@ async function writeJson(path: string, value: unknown): Promise<void> {
 }
 
 describe("release manifests", () => {
+  test("advances the initial beta with Changesets and exits to stable without changing unrelated packages early", async () => {
+    const root = await fixture();
+    for (const directory of RELEASE_DIRECTORIES) {
+      const path = join(root, "packages", directory, "package.json");
+      const manifest = JSON.parse(await readFile(path, "utf8"));
+      manifest.version = "0.1.0-beta.1";
+      await writeJson(path, manifest);
+    }
+    await mkdir(join(root, ".changeset"));
+    await writeJson(join(root, ".changeset/config.json"), {
+      changelog: false,
+      commit: false,
+      fixed: [],
+      linked: [],
+      access: "public",
+      baseBranch: "main",
+      updateInternalDependencies: "patch",
+      ignore: []
+    });
+    const changeset = async (...args: string[]): Promise<void> => {
+      const child = Bun.spawn(
+        [process.execPath, join(repositoryRoot, "node_modules/@changesets/cli/bin.js"), ...args],
+        {
+          cwd: root,
+          stdout: "pipe",
+          stderr: "pipe"
+        }
+      );
+      const [stdout, stderr, status] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+        child.exited
+      ]);
+      expect({ status, errors: status ? stdout + stderr : "" }).toEqual({ status: 0, errors: "" });
+    };
+    await changeset("pre", "enter", "beta");
+    await writeFile(
+      join(root, ".changeset/fix.md"),
+      '---\n"@ghostdagger/ghostid-core": patch\n---\n\nStartup fix.\n'
+    );
+    await changeset("version");
+    let packages = await loadReleasePackages(root);
+    expect(packages.find((pkg) => pkg.directory === "core")!.manifest.version).toBe("0.1.0-beta.2");
+    expect(packages.find((pkg) => pkg.directory === "kaspa")!.manifest.version).toBe(
+      "0.1.0-beta.2"
+    );
+    expect(packages.find((pkg) => pkg.directory === "ui-contract")!.manifest.version).toBe(
+      "0.1.0-beta.1"
+    );
+    await changeset("pre", "exit");
+    await changeset("version");
+    packages = await loadReleasePackages(root);
+    expect(packages.every((pkg) => pkg.manifest.version === "0.1.0")).toBe(true);
+  }, 30_000);
+
   test("packs independently versioned packages after a real Changesets version operation", async () => {
     const root = await fixture();
     await mkdir(join(root, ".changeset"));
@@ -58,7 +115,7 @@ describe("release manifests", () => {
     });
     await writeFile(
       join(root, ".changeset", "fix.md"),
-      '---\n"@ghostid/core": minor\n---\n\nLifecycle fix.\n'
+      '---\n"@ghostdagger/ghostid-core": minor\n---\n\nLifecycle fix.\n'
     );
     const child = Bun.spawn(
       [process.execPath, join(repositoryRoot, "node_modules/@changesets/cli/bin.js"), "version"],
@@ -75,12 +132,12 @@ describe("release manifests", () => {
     ]);
     expect({ status, errors: status ? output + errors : "" }).toEqual({ status: 0, errors: "" });
     const packages = await loadReleasePackages(root);
-    const core = packages.find((item) => item.name === "@ghostid/core")!;
-    const kaspa = packages.find((item) => item.name === "@ghostid/kaspa")!;
-    expect(core.archive).toBe("ghostid-core-0.2.0.tgz");
-    expect(kaspa.archive).toBe("ghostid-kaspa-0.1.1.tgz");
-    expect(packages.find((item) => item.name === "@ghostid/ui-contract")!.archive).toBe(
-      "ghostid-ui-contract-0.1.0.tgz"
+    const core = packages.find((item) => item.name === "@ghostdagger/ghostid-core")!;
+    const kaspa = packages.find((item) => item.name === "@ghostdagger/ghostid-kaspa")!;
+    expect(core.archive).toBe("ghostdagger-ghostid-core-0.2.0.tgz");
+    expect(kaspa.archive).toBe("ghostdagger-ghostid-kaspa-0.1.1.tgz");
+    expect(packages.find((item) => item.name === "@ghostdagger/ghostid-ui-contract")!.archive).toBe(
+      "ghostdagger-ghostid-ui-contract-0.1.0.tgz"
     );
     const install = Bun.spawn(
       [process.execPath, "install", "--lockfile-only", "--ignore-scripts"],
@@ -125,12 +182,12 @@ describe("release manifests", () => {
     expect(await listing.exited).toBe(0);
     expect(paths).toContain("package/CHANGELOG.md");
     expect(paths).toContain("package/LICENSE");
-    expect(packed.dependencies!["@ghostid/core"]).toBe("0.2.0");
+    expect(packed.dependencies!["@ghostdagger/ghostid-core"]).toBe("0.2.0");
     verifyReleaseManifest(kaspa, packed, packages);
     expect(() =>
       verifyReleaseManifest(
         kaspa,
-        { ...packed, dependencies: { "@ghostid/core": "0.1.0" } },
+        { ...packed, dependencies: { "@ghostdagger/ghostid-core": "0.1.0" } },
         packages
       )
     ).toThrow("must resolve to 0.2.0");
@@ -147,8 +204,8 @@ describe("release manifests", () => {
       repository: { url: "https://example.com/repo", directory: "packages/core" }
     });
     const packages = await loadReleasePackages(root);
-    const core = packages.find((item) => item.name === "@ghostid/core")!;
-    expect(core.archive).toBe("ghostid-core-0.3.0-beta.2.tgz");
+    const core = packages.find((item) => item.name === "@ghostdagger/ghostid-core")!;
+    expect(core.archive).toBe("ghostdagger-ghostid-core-0.3.0-beta.2.tgz");
     verifyReleaseManifest(core, core.manifest, packages);
     for (const stale of [
       { version: "0.1.0" },
@@ -165,7 +222,7 @@ describe("release manifests", () => {
     const root = await fixture();
     await mkdir(join(root, "packages/extra"));
     await writeJson(join(root, "packages/extra/package.json"), {
-      name: "@ghostid/extra",
+      name: "@ghostdagger/ghostid-extra",
       version: "0.1.0"
     });
     await expect(loadReleasePackages(root)).rejects.toThrow("unexpected: extra");

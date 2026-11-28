@@ -1,4 +1,4 @@
-# @ghostid/vue
+# @ghostdagger/ghostid-vue
 
 Headless Vue 3 bindings for GhostID. The package owns provider-scoped flow subscriptions, semantic structure, accessibility wiring, security gates, and stable `data-ghostid-part` / state attributes. It ships no CSS.
 
@@ -6,16 +6,16 @@ Pass a `GhostIdClient` to `GhostIdProvider`. Behavioral choices (`seedReveal`, `
 
 ## Standard integration
 
-Install `@ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue` using Vue 3.5.42 or newer within Vue 3. Create the real client in `identity.ts` using the [core setup](../core/README.md), then mount this component in your application:
+Install `@ghostdagger/ghostid-core @ghostdagger/ghostid-kaspa @ghostdagger/ghostid-vue @ghostdagger/ghostid-theme-ghost vue` using Vue 3.5.42 or newer within Vue 3. Create the real client in `identity.ts` using the [core setup](../core/README.md), then mount this component in your application:
 
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
-import type { GhostIdExperienceResult } from "@ghostid/core";
-import { ghostTheme } from "@ghostid/theme-ghost";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
-import "@ghostid/theme-ghost/theme.css";
+import { GhostIdProvider, GhostIdExperience } from "@ghostdagger/ghostid-vue";
+import type { GhostIdExperienceResult } from "@ghostdagger/ghostid-core";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
+import "@ghostdagger/ghostid-theme-ghost/theme.css";
 import { client } from "./identity";
 
 const open = ref(true);
@@ -48,8 +48,8 @@ There is one active experience per client. A second surface reports `EXPERIENCE_
 
 ```vue
 <script setup lang="ts">
-import { useCreateIdentity } from "@ghostid/vue";
-import type { ExperienceFlow } from "@ghostid/core";
+import { useCreateIdentity } from "@ghostdagger/ghostid-vue";
+import type { ExperienceFlow } from "@ghostdagger/ghostid-core";
 
 const props = defineProps<{ flow: Extract<ExperienceFlow, { kind: "create" }> }>();
 const { state, send } = useCreateIdentity(props.flow.controller, { ownership: "borrowed" });
@@ -68,7 +68,7 @@ Existing standalone controllers, composables, flow hosts, and individual screens
 
 ## Styling contract
 
-`@ghostid/vue` deliberately has no visual defaults. Consumers can build a skin against the semantic anatomy without relying on component implementation details:
+`@ghostdagger/ghostid-vue` deliberately has no visual defaults. Consumers can build a skin against the semantic anatomy without relying on component implementation details:
 
 - Every `ScreenFrame` root has both `data-ghostid-screen="<screen>"` and its existing `data-ghostid-part`, plus `data-state`.
 - Behavior-dependent screens expose `data-variant`; seed and SAS collections expose `data-word-count` where the count is known.
@@ -85,7 +85,7 @@ Existing standalone controllers, composables, flow hosts, and individual screens
 
 All hooks are attributes only: they add no inline styles, classes, remote assets, or global state. Web bindings share these parts and states so the same theme can serve Vue and future React or Solid packages. `GhostIdProvider` emits the selected `data-ghostid-theme` and explicit `data-ghostid-color-scheme`; other attributes such as `data-ghostid-accent` are forwarded.
 
-`@ghostid/ui-contract` is canonical for themes and presentation presets; this package re-exports its types and helpers. Every stock UI string is typed and provider-scoped. Override action labels with
+`@ghostdagger/ghostid-ui-contract` is canonical for themes and presentation presets; this package re-exports its types and helpers. Every stock UI string is typed and provider-scoped. Override action labels with
 `config.copy.actions` and screen, seed, accessibility, status, and management text with
 `config.copy.strings`. Templates support `{identity}`, `{identities}`, `{Identity}`,
 `{Identities}`, `{anIdentity}`, and `{AnIdentity}` plus value placeholders used by the default

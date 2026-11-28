@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GHOSTID_COPY, mergeGhostIdContent } from "@ghostid/ui-contract";
+import { DEFAULT_GHOSTID_COPY, mergeGhostIdContent } from "@ghostdagger/ghostid-ui-contract";
 import { orreryTheme } from "../src/index.js";
 
 const css = readFileSync(resolve("dist/theme.css"), "utf8");

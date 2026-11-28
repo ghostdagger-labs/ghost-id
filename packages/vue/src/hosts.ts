@@ -1,4 +1,4 @@
-import type { ExperienceFlowOutcome } from "@ghostid/core";
+import type { ExperienceFlowOutcome } from "@ghostdagger/ghostid-core";
 import {
   defineComponent,
   h,

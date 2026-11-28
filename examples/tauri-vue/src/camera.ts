@@ -1,4 +1,4 @@
-import type { ScannerAdapter } from "@ghostid/vue";
+import type { ScannerAdapter } from "@ghostdagger/ghostid-vue";
 import jsQR from "jsqr";
 
 export class CameraScannerError extends Error {

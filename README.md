@@ -19,7 +19,7 @@ Everything in GhostID runs in the browser or a client app, and connects **peer-t
 In a Vue/Vite application:
 
 ```sh
-bun add @ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue
+bun add @ghostdagger/ghostid-core@beta @ghostdagger/ghostid-kaspa@beta @ghostdagger/ghostid-vue@beta @ghostdagger/ghostid-theme-ghost@beta vue
 ```
 
 Follow the runnable [client setup](packages/core/README.md) and [Vue integration](packages/vue/README.md#standard-integration). Mount `GhostIdExperience` inside `GhostIdProvider`, request `access`, `switch`, `manage`, `share`, `create`, `restore`, or `join`, and handle its typed completion/cancellation events. Your app controls routes and dialogs; GhostID coordinates its identity screens, prerequisite unlocks, and result acknowledgement. `useGhostIdExperience` provides the same coordinator for custom markup.
@@ -162,4 +162,4 @@ The Tauri example is a deliberately thin host: GhostID logic remains in the Type
 
 The public landing page is an independent static Vue application under [`website`](website). Run it with `bun run dev:website`, produce its deployable `website/dist` output with `bun run build:website`, and exercise its cross-browser, accessibility, motion, and visual-parity suite with `bun run test:website:browser`. Its `/prototype/` route publishes the design prototype directly from `docs/design/UI`; the design files remain immutable source material and are not modified by the website build.
 
-Packages use independent Changesets versions and remain `UNLICENSED` until a project license is selected. The release tooling reads versions from package manifests, creates npm tarballs under `artifacts/packages`, verifies their metadata and resolved workspace dependencies, runs packaged Argon2 and Kaspa WASM from a clean Bun consumer, and builds a clean Tauri/Vite consumer; the macOS acceptance job also bundles and launches that clean fixture twice, proving packaged worker, WASM, CSS, and IndexedDB behavior across relaunch. It does not publish the tarballs. See [release preparation](docs/releases.md) for versioning, validation, and dependency maintenance.
+Packages are MIT-licensed and prepared for an initial `0.1.0-beta.1` release under `@ghostdagger/ghostid-*`. Independent versions remain managed by Changesets in beta mode. Package checks exercise isolated Bun, npm, pnpm, TypeScript and Vite consumers, with native Tauri acceptance on macOS. The manual release workflow defaults to verification only and publishes exact verified archives only when explicitly enabled from a release tag. See [release preparation and publishing](docs/releases.md).

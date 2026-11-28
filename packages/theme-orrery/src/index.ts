@@ -1,4 +1,4 @@
-import { defineGhostIdTheme } from "@ghostid/ui-contract";
+import { defineGhostIdTheme } from "@ghostdagger/ghostid-ui-contract";
 
 /** Orrery's visual identity and calm, device-local voice for the stock flows. */
 export const orreryTheme = defineGhostIdTheme({

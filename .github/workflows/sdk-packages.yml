@@ -1,0 +1,97 @@
+name: Verify and publish public SDK packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release identifier; publishing requires sdk-vRELEASE
+        required: true
+        type: string
+        default: 0.1.0-beta.1
+      packages:
+        description: Comma-separated package directories to publish, or all
+        required: true
+        type: string
+        default: all
+      publish:
+        description: Publish the verified archives and promote after registry checks
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-packages
+  cancel-in-progress: false
+
+jobs:
+  context:
+    if: github.repository == 'ghostdagger-labs/ghost-id'
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_ID: ${{ inputs.release }}
+      PUBLISH: ${{ inputs.publish }}
+    steps:
+      - name: Require a reviewed release tag for publication
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            test "$GITHUB_REF_TYPE" = tag
+            test "$GITHUB_REF_NAME" = "sdk-v$RELEASE_ID"
+          fi
+
+  verify:
+    needs: context
+    uses: ./.github/workflows/package-artifacts.yml
+    with:
+      release: ${{ inputs.release }}
+      packages: ${{ inputs.packages }}
+
+  publish:
+    if: inputs.publish
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_ID: ${{ inputs.release }}
+      RELEASE_PACKAGES: ${{ inputs.packages }}
+      REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require public source for provenance
+        run: test "$REPOSITORY_PRIVATE" = false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.21.3 pnpm@11.7.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ghostid-npm-tarballs-${{ github.sha }}
+          path: artifacts/packages
+      - name: Verify source, metadata and archive checksums without rebuilding
+        run: bun run release:verify --release "$RELEASE_ID" --packages "$RELEASE_PACKAGES"
+      - name: Publish selected archives under candidate using OIDC
+        run: bun run tools/release.ts --mode publish --release "$RELEASE_ID" --packages "$RELEASE_PACKAGES"
+      - name: Wait for public metadata and verify downloaded tarball integrity
+        run: bun run release:registry --release "$RELEASE_ID"
+      - name: Verify anonymous npm and pnpm registry consumers
+        run: bun run verify:packages --registry --manager=both
+      - name: Promote only after every registry consumer passes
+        run: bun run tools/release.ts --mode promote --release "$RELEASE_ID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: npm-publication-record-${{ github.run_id }}
+          path: artifacts/packages/previous-tags.json
+          if-no-files-found: ignore

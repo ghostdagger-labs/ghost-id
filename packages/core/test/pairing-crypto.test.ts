@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { encodeBase64Url } from "@ghostid/signaling-protocol";
+import { encodeBase64Url } from "@ghostdagger/ghostid-signaling-protocol";
 
 import { GhostIdError } from "../src/errors.js";
 import {

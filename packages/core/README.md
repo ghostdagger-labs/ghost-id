@@ -1,13 +1,13 @@
-# `@ghostid/core`
+# `@ghostdagger/ghostid-core`
 
 Framework-neutral GhostID identity vault, lifecycle, and identity experiences for browser applications.
 
-In a Vite application, install `@ghostid/core` and `@ghostid/kaspa`, then create `identity.ts`:
+In a Vite application, install `@ghostdagger/ghostid-core` and `@ghostdagger/ghostid-kaspa`, then create `identity.ts`:
 
 ```ts
-import { createGhostId } from "@ghostid/core";
-import { KaspaAdapter, KASPA_MAINNET, initializeKaspa } from "@ghostid/kaspa";
-import kaspaWasmUrl from "@ghostid/kaspa/wasm?url";
+import { createGhostId } from "@ghostdagger/ghostid-core";
+import { KaspaAdapter, KASPA_MAINNET, initializeKaspa } from "@ghostdagger/ghostid-kaspa";
+import kaspaWasmUrl from "@ghostdagger/ghostid-kaspa/wasm?url";
 
 await initializeKaspa({ wasmUrl: kaspaWasmUrl });
 export const client = createGhostId({
@@ -18,7 +18,7 @@ export const client = createGhostId({
 });
 ```
 
-The browser defaults provide IndexedDB persistence, Web Crypto, Argon2 workers, and same-origin invalidation. Use your stable application ID and serve over HTTPS (localhost works for development). `@ghostid/core/argon2-worker` is available when a bundler requires an explicit worker entry.
+The browser defaults provide IndexedDB persistence, Web Crypto, Argon2 workers, and same-origin invalidation. Use your stable application ID and serve over HTTPS (localhost works for development). `@ghostdagger/ghostid-core/argon2-worker` is available when a bundler requires an explicit worker entry.
 
 Optional `lifecycle.lockOnNavigateAway` cleans up on window `pagehide`, including navigation into the browser's back/forward cache. `lifecycle.lockOnHidden` uses document `visibilitychange`. Custom `lifecycle.source` adapters continue to supply both events through the same port.
 

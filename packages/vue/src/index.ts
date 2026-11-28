@@ -1,5 +1,5 @@
 export { formatGhostIdCopy, resolveGhostIdUiConfig } from "./config.js";
-export * from "@ghostid/ui-contract";
+export * from "@ghostdagger/ghostid-ui-contract";
 export { GhostIdProvider, useGhostId } from "./context.js";
 export { GhostIdExperience, useGhostIdExperience } from "./experience.js";
 export type {
@@ -10,7 +10,7 @@ export type {
   GhostIdExperienceResult,
   GhostIdExperienceCancellation,
   ExperienceFlowOutcome
-} from "@ghostid/core";
+} from "@ghostdagger/ghostid-core";
 export {
   useCreateIdentity,
   useIdentities,

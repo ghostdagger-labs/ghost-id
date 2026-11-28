@@ -1,4 +1,4 @@
-import type { IceConfigurationResponse, IceServer } from "@ghostid/signaling-protocol";
+import type { IceConfigurationResponse, IceServer } from "@ghostdagger/ghostid-signaling-protocol";
 
 import { publicStunServers, type SignalingConfig } from "./config.js";
 

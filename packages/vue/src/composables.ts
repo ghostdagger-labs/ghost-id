@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, readonly, ref, shallowRef, watch, type Ref } from "vue";
-import { isGhostIdError } from "@ghostid/core";
+import { isGhostIdError } from "@ghostdagger/ghostid-core";
 import { useGhostId } from "./context.js";
 import type {
   FlowBinding,

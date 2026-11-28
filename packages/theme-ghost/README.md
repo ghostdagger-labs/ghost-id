@@ -1,9 +1,9 @@
-# `@ghostid/theme-ghost`
+# `@ghostdagger/ghostid-theme-ghost`
 
 The official batteries-included web theme and voice for GhostID's stock UI. The package has two public entry points:
 
-- `@ghostid/theme-ghost` exports the typed `ghostTheme` preset.
-- `@ghostid/theme-ghost/theme.css` exports the complete stylesheet.
+- `@ghostdagger/ghostid-theme-ghost` exports the typed `ghostTheme` preset.
+- `@ghostdagger/ghostid-theme-ghost/theme.css` exports the complete stylesheet.
 
 ## Use it
 
@@ -12,10 +12,10 @@ Create `identity.ts` using the [core setup](../core/README.md), then:
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
-import { ghostTheme } from "@ghostid/theme-ghost";
-import { kaspaContent } from "@ghostid/kaspa/presentation";
-import "@ghostid/theme-ghost/theme.css";
+import { GhostIdProvider, GhostIdExperience } from "@ghostdagger/ghostid-vue";
+import { ghostTheme } from "@ghostdagger/ghostid-theme-ghost";
+import { kaspaContent } from "@ghostdagger/ghostid-kaspa/presentation";
+import "@ghostdagger/ghostid-theme-ghost/theme.css";
 import { client } from "./identity";
 const open = ref(true);
 </script>

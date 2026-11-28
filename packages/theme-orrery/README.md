@@ -1,11 +1,11 @@
-# `@ghostid/theme-orrery`
+# `@ghostdagger/ghostid-theme-orrery`
 
 Orrery Style Guide v1 for GhostID’s stock web screens: exact light/dark palettes, violet actions, local Geist typography, and calm recovery-phrase copy. Layouts, verification, navigation, and security gates stay owned by the framework binding.
 
 ## Installation and appearance
 
 ```sh
-bun add @ghostid/theme-orrery @ghostid/vue
+bun add @ghostdagger/ghostid-theme-orrery @ghostdagger/ghostid-vue
 ```
 
 Create `identity.ts` using the [core setup](../core/README.md).
@@ -14,9 +14,9 @@ Create `identity.ts` using the [core setup](../core/README.md).
 <script setup lang="ts">
 import { ref } from "vue";
 import { client } from "./identity";
-import { GhostIdProvider, GhostIdExperience } from "@ghostid/vue";
-import { orreryTheme } from "@ghostid/theme-orrery";
-import "@ghostid/theme-orrery/theme.css";
+import { GhostIdProvider, GhostIdExperience } from "@ghostdagger/ghostid-vue";
+import { orreryTheme } from "@ghostdagger/ghostid-theme-orrery";
+import "@ghostdagger/ghostid-theme-orrery/theme.css";
 
 const open = ref(true);
 defineProps<{ appScheme: "light" | "dark" }>();
@@ -57,7 +57,7 @@ For the guide’s complete icon treatment, supply the existing component/flow-ho
 
 ```vue
 <script setup lang="ts">
-import { Welcome, ChooseAction, CreateIdentityFlowHost } from "@ghostid/vue";
+import { Welcome, ChooseAction, CreateIdentityFlowHost } from "@ghostdagger/ghostid-vue";
 import { Ghost, KeyRound, Download, Smartphone, Eye, EyeOff, CircleCheck } from "lucide-vue-next";
 </script>
 

@@ -1,4 +1,4 @@
-@import "@ghostid/theme-ghost/theme.css";
+@import "@ghostdagger/ghostid-theme-ghost/theme.css";
 @import "./orrery.css" layer(ghostid.theme);
 
 /* The inherited seed-entry font is !important in ghostid.base. Important

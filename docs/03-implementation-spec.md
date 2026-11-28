@@ -34,7 +34,7 @@ _Document 3 of 3. Audience: an engineer or AI agent implementing GhostID in Type
 
 ```mermaid
 graph TB
-  subgraph core["@ghostid/core (framework-agnostic TS)"]
+  subgraph core["@ghostdagger/ghostid-core (framework-agnostic TS)"]
     VAULT[Identity vault: model, keystore v1, IndexedDB, management, lock lifecycle]
     SM[Flow state machines]
     PAIR[Authenticated pairing: X25519 commitment + word-SAS]
@@ -42,11 +42,11 @@ graph TB
     XPORT[Transport: WebRTC + signaling client]
     ADP[BlockchainAdapter interface]
   end
-  KAS["@ghostid/kaspa (Kaspa adapter, WASM SDK)"]
-  UI["@ghostid/ui-contract (theme + content contract)"]
-  PROTO["@ghostid/signaling-protocol (wire schemas + pairing-link codec)"]
-  VUE["@ghostid/vue (headless composables + components, may use Reka UI)"]
-  THEME["@ghostid/theme-ghost (official preset + opt-in CSS)"]
+  KAS["@ghostdagger/ghostid-kaspa (Kaspa adapter, WASM SDK)"]
+  UI["@ghostdagger/ghostid-ui-contract (theme + content contract)"]
+  PROTO["@ghostdagger/ghostid-signaling-protocol (wire schemas + pairing-link codec)"]
+  VUE["@ghostdagger/ghostid-vue (headless composables + components, may use Reka UI)"]
+  THEME["@ghostdagger/ghostid-theme-ghost (official preset + opt-in CSS)"]
   SIGNAL["services/signaling (untrusted Bun WebSocket relay)"]
   KAS -. implements .-> ADP
   XPORT --> PROTO
@@ -58,12 +58,12 @@ graph TB
   THEME -. styles .-> VUE
 ```
 
-- **`@ghostid/core`** — all logic; no framework, no brand styling; browser APIs only (Web Crypto, WebRTC, IndexedDB); test under Bun.
-- **`@ghostid/kaspa`** — the Kaspa `BlockchainAdapter`; the only chain-specific code.
-- **`@ghostid/ui-contract`** — framework- and chain-neutral theme/content types, default copy, template formatting, and deterministic content merging.
-- **`@ghostid/vue`** — headless composables (`useIdentities`, `useCreateIdentity`, `useRestoreIdentity`, `useUnlock`, `useShareIdentity`, `useJoinIdentity`, `useIdentity`) and headless components; MAY build on Reka UI. Styling is the consumer's (Document 2 §3).
-- **`@ghostid/theme-ghost`** — the official `ghostTheme` preset and complete layered stylesheet. Community themes share the same two-entry-point shape.
-- **`@ghostid/signaling-protocol`** — strict, versioned link and relay schemas shared by the client and reference relay; no vault or secret logic.
+- **`@ghostdagger/ghostid-core`** — all logic; no framework, no brand styling; browser APIs only (Web Crypto, WebRTC, IndexedDB); test under Bun.
+- **`@ghostdagger/ghostid-kaspa`** — the Kaspa `BlockchainAdapter`; the only chain-specific code.
+- **`@ghostdagger/ghostid-ui-contract`** — framework- and chain-neutral theme/content types, default copy, template formatting, and deterministic content merging.
+- **`@ghostdagger/ghostid-vue`** — headless composables (`useIdentities`, `useCreateIdentity`, `useRestoreIdentity`, `useUnlock`, `useShareIdentity`, `useJoinIdentity`, `useIdentity`) and headless components; MAY build on Reka UI. Styling is the consumer's (Document 2 §3).
+- **`@ghostdagger/ghostid-theme-ghost`** — the official `ghostTheme` preset and complete layered stylesheet. Community themes share the same two-entry-point shape.
+- **`@ghostdagger/ghostid-signaling-protocol`** — strict, versioned link and relay schemas shared by the client and reference relay; no vault or secret logic.
 - **`services/signaling`** — separately deployable, in-memory Bun relay. It is replaceable and outside the cryptographic trust boundary.
 - The vault never imports chain or transport types; UI never holds authorization logic.
 
@@ -151,7 +151,7 @@ NFC-normalize without trimming; allow spaces; reject control characters; require
 
 ---
 
-## 6. Kaspa chain adapter (`@ghostid/kaspa`)
+## 6. Kaspa chain adapter (`@ghostdagger/ghostid-kaspa`)
 
 ```ts
 interface SecretInput {
