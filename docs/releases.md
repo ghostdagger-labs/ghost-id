@@ -1,6 +1,6 @@
 # Public SDK releases
 
-The initial release under review is **0.1.0-beta.1**, licensed MIT and published as seven `@ghostdagger/ghostid-*` packages. Nothing in this preparation publishes packages, changes repository visibility, or creates release tags. The public-source target is `ghostdagger-labs/ghost-id`.
+The initial public release is **0.1.0-beta.1**, published on 2026-11-27 (America/Boise) as seven MIT-licensed `@ghostdagger/ghostid-*` packages. The public source is [ghostdagger-labs/ghost-id](https://github.com/ghostdagger-labs/ghost-id). The release tag `sdk-v0.1.0-beta.1` identifies commit `56700db004446f55387a386b15dfa7cf26b0bbac`.
 
 | Package                                   | Publication order |
 | ----------------------------------------- | ----------------- |
@@ -13,6 +13,16 @@ The initial release under review is **0.1.0-beta.1**, licensed MIT and published
 | `@ghostdagger/ghostid-theme-orrery`       | 7                 |
 
 The root, signaling service, example and website remain private package manifests. MIT applies to first-party code; vendored Kaspa and font licenses retain their own notices. The own-code LICENSE is copied into every public package and checked against the root. `PROVENANCE.md` and font notices remain in the archives.
+
+## Initial beta publication record
+
+The [GitHub prerelease](https://github.com/ghostdagger-labs/ghost-id/releases/tag/sdk-v0.1.0-beta.1) contains the seven original tarballs, `release.json`, and `SHA256SUMS`. All archives came from [release verification run 46098810853](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46098810853), which completed successfully at the tagged source commit. [Main CI 46098759756](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46098759756) also passed, including 45 browser tests, 20 website tests, two forced-TURN tests, and native package-consumer and relaunch acceptance.
+
+All seven versions were bootstrapped locally with npm 11.21.3 under `candidate`, without GitHub OIDC provenance. After public metadata propagated, every downloaded archive matched its recorded integrity. Fresh, credential-free npm and pnpm consumers passed runtime cryptographic checks, declaration and documented-snippet checks, and Vite/Tauri frontend builds. Only then were the seven `beta` tags added and read back.
+
+For every package, `beta`, `candidate`, and `latest` point to `0.1.0-beta.1`. npm assigned `latest` during first publication despite `--tag=candidate`, matching Ghostlink's initial-release behavior. This remains a beta; public installation examples use explicit `@beta` or the exact version. There was no previous stable `latest` to preserve.
+
+The initial bootstrap verified that every package's full public metadata returned 404 before any uploads. npm's separate dist-tags endpoint returned 401 for the unpublished names, so that endpoint was not used to infer first-release tag absence. Subsequent releases use the existing package names and the normal previous-tag guard.
 
 ## Versions and first-release preparation
 
@@ -59,7 +69,7 @@ It publishes selected packages in dependency order under `candidate`, waits for 
 
 ## One-time bootstrap and account setup
 
-Before publication, refresh the authorized `ghostdagger` publisher's npm login and verify organization rights and account 2FA. The readiness review found the local login expired; dry runs do not prove publishing authorization. Make the reviewed source repository public after reviewing the committed history for secrets and create the GitHub `npm-release` environment. These account/visibility steps are not performed by local preparation.
+For the initial release, `viktor.albus` refreshed the npm login, verified ownership of `ghostdagger`, and authenticated publication with a security key. The reviewed source repository is public and the GitHub `npm-release` environment exists. For future releases, verify current authorization and environment settings; dry runs alone do not prove publishing authorization.
 
 npm requires a package to exist before configuring its trusted publisher. As with Ghostlink, bootstrap the first real beta locally from the exact CI-verified artifacts in a clean checkout of their release tag. Do not create placeholder versions. Verify `release.json`, its source SHA and `SHA256SUMS` first:
 
@@ -92,6 +102,8 @@ Configure these trusted-publisher fields for **each of the seven packages**:
 | Workflow filename   | `sdk-packages.yml`                      |
 | Environment         | `npm-release`                           |
 | Allowed actions     | Direct `npm publish` and `npm dist-tag` |
+
+The first beta used local bootstrap publication. Trusted-publisher connections have not yet been created or validated for GhostID. Create them near the next legitimate release: Ghostlink's initial unvalidated connections expired after two days. The GitHub workflow and environment are prepared, but `publish: true` requires completing this npm setup first.
 
 Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.3 supports OIDC for publication and tag management. Configure trust near the next legitimate release, check any displayed validation deadline, and recreate expired connections. Saving settings is not proof of successful OIDC publication. Do not republish an existing version merely to validate trust. Subsequent workflow releases generate provenance automatically; verify the attestation's repository, source commit and archive digest.
 
