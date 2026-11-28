@@ -432,7 +432,9 @@ const rawGalleryProps = computed<Record<string, unknown>>(() => {
         ...common,
         password: "",
         words: fixtureWords.value,
-        identityLabel: identityFixture.label
+        identityLabel: identityFixture.label,
+        // Gallery fixtures stay fixed while accessibility and screenshot checks run.
+        remainingSeconds: 60
       };
     case "AutoLockSettings":
       return {
