@@ -1,6 +1,6 @@
 # Public SDK releases
 
-The initial public release is **0.1.0-beta.1**, published on 2026-11-27 (America/Boise) as seven MIT-licensed `@ghostdagger/ghostid-*` packages. The public source is [ghostdagger-labs/ghost-id](https://github.com/ghostdagger-labs/ghost-id). The release tag `sdk-v0.1.0-beta.1` identifies commit `56700db004446f55387a386b15dfa7cf26b0bbac`.
+The current public beta is **0.1.0-beta.2**, published on 2026-11-27 (America/Boise) as seven MIT-licensed `@ghostdagger/ghostid-*` packages through GitHub Actions trusted publishing. The public source is [ghostdagger-labs/ghost-id](https://github.com/ghostdagger-labs/ghost-id). The release tag `sdk-v0.1.0-beta.2` identifies commit `135f7c7591558e7e23bf819f834da622e47a7a33`. `beta` and `candidate` point to beta.2; `latest` remains beta.1.
 
 | Package                                   | Publication order |
 | ----------------------------------------- | ----------------- |
@@ -14,21 +14,29 @@ The initial public release is **0.1.0-beta.1**, published on 2026-11-27 (America
 
 The root, signaling service, example and website remain private package manifests. MIT applies to first-party code; vendored Kaspa and font licenses retain their own notices. The own-code LICENSE is copied into every public package and checked against the root. `PROVENANCE.md` and font notices remain in the archives.
 
+## Beta.2 trusted-publication record
+
+The [beta.2 GitHub prerelease](https://github.com/ghostdagger-labs/ghost-id/releases/tag/sdk-v0.1.0-beta.2) contains the seven original archives, `release.json`, and `SHA256SUMS`. [Release run 46104086871](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46104086871) passed every verification gate, published all seven packages through OIDC, verified anonymous npm/pnpm registry consumers, and promoted and read back the `beta` tags. All seven trusted publishers were validated by these successful publications. [Main CI 46104074024](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46104074024) also passed at the same source commit.
+
+Independent anonymous registry downloads matched the CI archive hashes. Sigstore verification checked each provenance signature, certificate identity, and transparency-log proof. Every signed statement identified the exact `sdk-v0.1.0-beta.2` tag, `sdk-packages.yml` workflow, release run, source commit, and tested archive digest. npm public metadata identifies GitHub as the trusted publisher for every package.
+
+This release preserves beta.1's public APIs and runtime behavior. Its package versions and changelogs record the move to trusted publishing with provenance, and Changesets now excludes the private website from SDK version bumps.
+
 ## Initial beta publication record
 
 The [GitHub prerelease](https://github.com/ghostdagger-labs/ghost-id/releases/tag/sdk-v0.1.0-beta.1) contains the seven original tarballs, `release.json`, and `SHA256SUMS`. All archives came from [release verification run 46098810853](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46098810853), which completed successfully at the tagged source commit. [Main CI 46098759756](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46098759756) also passed, including 45 browser tests, 20 website tests, two forced-TURN tests, and native package-consumer and relaunch acceptance.
 
 All seven versions were bootstrapped locally with npm 11.21.3 under `candidate`, without GitHub OIDC provenance. After public metadata propagated, every downloaded archive matched its recorded integrity. Fresh, credential-free npm and pnpm consumers passed runtime cryptographic checks, declaration and documented-snippet checks, and Vite/Tauri frontend builds. Only then were the seven `beta` tags added and read back.
 
-For every package, `beta`, `candidate`, and `latest` point to `0.1.0-beta.1`. npm assigned `latest` during first publication despite `--tag=candidate`, matching Ghostlink's initial-release behavior. This remains a beta; public installation examples use explicit `@beta` or the exact version. There was no previous stable `latest` to preserve.
+At beta.1 publication, every package's `beta`, `candidate`, and `latest` tags pointed to `0.1.0-beta.1`. npm assigned `latest` during first publication despite `--tag=candidate`, matching Ghostlink's initial-release behavior. This remains a beta; public installation examples use explicit `@beta` or the exact version. There was no previous stable `latest` to preserve.
 
 The initial bootstrap verified that every package's full public metadata returned 404 before any uploads. npm's separate dist-tags endpoint returned 401 for the unpublished names, so that endpoint was not used to infer first-release tag absence. Subsequent releases use the existing package names and the normal previous-tag guard.
 
-## Versions and first-release preparation
+## Versions and release preparation
 
 Versions remain independent under Changesets. The two unpublished development Changesets were consolidated into the seven initial-beta changelogs. `.changeset/pre.json` keeps subsequent Changesets in beta mode; add a Changeset for later changes and run `bun run version-packages`. Review the resulting versions, changelogs, exact internal dependencies and `bun.lock`. Use `bun run changeset pre exit` followed by `bun run version-packages` when deliberately preparing stable releases.
 
-The workflow's `release` input is the identifier for the Git tag and artifact manifest, not a forced version for every package. `packages` is an explicit comma-separated list of package directories (for example `core,kaspa,vue`) or `all` for this initial release. Select every changed dependency and dependent required by the version plan. Already-published versions are never silently skipped: publication checks the entire selected set before writing and fails if any version exists. Selected packages must share the release identifier's channel (`alpha`, `beta`, `rc`, or stable `latest`). Unselected packages must already be available at their manifest versions for the post-publication consumers to install.
+The workflow's `release` input is the identifier for the Git tag and artifact manifest, not a forced version for every package. `packages` is an explicit comma-separated list of package directories (for example `core,kaspa,vue`) or `all` for a release of the complete SDK. Select every changed dependency and dependent required by the version plan. Already-published versions are never silently skipped: publication checks the entire selected set before writing and fails if any version exists. Selected packages must share the release identifier's channel (`alpha`, `beta`, `rc`, or stable `latest`). Unselected packages must already be available at their manifest versions for the post-publication consumers to install.
 
 ## Local review
 
@@ -47,8 +55,8 @@ bun run test:integration
 bun run test:tauri:rust
 GHOSTID_VERIFY_NATIVE_TAURI=1 bun run verify:packages
 bun run test:tauri:smoke
-bun run release:prepare --release 0.1.0-beta.1 --packages all
-bun run release:dry-run --release 0.1.0-beta.1
+bun run release:prepare --release 0.1.0-beta.2 --packages all
+bun run release:dry-run --release 0.1.0-beta.2
 ```
 
 Visual baseline jobs run on macOS 15 because the reviewed workbench snapshots are Chromium/macOS baselines. Functional browser coverage still includes Chromium, Firefox and WebKit; forced-TURN runs on Linux. Do not rename macOS screenshots to Linux names or automatically accept new snapshots to make CI green.
@@ -61,7 +69,7 @@ Visual baseline jobs run on macOS 15 because the reviewed workbench snapshots ar
 
 `.github/workflows/sdk-packages.yml` is manual-only. Pushes and tags never publish automatically; `publish` defaults to false. Its reusable `package-artifacts.yml` runs all existing gates, including forced-TURN, browser/website, native Tauri acceptance, npm/pnpm consumers and the publication dry run. It uploads seven tarballs, `release.json` and `SHA256SUMS` as `ghostid-npm-tarballs-COMMIT_SHA`.
 
-For verification only, dispatch from the reviewed branch with `publish: false`, `release: 0.1.0-beta.1`, and `packages: all`. The workflow must first be present on the default branch for manual dispatch.
+For verification only, dispatch from the reviewed branch with `publish: false`, `release: 0.1.0-beta.2`, and `packages: all`. Substitute the intended release identifier for future versions. The workflow must first be present on the default branch for manual dispatch.
 
 After review and the one-time bootstrap below, create `sdk-vRELEASE` at the exact clean commit, select that tag, and dispatch with `publish: true`. The Ubuntu publishing job downloads the verified artifacts without installing workspace dependencies or rebuilding. It validates repository, public-source status, tag, commit, selected package set, metadata and checksums. Only that job receives `id-token: write` in the `npm-release` environment.
 
@@ -106,19 +114,19 @@ All seven packages have a GitHub Actions trusted publisher configured with these
 
 All seven connections were saved and their fields and permissions read back on 2026-11-27 (America/Boise). npm also grants `npm stage publish` automatically. The GitHub `npm-release` environment exists, the publishing job uses `id-token: write`, and neither repository nor environment secrets contain a stored npm token. The workflow pins npm 11.21.3 for OIDC publication and tag management. Future releases use the manual `sdk-packages.yml` dispatch on their reviewed release tag with `publish: true`.
 
-The connections are **pending validation**: no GhostID version has yet been published through GitHub Actions. npm requires each connection's first successful publication within two days; saving settings or running a dry run does not validate it. Complete the next legitimate release before the deadlines below, or recreate expired connections immediately before that release. All deadlines are **2026-11-29, America/Boise (MST)**, as converted from npm's displayed UTC times. Use the earliest deadline, **8:26 p.m.**, when releasing all seven packages together.
+The connections were **validated by the successful beta.2 GitHub Actions publications** on 2026-11-27 (America/Boise). The initial validation deadlines no longer apply to these validated connections. Subsequent releases can publish and promote tags through the same workflow without individual npm security-key prompts.
 
-| Package settings                                                                                   | First-publication deadline |
-| -------------------------------------------------------------------------------------------------- | -------------------------- |
-| [Core](https://www.npmjs.com/package/@ghostdagger/ghostid-core/access)                             | 8:26 p.m.                  |
-| [Signaling protocol](https://www.npmjs.com/package/@ghostdagger/ghostid-signaling-protocol/access) | 8:29 p.m.                  |
-| [UI contract](https://www.npmjs.com/package/@ghostdagger/ghostid-ui-contract/access)               | 8:30 p.m.                  |
-| [Kaspa](https://www.npmjs.com/package/@ghostdagger/ghostid-kaspa/access)                           | 8:32 p.m.                  |
-| [Vue](https://www.npmjs.com/package/@ghostdagger/ghostid-vue/access)                               | 8:33 p.m.                  |
-| [Ghost theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-ghost/access)               | 8:34 p.m.                  |
-| [Orrery theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-orrery/access)             | 8:34 p.m.                  |
+| Package settings                                                                                   | Validated version |
+| -------------------------------------------------------------------------------------------------- | ----------------- |
+| [Core](https://www.npmjs.com/package/@ghostdagger/ghostid-core/access)                             | `0.1.0-beta.2`    |
+| [Signaling protocol](https://www.npmjs.com/package/@ghostdagger/ghostid-signaling-protocol/access) | `0.1.0-beta.2`    |
+| [UI contract](https://www.npmjs.com/package/@ghostdagger/ghostid-ui-contract/access)               | `0.1.0-beta.2`    |
+| [Kaspa](https://www.npmjs.com/package/@ghostdagger/ghostid-kaspa/access)                           | `0.1.0-beta.2`    |
+| [Vue](https://www.npmjs.com/package/@ghostdagger/ghostid-vue/access)                               | `0.1.0-beta.2`    |
+| [Ghost theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-ghost/access)               | `0.1.0-beta.2`    |
+| [Orrery theme](https://www.npmjs.com/package/@ghostdagger/ghostid-theme-orrery/access)             | `0.1.0-beta.2`    |
 
-Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.3 supports OIDC for publication and tag management. Configure trust near the next legitimate release, check any displayed validation deadline, and recreate expired connections. Saving settings is not proof of successful OIDC publication. Do not republish an existing version merely to validate trust. Subsequent workflow releases generate provenance automatically; verify the attestation's repository, source commit and archive digest.
+Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.3 supports OIDC for publication and tag management. For new or replacement connections, configure trust near the next legitimate release, check the displayed validation deadline, and recreate expired connections. Saving settings is not proof of successful OIDC publication. Do not republish an existing version merely to validate trust. Subsequent workflow releases generate provenance automatically; verify the attestation's repository, source commit and archive digest.
 
 ## Partial releases and recovery
 
