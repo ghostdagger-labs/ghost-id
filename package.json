@@ -48,7 +48,7 @@
     "audit:licenses": "bun run tools/audit-licenses.ts",
     "check:diff": "git diff --check",
     "changeset": "changeset",
-    "version-packages": "changeset version"
+    "version-packages": "changeset version && bun install --lockfile-only --ignore-scripts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -57,15 +57,19 @@
     "@playwright/test": "1.63.0",
     "@types/bun": "1.4.2",
     "@types/node": "24.13.4",
-    "@typescript-eslint/eslint-plugin": "8.70.0",
-    "@typescript-eslint/parser": "8.70.0",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-vue": "10.11.0",
     "globals": "16.5.0",
     "prettier": "3.9.6",
-    "typescript-eslint": "8.70.0",
+    "typescript-eslint": "8.74.0",
     "typescript": "5.9.3",
     "vue-eslint-parser": "10.4.1"
+  },
+  "overrides": {
+    "editorconfig": "4.0.1",
+    "glob": "14.0.2"
   }
 }

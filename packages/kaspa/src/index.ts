@@ -138,7 +138,9 @@ function fromHex(value: string): Uint8Array {
 function decodeMessage(message: Uint8Array): string {
   const binaryDomain = "\u0000GhostID-KIP5-v1:";
   try {
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(message);
+    // A leading BOM is message data, not an encoding header. Stripping it would
+    // make distinct byte messages accept the same signature.
+    const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(message);
     // Preserve ordinary KIP-5 text byte-for-byte. Escape the private binary domain
     // itself so the mapping remains injective for every possible Uint8Array.
     return decoded.startsWith(binaryDomain) ? `${binaryDomain}text:${toHex(message)}` : decoded;

@@ -95,6 +95,25 @@ describe("KaspaAdapter", () => {
     tampered.fill(0);
   });
 
+  test("does not accept signatures for messages with a different leading UTF-8 BOM", async () => {
+    const adapter = new KaspaAdapter();
+    const secret = ownedSecret(entropy);
+    try {
+      const keys = await adapter.derivePublic(secret);
+      for (const text of ["", MESSAGE, "\u0000GhostID-KIP5-v1:bytes:ff"]) {
+        const plain = new TextEncoder().encode(text);
+        const prefixed = new Uint8Array([0xef, 0xbb, 0xbf, ...plain]);
+        const signature = await adapter.signMessage(secret, prefixed);
+        expect(await adapter.verifyMessage(keys.publicKey, prefixed, signature)).toBe(true);
+        expect(await adapter.verifyMessage(keys.publicKey, plain, signature)).toBe(false);
+        const plainSignature = await adapter.signMessage(secret, plain);
+        expect(await adapter.verifyMessage(keys.publicKey, prefixed, plainSignature)).toBe(false);
+      }
+    } finally {
+      secret.dispose();
+    }
+  });
+
   test("rejects invalid derivation input before calling WASM", async () => {
     const valid = ownedSecret(entropy);
     await expect(new KaspaAdapter().derivePublic(valid, { index: -1 })).rejects.toBeInstanceOf(

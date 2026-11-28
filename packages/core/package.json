@@ -9,7 +9,9 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -50,5 +52,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

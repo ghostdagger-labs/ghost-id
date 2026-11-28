@@ -6,7 +6,9 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -28,14 +30,14 @@
     "@scure/bip39": "2.4.0"
   },
   "peerDependencies": {
-    "vue": ">=3.5.0 <4"
+    "vue": ">=3.5.42 <4"
   },
   "devDependencies": {
-    "@vue/test-utils": "2.4.6",
-    "happy-dom": "20.14.3",
+    "@vue/test-utils": "2.6.0",
+    "happy-dom": "21.0.4",
     "typescript": "5.9.2",
-    "vitest": "5.0.0",
-    "vue": "3.5.21"
+    "vitest": "5.0.3",
+    "vue": "3.5.42"
   },
   "license": "UNLICENSED",
   "engines": {
@@ -45,5 +47,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/vue#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

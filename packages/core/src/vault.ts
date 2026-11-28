@@ -5,6 +5,7 @@ import { resolveArgon2idParams } from "./crypto/argon2.js";
 import { GhostIdError, isGhostIdError, operationError } from "./errors.js";
 import type { GhostIdEvent, LockReason, VaultEventListener } from "./events.js";
 import { decryptKeystoreV1, encryptKeystoreV1 } from "./keystore.js";
+import { defaultLifecycleSource } from "./lifecycle.js";
 import {
   DEFAULT_AUTO_LOCK_POLICY,
   sortIdentities,
@@ -136,10 +137,6 @@ const systemScheduler: Scheduler = {
 
 function defaultBroadcastChannelFactory(name: string): BroadcastChannelLike | undefined {
   return typeof BroadcastChannel === "function" ? new BroadcastChannel(name) : undefined;
-}
-
-function defaultLifecycleSource(): LifecycleEventSource | undefined {
-  return typeof document === "object" ? document : undefined;
 }
 
 function resolveConfig(config: GhostIdConfig): ResolvedVaultConfig {

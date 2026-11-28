@@ -9,7 +9,9 @@
   "files": [
     "dist",
     "licenses",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -33,7 +35,7 @@
   },
   "devDependencies": {
     "typescript": "5.9.3",
-    "vitest": "5.0.0"
+    "vitest": "5.0.3"
   },
   "license": "UNLICENSED",
   "engines": {
@@ -43,5 +45,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/theme-orrery"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/theme-orrery#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

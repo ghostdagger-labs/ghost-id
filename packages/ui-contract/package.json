@@ -7,7 +7,9 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -34,5 +36,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/ui-contract"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/ui-contract#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

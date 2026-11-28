@@ -20,6 +20,8 @@ export const client = createGhostId({
 
 The browser defaults provide IndexedDB persistence, Web Crypto, Argon2 workers, and same-origin invalidation. Use your stable application ID and serve over HTTPS (localhost works for development). `@ghostid/core/argon2-worker` is available when a bundler requires an explicit worker entry.
 
+Optional `lifecycle.lockOnNavigateAway` cleans up on window `pagehide`, including navigation into the browser's back/forward cache. `lifecycle.lockOnHidden` uses document `visibilitychange`. Custom `lifecycle.source` adapters continue to supply both events through the same port.
+
 ## Coordinated journeys
 
 ```ts

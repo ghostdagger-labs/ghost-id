@@ -6,7 +6,7 @@ Pass a `GhostIdClient` to `GhostIdProvider`. Behavioral choices (`seedReveal`, `
 
 ## Standard integration
 
-Install `@ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue`. Create the real client in `identity.ts` using the [core setup](../core/README.md), then mount this component in your application:
+Install `@ghostid/core @ghostid/kaspa @ghostid/vue @ghostid/theme-ghost vue` using Vue 3.5.42 or newer within Vue 3. Create the real client in `identity.ts` using the [core setup](../core/README.md), then mount this component in your application:
 
 ```vue
 <script setup lang="ts">

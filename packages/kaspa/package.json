@@ -9,7 +9,9 @@
     "dist",
     "vendor",
     "PROVENANCE.md",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -46,5 +48,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/kaspa"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/kaspa#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

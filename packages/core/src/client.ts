@@ -1,5 +1,6 @@
 import { GhostIdError } from "./errors.js";
 import type { GhostIdEvent, GhostIdListener } from "./events.js";
+import { defaultLifecycleSource } from "./lifecycle.js";
 import {
   IdentityExperience,
   type GhostIdExperienceCoordinator,
@@ -524,10 +525,6 @@ class GhostIdClientImpl implements GhostIdClient {
     this.#pairingRtc ??= linking.rtc ?? new BrowserPairingRtc();
     return this.#pairingRtc;
   }
-}
-
-function defaultLifecycleSource(): LifecycleEventSource | undefined {
-  return typeof document === "object" ? document : undefined;
 }
 
 export function createGhostId(config: GhostIdConfig): GhostIdClient {

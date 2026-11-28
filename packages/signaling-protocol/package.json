@@ -7,7 +7,9 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -24,7 +26,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "zod": "4.6.2"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/bun": "1.4.2",
@@ -37,5 +39,14 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghostdagger-labs/ghost-id.git",
+    "directory": "packages/signaling-protocol"
+  },
+  "homepage": "https://github.com/ghostdagger-labs/ghost-id/tree/main/packages/signaling-protocol#readme",
+  "bugs": {
+    "url": "https://github.com/ghostdagger-labs/ghost-id/issues"
   }
 }

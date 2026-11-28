@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { loadReleasePackages, verifyReleaseManifest } from "./release-packages.js";
 import { runTauriNativeAcceptance } from "./tauri-acceptance-runner.js";
 
 interface PackageExpectation {
-  readonly archive: string;
   readonly required: readonly string[];
   readonly exportKeys: readonly string[];
   readonly manifestFiles: readonly string[];
@@ -21,6 +21,10 @@ interface PackageManifest {
   readonly name?: string;
   readonly version?: string;
   readonly license?: string;
+  readonly repository?: unknown;
+  readonly homepage?: string;
+  readonly bugs?: unknown;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
   readonly private?: boolean;
   readonly type?: string;
   readonly files?: readonly string[];
@@ -40,16 +44,12 @@ interface PackageManifest {
   };
 }
 
-const RELEASE_VERSION = "0.1.0";
-const EXACT_VERSION =
-  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 const root = fileURLToPath(new URL("..", import.meta.url));
 const artifacts = join(root, "artifacts", "packages");
 const tauriExample = join(root, "examples", "tauri-vue");
 
 const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze({
   "@ghostid/core": {
-    archive: `ghostid-core-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -59,7 +59,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/dist/crypto/argon2.worker.d.ts"
     ],
     exportKeys: [".", "./argon2-worker"],
-    manifestFiles: ["dist", "README.md"],
+    manifestFiles: ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPublicSurface: [
       /decryptKeystoreV1/u,
@@ -70,7 +70,6 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     ]
   },
   "@ghostid/kaspa": {
-    archive: `ghostid-kaspa-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -87,12 +86,11 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/PROVENANCE.md"
     ],
     exportKeys: [".", "./presentation", "./wasm"],
-    manifestFiles: ["dist", "vendor", "PROVENANCE.md", "README.md"],
+    manifestFiles: ["dist", "vendor", "PROVENANCE.md", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: ["package/dist/index.d.ts"],
     forbiddenPublicSurface: [/privateKey\s*:/u]
   },
   "@ghostid/signaling-protocol": {
-    archive: `ghostid-signaling-protocol-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -100,12 +98,11 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/dist/index.d.ts"
     ],
     exportKeys: ["."],
-    manifestFiles: ["dist", "README.md"],
+    manifestFiles: ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPublicSurface: []
   },
   "@ghostid/ui-contract": {
-    archive: `ghostid-ui-contract-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -113,12 +110,11 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/dist/index.d.ts"
     ],
     exportKeys: ["."],
-    manifestFiles: ["dist", "README.md"],
+    manifestFiles: ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPublicSurface: []
   },
   "@ghostid/vue": {
-    archive: `ghostid-vue-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -126,13 +122,12 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/dist/index.d.ts"
     ],
     exportKeys: ["."],
-    manifestFiles: ["dist", "README.md"],
+    manifestFiles: ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: ["package/dist/index.js", "package/dist/index.d.ts"],
     forbiddenPaths: [/\.css$/u],
     forbiddenPublicSurface: []
   },
   "@ghostid/theme-ghost": {
-    archive: `ghostid-theme-ghost-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -147,7 +142,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/licenses/ibm-plex-mono-OFL.txt"
     ],
     exportKeys: [".", "./theme.css"],
-    manifestFiles: ["dist", "licenses", "README.md"],
+    manifestFiles: ["dist", "licenses", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: [
       "package/dist/index.js",
       "package/dist/index.d.ts",
@@ -157,7 +152,6 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
   },
   "@ghostid/theme-orrery": {
-    archive: `ghostid-theme-orrery-${RELEASE_VERSION}.tgz`,
     required: [
       "package/package.json",
       "package/README.md",
@@ -176,7 +170,7 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
       "package/licenses/ibm-plex-mono-OFL.txt"
     ],
     exportKeys: [".", "./theme.css"],
-    manifestFiles: ["dist", "licenses", "README.md"],
+    manifestFiles: ["dist", "licenses", "README.md", "CHANGELOG.md", "LICENSE"],
     publicSurfaceFiles: [
       "package/dist/index.js",
       "package/dist/index.d.ts",
@@ -186,6 +180,9 @@ const expectations: Readonly<Record<string, PackageExpectation>> = Object.freeze
     forbiddenPublicSurface: [/https?:\/\//u, /@import\s+url/u]
   }
 });
+
+const releasePackages = await loadReleasePackages(root);
+const releasesByName = new Map(releasePackages.map((release) => [release.name, release]));
 
 const archives = (await readdir(artifacts))
   .filter((entry) => entry.endsWith(".tgz"))
@@ -201,14 +198,17 @@ const archivesByPackage = new Map<string, string>();
 const manifestsByPackage = new Map<string, PackageManifest>();
 
 for (const [packageName, expectation] of Object.entries(expectations)) {
-  const archive = join(artifacts, expectation.archive);
-  if (!archives.includes(archive)) throw new Error(`Missing archive ${expectation.archive}.`);
+  const release = releasesByName.get(packageName);
+  if (!release) throw new Error(`Missing source manifest for ${packageName}.`);
+  const archive = join(artifacts, release.archive);
+  if (!archives.includes(archive)) throw new Error(`Missing archive ${release.archive}.`);
 
   const listing = (await runTar(["-tzf", archive])).trim().split("\n");
   const manifest = JSON.parse(
     await runTar(["-xOzf", archive, "package/package.json"])
   ) as PackageManifest;
 
+  verifyReleaseManifest(release, manifest, releasePackages);
   verifyArchive(packageName, expectation, archive, listing, manifest);
   await verifyExactArchiveListing(packageName, listing);
   await verifyPublicSurface(expectation, archive);
@@ -255,13 +255,6 @@ function verifyArchive(
     );
   }
 
-  if (
-    manifest.name !== packageName ||
-    manifest.version !== RELEASE_VERSION ||
-    manifest.license !== "UNLICENSED"
-  ) {
-    throw new Error(`${basename(archive)} has unexpected package identity or license metadata.`);
-  }
   if (manifest.private === true || manifest.type !== "module") {
     throw new Error(`${basename(archive)} is private or is not strict ESM.`);
   }
@@ -294,7 +287,6 @@ function verifyArchive(
     );
   }
 
-  verifyExactDependencies(packageName, manifest);
   verifyExports(packageName, expectation, listing, manifest);
 }
 
@@ -304,7 +296,13 @@ async function verifyExactArchiveListing(
 ): Promise<void> {
   const allowed = new Set(["package/package.json", "package/README.md"]);
   const directory = packageName.slice("@ghostid/".length);
-  const sourceRoot = join(root, "packages", directory, "src");
+  const packageDirectory = join(root, "packages", directory);
+  for (const document of ["CHANGELOG.md", "LICENSE"]) {
+    if (await Bun.file(join(packageDirectory, document)).exists()) {
+      allowed.add(`package/${document}`);
+    }
+  }
+  const sourceRoot = join(packageDirectory, "src");
   for (const source of await walkFiles(sourceRoot)) {
     if (!source.endsWith(".ts") || source.endsWith(".d.ts")) continue;
     const stem = relative(sourceRoot, source).slice(0, -3);
@@ -340,18 +338,6 @@ async function verifyExactArchiveListing(
         `${unexpected.length ? `; unexpected: ${unexpected.join(", ")}` : ""}` +
         `${missing.length ? `; missing: ${missing.join(", ")}` : ""}.`
     );
-  }
-}
-
-function verifyExactDependencies(packageName: string, manifest: PackageManifest): void {
-  for (const field of ["dependencies", "devDependencies", "optionalDependencies"] as const) {
-    for (const [dependency, version] of Object.entries(manifest[field] ?? {})) {
-      if (!EXACT_VERSION.test(version)) {
-        throw new Error(
-          `${packageName} ${field} must pin ${dependency} exactly; received ${JSON.stringify(version)}.`
-        );
-      }
-    }
   }
 }
 
@@ -507,6 +493,7 @@ async function verifyBunConsumer(
   archivesByPackage: ReadonlyMap<string, string>
 ): Promise<void> {
   await mkdir(fixture, { recursive: true });
+  const rootManifest = (await Bun.file(join(root, "package.json")).json()) as PackageManifest;
   await writeJson(join(fixture, "package.json"), {
     name: "ghostid-clean-bun-consumer",
     private: true,
@@ -515,10 +502,10 @@ async function verifyBunConsumer(
       smoke: "bun ./smoke.mjs",
       "check:types": "tsc -p tsconfig.json"
     },
-    dependencies: fixtureDependencies(archivesByPackage),
+    dependencies: await fixtureDependencies(archivesByPackage),
     overrides: fixtureOverrides(archivesByPackage),
     devDependencies: {
-      typescript: "5.9.3"
+      typescript: rootManifest.devDependencies!.typescript
     }
   });
   await writeJson(join(fixture, "tsconfig.json"), {
@@ -787,15 +774,16 @@ async function verifyViteTauriConsumer(
     },
     dependencies: {
       ...exampleManifest.dependencies,
-      ...fixtureDependencies(archivesByPackage)
+      ...(await fixtureDependencies(archivesByPackage))
     },
     overrides: fixtureOverrides(archivesByPackage),
     devDependencies: {
-      "@tauri-apps/cli": "2.8.4",
-      "@vitejs/plugin-vue": "6.0.8",
-      typescript: "5.9.2",
-      vite: "8.3.0",
-      "vue-tsc": "3.3.11"
+      ...Object.fromEntries(
+        ["@tauri-apps/cli", "@vitejs/plugin-vue", "typescript", "vite", "vue-tsc"].map((name) => [
+          name,
+          exampleManifest.devDependencies![name]
+        ])
+      )
     }
   });
 
@@ -900,20 +888,21 @@ async function verifyCopiedTauriHost(tauriRoot: string): Promise<void> {
   }
 }
 
-function fixtureDependencies(
+async function fixtureDependencies(
   archivesByPackage: ReadonlyMap<string, string>
-): Readonly<Record<string, string>> {
+): Promise<Readonly<Record<string, string>>> {
+  const example = (await Bun.file(join(tauriExample, "package.json")).json()) as PackageManifest;
   return Object.fromEntries([
     ...[...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`]),
-    ["@tauri-apps/api", "2.8.0"],
-    ["vue", "3.5.21"]
+    ["@tauri-apps/api", example.dependencies!["@tauri-apps/api"]],
+    ["vue", example.dependencies!.vue]
   ]);
 }
 
 function fixtureOverrides(
   archivesByPackage: ReadonlyMap<string, string>
 ): Readonly<Record<string, string>> {
-  // Before publication, force transitive @ghostid/*@0.1.0 edges to these exact archives instead
+  // Before publication, force transitive @ghostid/* version edges to these exact archives instead
   // of letting the package manager consult the registry for versions that do not exist there yet.
   return Object.fromEntries(
     [...archivesByPackage.entries()].map(([name, archive]) => [name, `file:${archive}`])
