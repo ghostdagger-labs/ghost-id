@@ -13,5 +13,5 @@
     "@ghostdagger/ghostid-signaling-service": "0.1.0",
     "@ghostdagger/ghostid-website": "0.1.0"
   },
-  "changesets": []
+  "changesets": ["trusted-beta-publication"]
 }

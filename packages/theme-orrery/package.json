@@ -1,6 +1,6 @@
 {
   "name": "@ghostdagger/ghostid-theme-orrery",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Orrery brand theme and voice for GhostID, with local Geist fonts",
   "type": "module",
   "sideEffects": [

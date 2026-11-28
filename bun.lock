@@ -54,7 +54,7 @@
     },
     "packages/core": {
       "name": "@ghostdagger/ghostid-core",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "@ghostdagger/ghostid-signaling-protocol": "workspace:*",
         "@noble/curves": "2.4.0",
@@ -74,7 +74,7 @@
     },
     "packages/kaspa": {
       "name": "@ghostdagger/ghostid-kaspa",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "@ghostdagger/ghostid-core": "workspace:*",
         "@ghostdagger/ghostid-ui-contract": "workspace:*",
@@ -87,7 +87,7 @@
     },
     "packages/signaling-protocol": {
       "name": "@ghostdagger/ghostid-signaling-protocol",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "zod": "4.6.6",
       },
@@ -98,7 +98,7 @@
     },
     "packages/theme-ghost": {
       "name": "@ghostdagger/ghostid-theme-ghost",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "@ghostdagger/ghostid-ui-contract": "workspace:*",
       },
@@ -109,7 +109,7 @@
     },
     "packages/theme-orrery": {
       "name": "@ghostdagger/ghostid-theme-orrery",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "@ghostdagger/ghostid-theme-ghost": "workspace:*",
         "@ghostdagger/ghostid-ui-contract": "workspace:*",
@@ -121,7 +121,7 @@
     },
     "packages/ui-contract": {
       "name": "@ghostdagger/ghostid-ui-contract",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "devDependencies": {
         "@types/bun": "1.4.2",
         "typescript": "5.9.3",
@@ -129,7 +129,7 @@
     },
     "packages/vue": {
       "name": "@ghostdagger/ghostid-vue",
-      "version": "0.1.0-beta.1",
+      "version": "0.1.0-beta.2",
       "dependencies": {
         "@ghostdagger/ghostid-core": "workspace:*",
         "@ghostdagger/ghostid-ui-contract": "workspace:*",
