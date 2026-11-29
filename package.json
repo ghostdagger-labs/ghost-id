@@ -20,7 +20,7 @@
     "build:packages": "bun run --filter '@ghostdagger/ghostid-signaling-protocol' build && bun run --filter '@ghostdagger/ghostid-core' build && bun run --filter '@ghostdagger/ghostid-ui-contract' build && bun run --filter '@ghostdagger/ghostid-kaspa' build && bun run --filter '@ghostdagger/ghostid-vue' build && bun run --filter '@ghostdagger/ghostid-theme-ghost' build && bun run --filter '@ghostdagger/ghostid-theme-orrery' build",
     "build:service": "bun run --filter '@ghostdagger/ghostid-signaling-service' build",
     "build:workbench": "bun run --filter '@ghostdagger/ghostid-example-tauri-vue' build",
-    "build:website": "bun run --filter '@ghostdagger/ghostid-theme-ghost' build && bun run --filter '@ghostdagger/ghostid-website' build",
+    "build:website": "bun run --filter '@ghostdagger/ghostid-website' build",
     "build:tauri": "bun run build:packages && bun run --filter '@ghostdagger/ghostid-example-tauri-vue' tauri:build",
     "dev": "bun run build:packages && bun run --filter '@ghostdagger/ghostid-example-tauri-vue' dev",
     "dev:website": "bun run build:packages && bun run --filter '@ghostdagger/ghostid-website' dev",

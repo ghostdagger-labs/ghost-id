@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "bun run build:dependencies && vue-tsc --noEmit && vite build",
+    "build:dependencies": "bun run --cwd ../packages/ui-contract build && bun run --cwd ../packages/theme-ghost build",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test -c playwright.config.ts"

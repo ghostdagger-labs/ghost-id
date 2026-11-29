@@ -17,6 +17,9 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
+      - name: Build website before other workspaces
+        run: bun run build
+        working-directory: website
       - run: bun run check
       - run: bun run check:packages
       - run: bun run audit:dependencies
