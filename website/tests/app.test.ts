@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.vue";
 import { INSTALL_COMMAND } from "../src/content.js";
+import { initializeAppearance } from "../src/appearance.js";
 import { installScrollReveals } from "../src/composables/reveal.js";
 
 vi.mock("../src/components/SeedLattice.vue", () => ({
@@ -31,7 +32,8 @@ beforeEach(() => {
     value: { writeText: vi.fn().mockResolvedValue(undefined) }
   });
   document.documentElement.setAttribute("data-gid-theme", "light");
-  document.documentElement.setAttribute("data-gid-accent", "spruce");
+  document.documentElement.setAttribute("data-gid-accent", "ocean");
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -47,29 +49,22 @@ describe("GhostID landing page", () => {
   it("renders the approved navigation, section copy, package copy, and prototype links", () => {
     const wrapper = mount(App);
 
-    expect(wrapper.get("h1").text()).toBe("Your keys. Your device.No one in the middle.");
+    expect(wrapper.findAll("h1 span").map((span) => span.text())).toEqual([
+      "Self-sovereign identity,",
+      "ready to ship."
+    ]);
     expect(wrapper.findAll("main h2").map((heading) => heading.text())).toEqual([
-      "Getting an identity onto a device",
-      "Two devices, four words, no trusted middle",
-      "Standards where they exist, no invention where they don't",
-      "Headless UI. The flows are ours, the pixels are yours.",
-      "Full ownership means full responsibility",
-      "Install it, style it, ship an identity nobody can revoke."
+      "The hard parts, already built.",
+      "From install to identity in an afternoon.",
+      "One core. Pick your bindings.",
+      "Give your users keys,not accounts."
     ]);
     expect(wrapper.text()).toContain("@ghostdagger/ghostid-theme-ghost");
-    expect(wrapper.text()).toContain("browser and client only. No backend to trust.");
-    expect(
-      wrapper.findAll("a").filter((link) => link.attributes("href")?.endsWith("/prototype/"))
-    ).toHaveLength(3);
-    expect(wrapper.findAll('a[href^="#"]').map((link) => link.attributes("href"))).toEqual([
-      "#how",
-      "#linking",
-      "#security",
-      "#headless",
-      "#how",
-      "#how",
-      "#headless"
-    ]);
+    expect(wrapper.text()).toContain("MIT-licensed. Nothing to custody.");
+    expect(wrapper.findAll('a[href="/prototype/"]')).toHaveLength(2);
+    expect(wrapper.get('a[href="/brand/"]').text()).toBe("Brand");
+    expect(wrapper.get(".code-example").text()).toContain("GhostIdExperience");
+    expect(wrapper.findAll("main section")).toHaveLength(5);
     wrapper.unmount();
   });
 
@@ -82,7 +77,7 @@ describe("GhostID landing page", () => {
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(INSTALL_COMMAND);
     expect(buttons[0]!.text()).toBe("Copied");
-    expect(buttons[1]!.text()).toBe("Copied install command");
+    expect(buttons[1]!.text()).toBe("Copied to clipboard");
     expect(wrapper.get('[aria-live="polite"]').text()).toBe("Install command copied.");
 
     await vi.advanceTimersByTimeAsync(1600);
@@ -105,21 +100,28 @@ describe("GhostID landing page", () => {
     wrapper.unmount();
   });
 
-  it("switches the accessible code tabs by click and arrow key", async () => {
+  it("switches and persists the theme, then restores it on initialization", async () => {
+    const wrapper = mount(App);
+    await wrapper.get('button[aria-label="Switch to dark mode"]').trigger("click");
+    expect(document.documentElement.getAttribute("data-gid-theme")).toBe("dark");
+    expect(localStorage.getItem("gid-home-theme")).toBe("dark");
+    expect(wrapper.find('button[aria-label="Switch to light mode"]').exists()).toBe(true);
+    document.documentElement.setAttribute("data-gid-theme", "light");
+    initializeAppearance();
+    expect(document.documentElement.getAttribute("data-gid-theme")).toBe("dark");
+    wrapper.unmount();
+  });
+
+  it("reveals the example words and moves focus to the revealed content", async () => {
     const wrapper = mount(App, { attachTo: document.body });
-    const vueTab = wrapper.get<HTMLButtonElement>("#code-tab-vue");
-    const coreTab = wrapper.get<HTMLButtonElement>("#code-tab-core");
-
-    expect(vueTab.attributes("aria-selected")).toBe("true");
-    expect(wrapper.get('[role="tabpanel"]').text()).toContain("GhostIdExperience");
-
-    await coreTab.trigger("click");
-    expect(coreTab.attributes("aria-selected")).toBe("true");
-    expect(wrapper.get('[role="tabpanel"]').text()).toContain("createGhostId");
-
-    await coreTab.trigger("keydown", { key: "ArrowLeft" });
-    expect(vueTab.attributes("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(vueTab.element);
+    const words = wrapper.get("#seed-demo-words");
+    expect(words.attributes("aria-hidden")).toBe("true");
+    await wrapper.get('button[aria-controls="seed-demo-words"]').trigger("click");
+    await flushPromises();
+    expect(words.attributes("aria-hidden")).toBe("false");
+    expect(words.findAll("span")).toHaveLength(12);
+    expect(document.activeElement).toBe(words.element);
+    expect(wrapper.find('button[aria-controls="seed-demo-words"]').exists()).toBe(false);
     wrapper.unmount();
   });
 

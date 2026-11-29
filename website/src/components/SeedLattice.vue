@@ -5,7 +5,10 @@ import * as THREE from "three";
 const mount = ref<HTMLElement>();
 
 let animationFrame = 0;
+let recolorFrame = 0;
 let resizeObserver: ResizeObserver | undefined;
+let themeObserver: MutationObserver | undefined;
+let motionPreference: MediaQueryList | undefined;
 let renderer: THREE.WebGLRenderer | undefined;
 let pointerListener: ((event: PointerEvent) => void) | undefined;
 let windowResizeListener: (() => void) | undefined;
@@ -61,6 +64,10 @@ function material<T extends THREE.Material>(value: T): T {
 function disposeScene(): void {
   if (animationFrame) cancelAnimationFrame(animationFrame);
   animationFrame = 0;
+  if (recolorFrame) cancelAnimationFrame(recolorFrame);
+  recolorFrame = 0;
+  themeObserver?.disconnect();
+  themeObserver = undefined;
   resizeObserver?.disconnect();
   resizeObserver = undefined;
   if (windowResizeListener) window.removeEventListener("resize", windowResizeListener);
@@ -82,17 +89,17 @@ function boot(): void {
   const host = mount.value;
   if (!host) return;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const density = 620;
+  const density = 760;
 
-  const accentHex = validHex(css("--gid-spruce", "#0E5A50"), "#0E5A50");
+  const accentHex = validHex(css("--gid-accent", "#1F5FBF"), "#1F5FBF");
   const brassHex = validHex(css("--gid-brass", "#8A6323"), "#8A6323");
   const accent = new THREE.Color(accentHex);
   const brass = new THREE.Color(brassHex);
-  const ink = new THREE.Color(validHex(css("--gid-ink", "#12171A"), "#12171A"));
+  const ink = new THREE.Color(validHex(css("--gid-ink", "#14151F"), "#14151F"));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(0, 0.15, 7.2);
+  camera.position.set(0, 0.15, 7.8);
 
   try {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -254,6 +261,34 @@ function boot(): void {
   };
 
   const render = () => renderer?.render(scene, camera);
+  const recolor = () => {
+    recolorFrame = 0;
+    const nextAccent = validHex(css("--gid-accent", "#1F5FBF"), "#1F5FBF");
+    const nextBrass = validHex(css("--gid-brass", "#8A6323"), "#8A6323");
+    const nextInk = validHex(css("--gid-ink", "#14151F"), "#14151F");
+    nodes.forEach((node, index) => node.material.color.set(index === 0 ? nextBrass : nextAccent));
+    halos.forEach((halo, index) => halo.material.color.set(index === 0 ? nextBrass : nextAccent));
+    lines.material.color.set(nextAccent);
+    shellA.material.color.set(nextInk);
+    shellB.material.color.set(nextAccent);
+    cloud.material.color.set(nextInk);
+    trail.forEach((pulse) => pulse.material.color.set(nextBrass));
+    if (glowMaterial.map) {
+      disposableTextures.delete(glowMaterial.map);
+      glowMaterial.map.dispose();
+    }
+    glowMaterial.map = glowTexture(nextAccent);
+    glowMaterial.needsUpdate = true;
+    if (reducedMotion) render();
+  };
+  themeObserver = new MutationObserver(() => {
+    if (recolorFrame) cancelAnimationFrame(recolorFrame);
+    recolorFrame = requestAnimationFrame(recolor);
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-gid-theme", "data-gid-accent"]
+  });
   const resize = () => {
     if (!renderer) return;
     const width = host.clientWidth || 1;
@@ -328,8 +363,20 @@ function boot(): void {
   else frame();
 }
 
-onMounted(boot);
-onBeforeUnmount(disposeScene);
+function onMotionChange(): void {
+  disposeScene();
+  boot();
+}
+
+onMounted(() => {
+  motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  motionPreference.addEventListener("change", onMotionChange);
+  boot();
+});
+onBeforeUnmount(() => {
+  motionPreference?.removeEventListener("change", onMotionChange);
+  disposeScene();
+});
 </script>
 
 <template>

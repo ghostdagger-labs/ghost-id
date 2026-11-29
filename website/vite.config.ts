@@ -5,70 +5,70 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
 
 const websiteDirectory = dirname(fileURLToPath(import.meta.url));
-const prototypeDirectory = resolve(websiteDirectory, "../docs/design/v1/UI");
-const prototypeFiles = {
-  "/prototype/": {
+const designDirectory = resolve(websiteDirectory, "../docs/design/v2");
+const designPages = {
+  prototype: "GhostID Prototype v2.dc.html",
+  brand: "GhostID Brand.dc.html"
+};
+const designAssets = new Map<string, { contentType: string; sourcePath: string }>();
+for (const [route, filename] of Object.entries(designPages)) {
+  designAssets.set(`${route}/index.html`, {
     contentType: "text/html; charset=utf-8",
-    source: () => readFileSync(resolve(prototypeDirectory, "GhostID Prototype.dc.html"))
-  },
-  "/prototype/support.js": {
+    sourcePath: filename
+  });
+  designAssets.set(`${route}/support.js`, {
     contentType: "text/javascript; charset=utf-8",
-    source: () => readFileSync(resolve(prototypeDirectory, "support.js"))
+    sourcePath: "support.js"
+  });
+  for (const asset of ["ghostid-app-icon.svg", "ghostid-mark.svg", "ghostid-mark-white.svg"]) {
+    designAssets.set(`${route}/assets/${asset}`, {
+      contentType: "image/svg+xml",
+      sourcePath: `assets/${asset}`
+    });
   }
-} as const;
+}
 
-function prototypeAssets(): Plugin {
+function designPreviewAssets(): Plugin {
   return {
-    name: "ghostid-prototype-assets",
+    name: "ghostid-design-preview-assets",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-        if (pathname === "/prototype") {
+        const url = new URL(request.url ?? "/", "http://127.0.0.1");
+        if (Object.keys(designPages).some((route) => url.pathname === `/${route}`)) {
           response.statusCode = 308;
-          response.setHeader("Location", "/prototype/");
+          response.setHeader("Location", `${url.pathname}/${url.search}`);
           response.end();
           return;
         }
-
-        const asset = prototypeFiles[pathname as keyof typeof prototypeFiles];
+        const pathname = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;
+        const asset = designAssets.get(pathname.slice(1));
         if (!asset) {
           next();
           return;
         }
-
         response.statusCode = 200;
         response.setHeader("Content-Type", asset.contentType);
         response.setHeader("Cache-Control", "no-store");
-        response.end(asset.source());
+        response.end(readFileSync(resolve(designDirectory, asset.sourcePath)));
       });
     },
     generateBundle() {
-      this.emitFile({
-        type: "asset",
-        fileName: "prototype/index.html",
-        source: prototypeFiles["/prototype/"].source()
-      });
-      this.emitFile({
-        type: "asset",
-        fileName: "prototype/support.js",
-        source: prototypeFiles["/prototype/support.js"].source()
-      });
+      for (const [fileName, asset] of designAssets) {
+        this.emitFile({
+          type: "asset",
+          fileName,
+          source: readFileSync(resolve(designDirectory, asset.sourcePath))
+        });
+      }
     }
   };
 }
 
 export default defineConfig({
   base: "./",
-  plugins: [vue(), prototypeAssets()],
+  plugins: [vue(), designPreviewAssets()],
   clearScreen: false,
   cacheDir: "node_modules/.vite-ghostid-website",
-  server: {
-    host: "127.0.0.1",
-    port: 1431,
-    strictPort: true
-  },
-  build: {
-    target: ["es2022", "safari15"],
-    sourcemap: true
-  }
+  server: { host: "127.0.0.1", port: 1431, strictPort: true },
+  build: { target: ["es2022", "safari15"], sourcemap: true }
 });
