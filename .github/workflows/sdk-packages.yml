@@ -18,6 +18,11 @@ on:
         required: true
         type: boolean
         default: false
+      recover_run:
+        description: Original failed publication run to verify and promote without uploading (main only)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -33,15 +38,21 @@ jobs:
     env:
       RELEASE_ID: ${{ inputs.release }}
       PUBLISH: ${{ inputs.publish }}
+      RECOVERY_RUN: ${{ inputs.recover_run }}
     steps:
       - name: Require a reviewed release tag for publication
         run: |
-          if [ "$PUBLISH" = true ]; then
+          if [ -n "$RECOVERY_RUN" ]; then
+            test "$PUBLISH" = true
+            test "$GITHUB_REF_TYPE" = branch
+            test "$GITHUB_REF_NAME" = main
+          elif [ "$PUBLISH" = true ]; then
             test "$GITHUB_REF_TYPE" = tag
             test "$GITHUB_REF_NAME" = "sdk-v$RELEASE_ID"
           fi
 
   verify:
+    if: inputs.recover_run == ''
     needs: context
     uses: ./.github/workflows/package-artifacts.yml
     with:
@@ -49,7 +60,7 @@ jobs:
       packages: ${{ inputs.packages }}
 
   publish:
-    if: inputs.publish
+    if: inputs.publish && inputs.recover_run == ''
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -86,7 +97,12 @@ jobs:
       - name: Wait for public metadata and verify downloaded tarball integrity
         run: bun run release:registry --release "$RELEASE_ID"
       - name: Verify anonymous npm and pnpm registry consumers
-        run: bun run verify:packages --registry --manager=both
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if bun run verify:packages --registry --manager=both; then exit 0; fi
+            if [ "$attempt" -lt 6 ]; then sleep 15; fi
+          done
+          exit 1
       - name: Promote only after every registry consumer passes
         run: bun run tools/release.ts --mode promote --release "$RELEASE_ID"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -95,3 +111,63 @@ jobs:
           name: npm-publication-record-${{ github.run_id }}
           path: artifacts/packages/previous-tags.json
           if-no-files-found: ignore
+
+  recover:
+    if: inputs.publish && inputs.recover_run != ''
+    needs: context
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: npm-release
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      RELEASE_ID: ${{ inputs.release }}
+      RELEASE_PACKAGES: ${{ inputs.packages }}
+      RECOVERY_RUN: ${{ inputs.recover_run }}
+      REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: sdk-v${{ inputs.release }}
+          path: artifacts/recovery-source
+          persist-credentials: false
+      - id: source
+        run: echo "revision=$(git -C artifacts/recovery-source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.21.3 pnpm@11.7.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ghostid-npm-tarballs-${{ steps.source.outputs.revision }}
+          path: artifacts/recovery-source/artifacts/packages
+          run-id: ${{ inputs.recover_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: npm-publication-record-${{ inputs.recover_run }}
+          path: artifacts/recovery-source/artifacts/packages
+          run-id: ${{ inputs.recover_run }}
+          github-token: ${{ github.token }}
+      - name: Verify original run, source, archives, registry versions and saved tags
+        run: bun run tools/recover-release.ts --mode verify --run "$RECOVERY_RUN" --release "$RELEASE_ID" --packages "$RELEASE_PACKAGES" --source artifacts/recovery-source
+      - name: Verify anonymous npm and pnpm registry consumers
+        working-directory: artifacts/recovery-source
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if bun run verify:packages --registry --manager=both; then exit 0; fi
+            if [ "$attempt" -lt 6 ]; then sleep 15; fi
+          done
+          exit 1
+      - name: Reverify evidence and promote the existing archives using OIDC
+        run: bun run tools/recover-release.ts --mode promote --run "$RECOVERY_RUN" --release "$RELEASE_ID" --packages "$RELEASE_PACKAGES" --source artifacts/recovery-source
