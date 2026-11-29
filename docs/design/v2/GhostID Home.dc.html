@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="icon" type="image/svg+xml" href="assets/ghostid-app-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--gid-sans:'Source Sans 3',ui-sans-serif,system-ui,sans-serif;
+--gid-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+--gid-bg:#F5F3EF;--gid-surface:#FFFFFF;--gid-field:#F9F8F5;
+--gid-ink:#14151F;--gid-slate:#4A4D5E;--gid-line:rgba(20,21,31,.12);--gid-line-soft:rgba(20,21,31,.06);
+--gid-accent:#4B3FA8;--gid-accent-bg:#ECEAF7;--gid-on-accent:#FFFFFF;--gid-spruce:#4B3FA8;
+--gid-brass:#8A6323;--gid-brass-bg:#F4EADA;--gid-ok:#1F7A55;
+}
+html[data-gid-theme="dark"]{
+--gid-bg:#0C0D14;--gid-surface:#14161F;--gid-field:#191B26;
+--gid-ink:#EEECF5;--gid-slate:#A3A6BA;--gid-line:rgba(238,236,245,.14);--gid-line-soft:rgba(238,236,245,.07);
+--gid-accent:#9C92F2;--gid-accent-bg:#221F42;--gid-on-accent:#100D26;--gid-spruce:#9C92F2;
+--gid-brass:#D8AB66;--gid-brass-bg:#2C2416;--gid-ok:#5CC79A;
+}
+html[data-gid-accent="kaspa"]{--gid-accent:#13796D;--gid-accent-bg:#E1F2EF;--gid-on-accent:#FFFFFF;--gid-spruce:#13796D}
+html[data-gid-accent="ocean"]{--gid-accent:#1F5FBF;--gid-accent-bg:#E4EDFA;--gid-on-accent:#FFFFFF;--gid-spruce:#1F5FBF}
+html[data-gid-accent="emerald"]{--gid-accent:#157A47;--gid-accent-bg:#E2F2E8;--gid-on-accent:#FFFFFF;--gid-spruce:#157A47}
+html[data-gid-accent="aqua"]{--gid-accent:#0B6E80;--gid-accent-bg:#E0F1F4;--gid-on-accent:#FFFFFF;--gid-spruce:#0B6E80}
+html[data-gid-theme="dark"][data-gid-accent="kaspa"]{--gid-accent:#70C7BA;--gid-accent-bg:#13302C;--gid-on-accent:#0A1A18;--gid-spruce:#70C7BA}
+html[data-gid-theme="dark"][data-gid-accent="ocean"]{--gid-accent:#7FB0FF;--gid-accent-bg:#16243D;--gid-on-accent:#0A1426;--gid-spruce:#7FB0FF}
+html[data-gid-theme="dark"][data-gid-accent="emerald"]{--gid-accent:#5BD08F;--gid-accent-bg:#12301F;--gid-on-accent:#07170E;--gid-spruce:#5BD08F}
+html[data-gid-theme="dark"][data-gid-accent="aqua"]{--gid-accent:#5FD3E6;--gid-accent-bg:#0F2D33;--gid-on-accent:#061A1E;--gid-spruce:#5FD3E6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--gid-bg);color:var(--gid-ink);font-family:var(--gid-sans);-webkit-font-smoothing:antialiased;transition:background .35s ease,color .35s ease}
+a{color:var(--gid-accent);text-decoration:none}a:hover{color:var(--gid-ink)}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:2.5px solid var(--gid-accent-bg);outline-offset:1px}
+[data-reveal]{transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+[data-reveal="out"]{opacity:0;transform:translateY(24px)}
+[data-reveal="in"]{opacity:1;transform:none}
+[data-fill]{transform-origin:left;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.2,.7,.2,1) .25s}
+[data-reveal="in"] [data-fill]{transform:scaleX(1)}
+@keyframes gidRise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes gidFade{from{opacity:0}to{opacity:1}}
+@keyframes gidFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes gidTravel{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+@keyframes gidPing{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+@keyframes gidSheen{0%{transform:translateX(-120%)}60%,100%{transform:translateX(260%)}}
+@keyframes gidBlink{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}[data-reveal]{opacity:1!important;transform:none!important}[data-fill]{transform:none!important}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;overflow-x:hidden">
+
+  <header style="position:sticky;top:0;z-index:50;background:var(--gid-bg);border-bottom:1px solid var(--gid-line-soft)">
+    <div style="max-width:1160px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px">
+      <a href="#top" style="display:flex;align-items:center;gap:9px;color:var(--gid-ink)">
+        <svg viewBox="12 8 40 48" width="24.2" height="29" style="flex:none;display:block;color:var(--gid-accent)" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+        <span style="font:700 17px/1 var(--gid-sans);letter-spacing:-.015em">GhostID</span>
+      </a>
+      <nav style="margin-left:auto;display:flex;align-items:center;gap:2px;flex-wrap:wrap">
+        <a href="#features" style="padding:9px 12px;font:500 14px/1 var(--gid-sans);color:var(--gid-slate);border-radius:8px">Features</a>
+        <a href="#how" style="padding:9px 12px;font:500 14px/1 var(--gid-sans);color:var(--gid-slate);border-radius:8px">How it works</a>
+        <a href="#developers" style="padding:9px 12px;font:500 14px/1 var(--gid-sans);color:var(--gid-slate);border-radius:8px">Packages</a>
+        <a href="GhostID Example.dc.html" style="padding:9px 12px;font:500 14px/1 var(--gid-sans);color:var(--gid-slate);border-radius:8px">Example</a>
+        <button onClick="{{ toggleTheme }}" aria-label="{{ themeLabel }}" title="{{ themeLabel }}" style="width:38px;height:38px;margin-left:4px;border:1px solid var(--gid-line);border-radius:10px;background:var(--gid-surface);color:var(--gid-ink);display:flex;align-items:center;justify-content:center;cursor:pointer">
+          <sc-if value="{{ isDark }}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 24 24" width="17" height="17" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          </sc-if>
+          <sc-if value="{{ isLight }}" hint-placeholder-val="{{ true }}">
+            <svg viewBox="0 0 24 24" width="17" height="17" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
+          </sc-if>
+        </button>
+        <a href="https://github.com/ghostdagger-labs/ghost-id" target="_blank" rel="noopener" aria-label="GhostID on GitHub" title="GhostID on GitHub" style="width:38px;height:38px;margin-left:4px;border:1px solid var(--gid-line);border-radius:10px;background:var(--gid-surface);color:var(--gid-ink);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="17" height="17" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg></a>
+        <a href="#developers" style="margin-left:6px;padding:11px 16px;border-radius:10px;background:var(--gid-accent);color:var(--gid-on-accent);font:600 14px/1 var(--gid-sans)">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="top" style="max-width:1160px;margin:0 auto;padding:0 24px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:center;min-height:min(84vh,720px);padding:40px 0 28px">
+      <div style="display:flex;flex-direction:column;gap:24px;max-width:560px">
+        <div style="align-self:flex-start;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 9px;border:1px solid var(--gid-line);border-radius:999px;background:var(--gid-surface);font:500 13px/1 var(--gid-sans);color:var(--gid-slate);animation:gidFade .9s ease .05s both">
+          <span style="width:7px;height:7px;border-radius:50%;background:var(--gid-accent);animation:gidBlink 2.4s ease-in-out infinite"></span>Open-source identity for Kaspa · v0.1 beta
+        </div>
+        <h1 style="margin:0;font:700 clamp(44px,6.8vw,76px)/1 var(--gid-sans);letter-spacing:-.04em">
+          <span style="display:block;animation:gidRise .95s cubic-bezier(.2,.7,.2,1) .12s both">Self-sovereign identity,</span>
+          <span style="display:block;color:var(--gid-accent);animation:gidRise .95s cubic-bezier(.2,.7,.2,1) .28s both">ready to ship.</span>
+        </h1>
+        <p style="margin:0;font:400 clamp(17px,1.6vw,20px)/1.55 var(--gid-sans);color:var(--gid-slate);max-width:470px;text-wrap:pretty;animation:gidFade 1s ease .5s both">Drop-in packages for seed phrases, encrypted keystores and device linking. Your users own their keys. You skip the hard parts.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;animation:gidFade 1s ease .65s both">
+          <a href="#developers" style="position:relative;overflow:hidden;height:52px;display:flex;align-items:center;padding:0 24px;border-radius:12px;background:var(--gid-accent);color:var(--gid-on-accent);font:600 16px/1 var(--gid-sans)">Install GhostID<span style="position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);animation:gidSheen 4.5s ease-in-out 1.8s infinite"></span></a>
+          <a href="GhostID Prototype v2.dc.html" style="height:52px;display:flex;align-items:center;gap:9px;padding:0 22px;border:1px solid var(--gid-line);border-radius:12px;background:var(--gid-surface);color:var(--gid-ink);font:600 16px/1 var(--gid-sans)">
+            <svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor;stroke:none" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"></path></svg>Try the example
+          </a>
+        </div>
+      </div>
+
+      <div style="position:relative;min-height:clamp(380px,48vw,580px);display:flex;align-items:center;justify-content:center">
+        <sc-if value="{{ showScene }}" hint-placeholder-val="{{ true }}">
+          <x-import component-from-global-scope="ghost-hero" from="./hero-scene.js" density="760" hint-size="100%,460px" style="position:absolute;inset:-10%"></x-import>
+        </sc-if>
+        <div style="position:relative;pointer-events:none;padding:15px 16px;border-radius:14px;border:1px solid var(--gid-line);background:var(--gid-surface);box-shadow:0 28px 60px -30px rgba(0,0,0,.5);animation:gidFloat 7s ease-in-out infinite">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px">
+            <span style="font:600 10px/1 var(--gid-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gid-slate)">Seed phrase</span>
+            <span style="display:flex;align-items:center;gap:5px;font:600 10px/1 var(--gid-mono);color:var(--gid-ok)"><span style="width:6px;height:6px;border-radius:50%;background:var(--gid-ok)"></span>On this device</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+            <sc-for list="{{ seed }}" as="c" hint-placeholder-count="12">
+              <div style="display:flex;align-items:baseline;gap:6px;padding:6px 8px;border-radius:6px;background:var(--gid-field)">
+                <span style="font:400 9px/1 var(--gid-mono);color:var(--gid-slate)">{{ c.n }}</span>
+                <span style="font:500 11.5px/1 var(--gid-mono);color:var(--gid-ink)">{{ c.w }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div data-reveal style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--gid-line-soft);border:1px solid var(--gid-line-soft);border-radius:16px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:12px;padding:18px 20px;background:var(--gid-bg)">
+        <svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:var(--gid-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m17 8 5 5M22 8l-5 5"></path></svg>
+        <span style="font:600 15px/1.3 var(--gid-sans)">No user accounts to manage</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:18px 20px;background:var(--gid-bg)">
+        <svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:var(--gid-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        <span style="font:600 15px/1.3 var(--gid-sans)">No keys on your servers</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:18px 20px;background:var(--gid-bg)">
+        <svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:var(--gid-accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span style="font:600 15px/1.3 var(--gid-sans)">Headless and accessible</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="max-width:1160px;margin:0 auto;padding:110px 24px 20px">
+    <div data-reveal style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;max-width:640px;margin:0 auto">
+      <div style="font:600 12px/1 var(--gid-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--gid-accent)">What you get</div>
+      <h2 style="margin:0;font:700 clamp(32px,4.4vw,50px)/1.05 var(--gid-sans);letter-spacing:-.03em;text-wrap:balance">The hard parts, already built.</h2>
+    </div>
+
+    <div data-reveal style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px">
+
+      <div style="display:flex;flex-direction:column;border:1px solid var(--gid-line);border-radius:22px;background:var(--gid-surface);overflow:hidden">
+        <div style="position:relative;height:220px;background:var(--gid-accent-bg);display:flex;align-items:center;justify-content:center;padding:22px">
+          <div style="position:relative;width:100%;max-width:250px">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;filter:{{ demoBlur }};transition:filter .55s cubic-bezier(.2,.7,.2,1)">
+              <sc-for list="{{ seed }}" as="c" hint-placeholder-count="12">
+                <div style="padding:7px 4px;border-radius:7px;background:var(--gid-surface);text-align:center;font:500 11px/1 var(--gid-mono);color:var(--gid-ink)">{{ c.w }}</div>
+              </sc-for>
+            </div>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:{{ demoCover }};pointer-events:{{ demoEvents }};transition:opacity .35s ease">
+              <button onClick="{{ toggleDemo }}" style="display:flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:11px;background:var(--gid-ink);color:var(--gid-bg);font:600 14px/1 var(--gid-sans);cursor:pointer;box-shadow:0 12px 30px -12px rgba(0,0,0,.5)">
+                <svg viewBox="0 0 24 24" width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>Tap to reveal
+              </button>
+            </div>
+          </div>
+        </div>
+        <div style="padding:24px;display:flex;flex-direction:column;gap:8px">
+          <h3 style="margin:0;font:700 21px/1.2 var(--gid-sans);letter-spacing:-.01em">Seed phrase onboarding</h3>
+          <p style="margin:0;font:400 15.5px/1.5 var(--gid-sans);color:var(--gid-slate)">Generate, reveal and verify — a flow users actually finish.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;border:1px solid var(--gid-line);border-radius:22px;background:var(--gid-surface);overflow:hidden">
+        <div style="position:relative;height:220px;background:var(--gid-accent-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:22px">
+          <div style="display:flex;align-items:center;gap:12px;width:100%;max-width:260px">
+            <div style="width:52px;height:68px;flex:none;border-radius:10px;border:2px solid var(--gid-accent);background:var(--gid-surface);display:flex;align-items:center;justify-content:center;color:var(--gid-accent)">
+              <svg viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+            </div>
+            <div style="position:relative;flex:1;height:10px">
+              <div style="position:absolute;top:4px;left:0;right:0;height:2px;background:repeating-linear-gradient(90deg,var(--gid-accent) 0 5px,transparent 5px 10px);opacity:.45"></div>
+              <div style="position:absolute;top:0;width:10px;height:10px;border-radius:50%;background:var(--gid-accent);box-shadow:0 0 12px var(--gid-accent);animation:gidTravel 2.6s cubic-bezier(.5,.05,.5,.95) infinite"></div>
+            </div>
+            <div style="width:52px;height:68px;flex:none;border-radius:10px;border:2px solid var(--gid-accent);background:var(--gid-surface);display:flex;align-items:center;justify-content:center;color:var(--gid-accent)">
+              <svg viewBox="0 0 24 24" width="20" height="20" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M12 18h.01"></path></svg>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px">
+            <sc-for list="{{ sas }}" as="w" hint-placeholder-count="4">
+              <span style="padding:6px 9px;border-radius:7px;background:var(--gid-surface);font:600 11.5px/1 var(--gid-mono);color:var(--gid-ink)">{{ w }}</span>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding:24px;display:flex;flex-direction:column;gap:8px">
+          <h3 style="margin:0;font:700 21px/1.2 var(--gid-sans);letter-spacing:-.01em">Device linking</h3>
+          <p style="margin:0;font:400 15.5px/1.5 var(--gid-sans);color:var(--gid-slate)">QR pairing with a four-word check. Peer-to-peer, nothing to retype.</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;border:1px solid var(--gid-line);border-radius:22px;background:var(--gid-surface);overflow:hidden">
+        <div style="position:relative;height:220px;background:var(--gid-accent-bg);display:flex;align-items:center;justify-content:center">
+          <span style="position:absolute;width:92px;height:92px;border-radius:50%;border:2px solid var(--gid-accent);animation:gidPing 2.6s cubic-bezier(.2,.7,.2,1) infinite"></span>
+          <span style="position:absolute;width:92px;height:92px;border-radius:50%;border:2px solid var(--gid-accent);animation:gidPing 2.6s cubic-bezier(.2,.7,.2,1) 1.3s infinite"></span>
+          <div style="position:relative;width:84px;height:84px;border-radius:26px;background:var(--gid-accent);color:var(--gid-on-accent);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px -16px var(--gid-accent)">
+            <svg viewBox="0 0 24 24" width="34" height="34" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </div>
+        </div>
+        <div style="padding:24px;display:flex;flex-direction:column;gap:8px">
+          <h3 style="margin:0;font:700 21px/1.2 var(--gid-sans);letter-spacing:-.01em">Encrypted keystore</h3>
+          <p style="margin:0;font:400 15.5px/1.5 var(--gid-sans);color:var(--gid-slate)">Argon2id + AES-256-GCM, stored on the user's device. You never hold their keys.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" style="max-width:1160px;margin:0 auto;padding:110px 24px 20px">
+    <div data-reveal style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;max-width:640px;margin:0 auto">
+      <div style="font:600 12px/1 var(--gid-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--gid-accent)">How it works</div>
+      <h2 style="margin:0;font:700 clamp(32px,4.4vw,50px)/1.05 var(--gid-sans);letter-spacing:-.03em;text-wrap:balance">From install to identity in an afternoon.</h2>
+    </div>
+    <div data-reveal style="position:relative;margin-top:54px">
+      <div style="position:absolute;top:27px;left:12%;right:12%;height:2px;background:var(--gid-line)"></div>
+      <div data-fill style="position:absolute;top:27px;left:12%;right:12%;height:2px;background:var(--gid-accent)"></div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px">
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--gid-accent);color:var(--gid-on-accent);display:flex;align-items:center;justify-content:center;font:600 17px/1 var(--gid-mono);box-shadow:0 0 0 8px var(--gid-bg)">{{ s.n }}</div>
+            <div style="font:700 21px/1.2 var(--gid-sans);letter-spacing:-.01em">{{ s.t }}</div>
+            <div style="font:400 15.5px/1.5 var(--gid-sans);color:var(--gid-slate);max-width:250px">{{ s.b }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section id="developers" style="max-width:1160px;margin:0 auto;padding:110px 24px 20px">
+    <div data-reveal style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px;align-items:center;padding:clamp(26px,4vw,52px);border:1px solid var(--gid-line);border-radius:26px;background:var(--gid-surface)">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="font:600 12px/1 var(--gid-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--gid-accent)">Packages</div>
+        <h2 style="margin:0;font:700 clamp(28px,3.6vw,42px)/1.08 var(--gid-sans);letter-spacing:-.03em;text-wrap:balance">One core. Pick your bindings.</h2>
+        <p style="margin:0;font:400 17px/1.55 var(--gid-sans);color:var(--gid-slate);max-width:420px">A framework-agnostic core, headless Vue bindings and two ready-made themes. MIT-licensed.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:7px">
+          <span style="padding:8px 12px;border-radius:8px;background:var(--gid-accent-bg);color:var(--gid-accent);font:600 12.5px/1 var(--gid-mono)">@ghostdagger/ghostid-core</span>
+          <span style="padding:8px 12px;border-radius:8px;background:var(--gid-accent-bg);color:var(--gid-accent);font:600 12.5px/1 var(--gid-mono)">@ghostdagger/ghostid-kaspa</span>
+          <span style="padding:8px 12px;border-radius:8px;background:var(--gid-accent-bg);color:var(--gid-accent);font:600 12.5px/1 var(--gid-mono)">@ghostdagger/ghostid-vue</span>
+          <span style="padding:8px 12px;border-radius:8px;background:var(--gid-accent-bg);color:var(--gid-accent);font:600 12.5px/1 var(--gid-mono)">@ghostdagger/ghostid-theme-ghost</span>
+          <span style="padding:8px 12px;border-radius:8px;background:var(--gid-accent-bg);color:var(--gid-accent);font:600 12.5px/1 var(--gid-mono)">@ghostdagger/ghostid-theme-orrery</span>
+        </div>
+        <a href="https://github.com/ghostdagger-labs/ghost-id" target="_blank" rel="noopener" style="align-self:flex-start;display:flex;align-items:center;gap:8px;font:600 15px/1 var(--gid-sans);color:var(--gid-accent)"><svg viewBox="0 0 24 24" width="17" height="17" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>View the source on GitHub</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 10px 14px 18px;min-height:58px;border-radius:14px;background:#0F1018;border:1px solid rgba(255,255,255,.08);min-width:0">
+          <div style="flex:1;min-width:0;overflow-x:auto;font:500 13.5px/1.65 var(--gid-mono);color:#ECEAF6;white-space:pre"><div><span style="color:#8D88C9">$</span> bun add <span style="color:#8D88C9">\</span></div><div style="padding-left:18px">@ghostdagger/ghostid-core@beta <span style="color:#8D88C9">\</span></div><div style="padding-left:18px">@ghostdagger/ghostid-kaspa@beta <span style="color:#8D88C9">\</span></div><div style="padding-left:18px">@ghostdagger/ghostid-vue@beta <span style="color:#8D88C9">\</span></div><div style="padding-left:18px">@ghostdagger/ghostid-theme-ghost@beta <span style="color:#8D88C9">\</span></div><div style="padding-left:18px">vue</div></div>
+          <button onClick="{{ copyInstall }}" style="flex:none;display:flex;align-items:center;gap:7px;height:42px;padding:0 14px;border:0;border-radius:10px;background:#2A2650;color:#ECEAF6;font:600 13px/1 var(--gid-sans);cursor:pointer">
+            <svg viewBox="0 0 24 24" width="14" height="14" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>{{ copyLabel }}
+          </button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:14px;background:#0F1018;border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.5 var(--gid-mono);color:#ECEAF6;white-space:pre;overflow-x:auto">
+          <div><span style="color:#8D88C9">&lt;</span><span style="color:#B9B1FF">GhostIdProvider</span> <span style="color:#9FD8C8">:client</span><span style="color:#8D88C9">="client" </span><span style="color:#9FD8C8">:theme</span><span style="color:#8D88C9">="ghostTheme"&gt;</span></div>
+          <div style="padding-left:18px"><span style="color:#8D88C9">&lt;</span><span style="color:#B9B1FF">GhostIdExperience</span> <span style="color:#9FD8C8">intent</span><span style="color:#8D88C9">="create" </span><span style="color:#9FD8C8">@complete</span><span style="color:#8D88C9">="done" /&gt;</span></div>
+          <div><span style="color:#8D88C9">&lt;/</span><span style="color:#B9B1FF">GhostIdProvider</span><span style="color:#8D88C9">&gt;</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" style="max-width:1160px;margin:0 auto;padding:110px 24px 20px">
+    <div data-reveal style="position:relative;overflow:hidden;padding:clamp(40px,6vw,80px) clamp(24px,5vw,64px);border-radius:28px;background:var(--gid-accent);display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px">
+      <span style="position:absolute;width:520px;height:520px;right:-180px;top:-220px;border-radius:50%;border:1px solid var(--gid-on-accent);opacity:.14;pointer-events:none"></span>
+      <span style="position:absolute;width:340px;height:340px;left:-140px;bottom:-200px;border-radius:50%;border:1px solid var(--gid-on-accent);opacity:.14;pointer-events:none"></span>
+      <h2 style="position:relative;margin:0;font:700 clamp(34px,5vw,58px)/1.02 var(--gid-sans);letter-spacing:-.035em;color:var(--gid-on-accent);text-wrap:balance">Give your users keys,<br>not accounts.</h2>
+      <p style="position:relative;margin:0;font:400 18px/1.5 var(--gid-sans);color:var(--gid-on-accent);opacity:.92;max-width:420px">MIT-licensed. Nothing to custody.</p>
+      <div style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+        <button onClick="{{ copyInstall }}" style="height:52px;display:flex;align-items:center;padding:0 26px;border:0;border-radius:12px;background:var(--gid-on-accent);color:var(--gid-accent);font:700 16px/1 var(--gid-sans);cursor:pointer">{{ copyCta }}</button>
+        <a href="https://github.com/ghostdagger-labs/ghost-id" target="_blank" rel="noopener" style="height:52px;display:flex;align-items:center;gap:9px;padding:0 22px;border-radius:12px;border:1.5px solid var(--gid-on-accent);color:var(--gid-on-accent);font:600 16px/1 var(--gid-sans)"><svg viewBox="0 0 24 24" width="18" height="18" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>Star on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <footer style="max-width:1160px;margin:60px auto 0;padding:30px 24px 50px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;border-top:1px solid var(--gid-line-soft)">
+    <div style="display:flex;align-items:center;gap:9px">
+      <svg viewBox="12 8 40 48" width="20.8" height="25" style="flex:none;display:block;color:var(--gid-accent)" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+      <span style="font:600 14px/1 var(--gid-sans)">GhostID</span>
+    </div>
+    <div style="margin-left:auto;display:flex;flex-wrap:wrap;gap:20px;font:500 14px/1 var(--gid-sans)">
+      <a href="#features" style="color:var(--gid-slate)">Features</a>
+      <a href="#how" style="color:var(--gid-slate)">How it works</a>
+      <a href="#developers" style="color:var(--gid-slate)">Packages</a>
+      <a href="GhostID Brand.dc.html" style="color:var(--gid-slate)">Brand</a>
+      <a href="https://github.com/ghostdagger-labs/ghost-id" target="_blank" rel="noopener" style="color:var(--gid-slate)">GitHub</a>
+    </div>
+  </footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;kaspa&quot;,&quot;aqua&quot;,&quot;emerald&quot;,&quot;ocean&quot;,&quot;indigo&quot;],&quot;default&quot;:&quot;ocean&quot;,&quot;tsType&quot;:&quot;'kaspa' | 'aqua' | 'emerald' | 'ocean' | 'indigo'&quot;},&quot;defaultTheme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;system&quot;,&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;system&quot;,&quot;tsType&quot;:&quot;'system' | 'light' | 'dark'&quot;},&quot;heroScene&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const SEED = ["ripple", "harvest", "candle", "oxygen", "marble", "tunnel", "shadow", "velvet", "ember", "quantum", "ladder", "swim"];
+const KEY = "gid-home-theme";
+
+class Component extends DCLogic {
+  state = { theme: null, demo: false, copied: false };
+
+  componentDidMount() {
+    let t = null;
+    try { t = localStorage.getItem(KEY); } catch (e) {}
+    if (t !== "light" && t !== "dark") {
+      const p = this.props.defaultTheme || "system";
+      t = p === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : p;
+    }
+    this.setState({ theme: t });
+    this.applyTheme(t);
+
+    this._seen = new WeakSet();
+    try {
+      this._io = new IntersectionObserver((es) => {
+        es.forEach(e => {
+          if (e.isIntersecting) { e.target._gidRev = "in"; e.target.setAttribute("data-reveal", "in"); this._io.unobserve(e.target); }
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+    } catch (e) { this._io = null; }
+    this.scanReveals();
+    this._scan = setInterval(() => this.scanReveals(), 400);
+    setTimeout(() => clearInterval(this._scan), 6000);
+    this._onScroll = () => {
+      if (this._sraf) return;
+      this._sraf = requestAnimationFrame(() => {
+        this._sraf = 0;
+        this.scanReveals();
+        document.querySelectorAll('[data-reveal="out"]').forEach(el => {
+          if (el.getBoundingClientRect().bottom < 0) {
+            el._gidRev = "in"; el.setAttribute("data-reveal", "in");
+            if (this._io) this._io.unobserve(el);
+          }
+        });
+      });
+    };
+    addEventListener("scroll", this._onScroll, { passive: true });
+  }
+
+  componentDidUpdate() {
+    if (this.state.theme) this.applyTheme(this.state.theme);
+    this.scanReveals();
+  }
+
+  componentWillUnmount() {
+    if (this._io) this._io.disconnect();
+    removeEventListener("scroll", this._onScroll);
+    clearInterval(this._scan); clearTimeout(this._ct); cancelAnimationFrame(this._sraf);
+  }
+
+  applyTheme(t) {
+    const a = this.props.accent || "kaspa";
+    if (this._applied === t && this._accent === a) return;
+    this._applied = t;
+    this._accent = a;
+    try {
+      document.documentElement.setAttribute("data-gid-theme", t);
+      if (a === "indigo") document.documentElement.removeAttribute("data-gid-accent");
+      else document.documentElement.setAttribute("data-gid-accent", a);
+    } catch (e) {}
+  }
+
+  scanReveals() {
+    let els;
+    try { els = document.querySelectorAll("[data-reveal]"); } catch (e) { return; }
+    els.forEach(el => {
+      if (this._seen.has(el)) {
+        if (!el.getAttribute("data-reveal") && el._gidRev) el.setAttribute("data-reveal", el._gidRev);
+        return;
+      }
+      this._seen.add(el);
+      if (!this._io) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.94 && r.bottom > 0) { el._gidRev = "in"; el.setAttribute("data-reveal", "in"); return; }
+      el._gidRev = "out";
+      el.setAttribute("data-reveal", "out");
+      this._io.observe(el);
+    });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const dark = s.theme === "dark";
+    return {
+      isDark: dark,
+      isLight: !dark,
+      themeLabel: dark ? "Switch to light mode" : "Switch to dark mode",
+      toggleTheme: () => {
+        const next = dark ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        this.setState({ theme: next });
+      },
+      showScene: this.props.heroScene !== false,
+
+      seed: SEED.map((w, i) => ({ n: String(i + 1).padStart(2, "0"), w })),
+      sas: ["orbit", "pelican", "walnut", "gravity"],
+
+      demoBlur: s.demo ? "none" : "blur(6px)",
+      demoCover: s.demo ? "0" : "1",
+      demoEvents: s.demo ? "none" : "auto",
+      toggleDemo: () => this.setState({ demo: true }),
+
+      steps: [
+        { n: "1", t: "Install", b: "One command. Vue today, React next." },
+        { n: "2", t: "Mount one component", b: "GhostIdExperience runs create, restore, unlock and linking." },
+        { n: "3", t: "Style it your way", b: "Use the Ghost or Orrery theme, or bring your own." }
+      ],
+
+      copyInstall: () => {
+        try { navigator.clipboard.writeText("bun add @ghostdagger/ghostid-core@beta @ghostdagger/ghostid-kaspa@beta @ghostdagger/ghostid-vue@beta @ghostdagger/ghostid-theme-ghost@beta vue"); } catch (e) {}
+        this.setState({ copied: true });
+        clearTimeout(this._ct);
+        this._ct = setTimeout(() => this.setState({ copied: false }), 1600);
+      },
+      copyLabel: s.copied ? "Copied" : "Copy",
+      copyCta: s.copied ? "Copied to clipboard" : "Copy install command"
+    };
+  }
+}
+
+</script>
+</body>
+</html>

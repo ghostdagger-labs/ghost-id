@@ -56,10 +56,10 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     ).toHaveCount(0);
     await expect(ledger.locator("[data-workbench-flow-navigation]")).toHaveCount(0);
     await expect(ledger.locator('[data-ghostid-part="screen-title"]')).toHaveText(
-      "An identity that nobody can take, freeze, or reset."
+      "An identity only you control."
     );
     await expect(ledger.locator('[data-ghostid-part="welcome-warning-description"]')).toContainText(
-      "Anyone who sees it becomes you"
+      "Anyone who sees it can use it"
     );
 
     const welcomeGeometry = await welcome.evaluate((screen) => {
@@ -86,7 +86,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       "Add an identity"
     );
     await expect(ledger.locator('[data-ghostid-part="screen-title"]')).toHaveText(
-      "Three ways in. All of them end the same way."
+      "How do you want to start?"
     );
     await expect(ledger.locator('[data-ghostid-part="action-description"]')).toHaveCount(3);
     await expect(ledger.locator('[data-ghostid-part="action-icon"] svg')).toHaveCount(3);
@@ -97,14 +97,77 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       return { width: box.width, height: box.height };
     });
     expect(cardGeometry.width).toBeCloseTo(508, 0);
-    expect(cardGeometry.height).toBeGreaterThanOrEqual(96);
+    expect(cardGeometry.height).toBeCloseTo(79.4, 0);
+  });
+
+  test("keeps v2 field typography and seed selection styling through the app shell", async ({
+    page
+  }) => {
+    for (const theme of ["light", "dark"]) {
+      await page.goto(`/?surface=gallery&screenName=VerifySeed&theme=${theme}`);
+      await waitForGalleryLayout(page);
+      const tiles = page.locator('[data-ghostid-part="word-tile"]');
+      const positions = page.locator('[data-ghostid-part="placement-slot"]');
+      await expect(tiles.first()).toHaveCSS("font-family", /IBM Plex Mono/);
+      await expect(tiles.first()).toHaveCSS("font-size", "13.5px");
+      await expect(tiles.first()).toHaveCSS("font-weight", "500");
+      await expect(positions.first()).toHaveCSS("opacity", "1");
+      await expect(page.locator('[data-ghostid-part="placement-number"]').first()).toHaveCSS(
+        "font-size",
+        "11px"
+      );
+      await expect(page.locator('[data-ghostid-part="placement-word"]').first()).toHaveCSS(
+        "font-size",
+        "14.5px"
+      );
+      await tiles.nth(0).click();
+      await tiles.nth(1).click();
+      await expect(positions.first()).toHaveAttribute("data-match", "unknown");
+      await expect(positions.first()).toHaveCSS(
+        "border-top-color",
+        theme === "dark" ? "rgb(127, 176, 255)" : "rgb(31, 95, 191)"
+      );
+      await expect(positions.first()).toHaveCSS(
+        "background-color",
+        theme === "dark" ? "rgb(22, 36, 61)" : "rgb(228, 237, 250)"
+      );
+      await expect(tiles.first()).toBeDisabled();
+      await expect(tiles.first()).toHaveCSS("opacity", "0.32");
+      await expect(page.locator('[data-ghostid-part="seed-entry-progress"]')).toHaveText(
+        "2 of 12 entered"
+      );
+      const verify = page.locator('[data-ghostid-part="verify-button"]');
+      await expect(verify).toBeDisabled();
+      await expect(verify).toHaveCSS("font-size", "15px");
+      await expect(verify).toHaveCSS("font-weight", "600");
+      await expect(verify).toHaveCSS("opacity", "1");
+      await expect(verify).toHaveCSS(
+        "background-color",
+        theme === "dark" ? "rgba(238, 236, 245, 0.07)" : "rgba(20, 21, 31, 0.06)"
+      );
+      await positions.first().click();
+      await expect(tiles.first()).toBeEnabled();
+      await expect(page.locator('[data-ghostid-part="seed-entry-progress"]')).toHaveText(
+        "1 of 12 entered"
+      );
+
+      await page.goto(`/?surface=gallery&screenName=NameIdentity&theme=${theme}`);
+      const name = page.locator('[data-ghostid-part="identity-name-input"]');
+      await expect(name).toHaveCSS("font-size", "17px");
+      await expect(name).toHaveCSS("height", "52px");
+      await page.goto(`/?surface=gallery&screenName=CreatePassword&theme=${theme}`);
+      const password = page.locator('[data-ghostid-part="password-input"]').first();
+      await expect(password).toHaveCSS("font-size", "16px");
+      await expect(password).toHaveCSS("font-weight", "500");
+      await expect(password).toHaveCSS("height", "50px");
+    }
   });
 
   test("centers short mobile flows without clipping tall ones", async ({ page }) => {
     await page.setViewportSize({ width: 438, height: 788 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(
-      "/?surface=gallery&screenName=EnterPassword&theme=light&accent=spruce&preview=mobile&unlock=card"
+      "/?surface=gallery&screenName=EnterPassword&theme=light&accent=ocean&preview=mobile&unlock=card"
     );
     await waitForGalleryLayout(page);
 
@@ -122,7 +185,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
 
     for (const screenName of ["ShareStart", "ShareCode", "ShareResult"] as const) {
       await page.goto(
-        `/?surface=gallery&screenName=${screenName}&theme=light&accent=spruce&preview=mobile`
+        `/?surface=gallery&screenName=${screenName}&theme=light&accent=ocean&preview=mobile`
       );
       await waitForGalleryLayout(page);
       const screen = page.locator(
@@ -163,7 +226,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
 
     await page.setViewportSize({ width: 438, height: 500 });
     await page.goto(
-      "/?surface=gallery&screenName=ShareCode&theme=light&accent=spruce&preview=mobile"
+      "/?surface=gallery&screenName=ShareCode&theme=light&accent=ocean&preview=mobile"
     );
     await waitForGalleryLayout(page);
     const shareCode = page.locator('[data-ghostid-part="share-code"]');
@@ -189,7 +252,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await expect(shareCode.locator('[data-ghostid-part="cancel-button"]')).toBeInViewport();
 
     await page.goto(
-      "/?surface=gallery&screenName=RestoreSeed&theme=light&accent=spruce&preview=mobile&wordCount=24"
+      "/?surface=gallery&screenName=RestoreSeed&theme=light&accent=ocean&preview=mobile&wordCount=24"
     );
     await waitForGalleryLayout(page);
     const restore = page.locator('[data-ghostid-part="restore-seed"]');
@@ -223,7 +286,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await page.getByRole("combobox", { name: "Screen", exact: true }).selectOption("GenerateSeed");
     await page.locator(".workbench-controls").getByLabel("One word").check();
     await page.locator(".workbench-controls").getByLabel("Dark").check();
-    await page.locator(".workbench-controls").getByLabel("Plum").check();
+    await page.locator(".workbench-controls").getByLabel("Aqua").check();
     await page.locator(".workbench-controls").getByLabel("Mobile").check();
     const gallery = await openExampleWindow(page, "Open gallery");
     await gallery.locator('[data-ghostid-part="reveal-toggle"]').click();
@@ -241,7 +304,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
       "data-ghostid-color-scheme",
       "dark"
     );
-    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-ghostid-accent", "plum");
+    await expect(gallery.locator(".preview-frame")).toHaveAttribute("data-ghostid-accent", "aqua");
     await expect(gallery.locator(".workbench-stage")).toHaveAttribute("data-preview", "mobile");
 
     const accessibility = await new AxeBuilder({ page: gallery })
@@ -407,7 +470,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await passwordInputs.nth(0).fill(password);
     await passwordInputs.nth(1).fill(password);
     await expect(sharing.locator('[data-ghostid-part="password-guidance"]')).toHaveText(
-      "Password meets the local strength policy.",
+      "Strong enough.",
       { timeout: 20_000 }
     );
     await expect(sharing.locator('[data-ghostid-part="strength-summary"]')).toHaveAttribute(
@@ -423,6 +486,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
   }) => {
     test.setTimeout(180_000);
     const password = "Rugged cobalt galaxies orbit softly! 4829";
+    const renamedLabel = `Family recovery ${"identity".repeat(14)}`;
 
     await expect(page.getByLabel("Place", { exact: true })).toBeChecked();
     await page.getByLabel("Type", { exact: true }).check();
@@ -457,7 +521,7 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await ledger.waitForTimeout(1_000);
     expect(requestFailures.get(ledger)).toEqual([]);
     await expect(ledger.locator('[data-ghostid-part="password-guidance"]')).toHaveText(
-      "Password meets the local strength policy.",
+      "Strong enough.",
       { timeout: 20_000 }
     );
     await expect(ledger.locator('[data-ghostid-part="strength-summary"]')).toHaveAttribute(
@@ -555,12 +619,12 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     const identityNameInput = ledger.locator('[data-ghostid-part="identity-name-input"]');
     const saveIdentityName = ledger.locator('[data-ghostid-part="save-button"]');
     await identityNameInput.selectText();
-    await identityNameInput.pressSequentially("Persistent renamed");
-    await expect(identityNameInput).toHaveValue("Persistent renamed");
+    await identityNameInput.pressSequentially(renamedLabel);
+    await expect(identityNameInput).toHaveValue(renamedLabel);
     await expect(saveIdentityName).toBeEnabled();
     await saveIdentityName.click();
     await expect(managementModal.locator('[data-ghostid-part="screen-title"]')).toContainText(
-      "Persistent renamed"
+      renamedLabel
     );
 
     const storedLabel = await ledger.evaluate(async () => {
@@ -583,7 +647,18 @@ test.describe("GhostID Tauri/Vue workbench", () => {
         database.close();
       }
     });
-    expect(storedLabel).toBe("Persistent renamed");
+    expect(storedLabel).toBe(renamedLabel);
+
+    // A valid maximum-length name must remain usable in the narrow management dialog.
+    const desktopViewport = ledger.viewportSize()!;
+    await ledger.setViewportSize({ width: 438, height: 788 });
+    await expect(managementModal.locator('[data-ghostid-part="identity-name"]')).toHaveText(
+      renamedLabel
+    );
+    expect(
+      await managementModal.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
+    ).toBe(true);
+    await ledger.setViewportSize(desktopViewport);
 
     await ledger.locator('[data-ghostid-part="lock-button"]').click();
     await expect(ledger.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
@@ -615,12 +690,12 @@ test.describe("GhostID Tauri/Vue workbench", () => {
     await ledger.getByRole("button", { name: "Switch identity" }).click();
     await ledger
       .locator('[data-ghostid-part="identity-card"]')
-      .filter({ hasText: "Persistent renamed" })
+      .filter({ hasText: renamedLabel })
       .click();
     await expect(ledger.locator('[data-ghostid-part="enter-password"]')).toBeVisible();
     await ledger.locator('[data-ghostid-part="password-input"]').fill(password);
     await ledger.locator('[data-ghostid-part="unlock-button"]').click();
-    await expect(ledger.getByRole("heading", { name: "Welcome, Persistent renamed" })).toBeVisible({
+    await expect(ledger.getByRole("heading", { name: `Welcome, ${renamedLabel}` })).toBeVisible({
       timeout: 60_000
     });
   });

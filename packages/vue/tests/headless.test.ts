@@ -122,7 +122,7 @@ describe("headless Vue contract", () => {
       attrs: {
         "data-ghostid-theme": "forwarded-theme",
         "data-ghostid-color-scheme": "forwarded-scheme",
-        "data-ghostid-accent": "plum"
+        "data-ghostid-accent": "aqua"
       },
       props: {
         client: scopedClient,
@@ -138,7 +138,7 @@ describe("headless Vue contract", () => {
 
     expect(host.attributes("data-ghostid-theme")).toBe("ghost");
     expect(host.attributes("data-ghostid-color-scheme")).toBe("light");
-    expect(host.attributes("data-ghostid-accent")).toBe("plum");
+    expect(host.attributes("data-ghostid-accent")).toBe("aqua");
     expect(host.text()).toBe("sheet:Ghost voice");
 
     await host.setProps({
@@ -386,7 +386,9 @@ describe("headless Vue contract", () => {
 
     const choose = mountScreen(ChooseAction, {}, config);
     expect(choose.text()).toContain("Add an account");
-    expect(choose.text()).toContain("your account, encrypted");
+    expect(choose.get('[data-ghostid-part="action-list"]').attributes("aria-label")).toBe(
+      "Ways to add an account"
+    );
     expect(
       choose
         .get('[data-ghostid-part="create-action"]')
@@ -404,20 +406,18 @@ describe("headless Vue contract", () => {
     );
     expect(welcome.get('[data-ghostid-part="welcome-warning"]').attributes("role")).toBe("note");
     expect(welcome.get('[data-ghostid-part="welcome-warning-title"]').text()).toBe(
-      "Read this before you start."
+      "Your seed phrase is your identity."
     );
     expect(welcome.get('[data-ghostid-part="welcome-warning-description"]').text()).toBe(
-      "You will be shown a list of words. That list is your identity. Anyone who sees it becomes you, and if you lose it, nobody — not us, not anyone — can give it back."
+      "Anyone who sees it can use it. Lose it and it can't be recovered."
     );
-    expect(welcome.get('[data-ghostid-part="continue-button"]').text()).toBe(
-      "I understand — get started"
-    );
+    expect(welcome.get('[data-ghostid-part="continue-button"]').text()).toBe("Get started");
     welcome.unmount();
 
     const choose = mountScreen(ChooseAction);
     expect(choose.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Add an identity");
     expect(choose.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Three ways in. All of them end the same way."
+      "How do you want to start?"
     );
     const actions = choose.findAll('[data-ghostid-part="action-list"] > [data-action]');
     expect(actions).toHaveLength(3);
@@ -485,7 +485,7 @@ describe("headless Vue contract", () => {
       { revealIcon: () => h("svg", { "data-test-icon": "eye" }) }
     );
     expect(generated.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Write these 12 words down, in order, on paper."
+      "Write down these 12 words, in order"
     );
     expect(generated.find('[data-ghostid-part="seed-warning"]').exists()).toBe(false);
     expect(
@@ -549,7 +549,9 @@ describe("headless Vue contract", () => {
     );
     expect(name.findAll('[data-ghostid-part="name-suggestion"]')).toHaveLength(3);
     await name.findAll('[data-ghostid-part="name-suggestion"]')[1]!.trigger("click");
-    expect(name.getComponent(NameIdentity).emitted("update:modelValue")?.at(-1)).toEqual(["Work"]);
+    expect(name.getComponent(NameIdentity).emitted("update:modelValue")?.at(-1)).toEqual([
+      "Everyday"
+    ]);
     name.unmount();
 
     const password = mountScreen(CreatePassword, {
@@ -563,10 +565,10 @@ describe("headless Vue contract", () => {
     );
     expect(password.get('[data-ghostid-part="strength-label"]').text()).toBe("Strong");
     expect(password.get('[data-ghostid-part="password-warning-title"]').text()).toBe(
-      "No reset exists."
+      "There's no reset."
     );
     expect(password.get('[data-ghostid-part="password-warning-copy"]').text()).toBe(
-      "No reset exists. Forget this password and the only way back in is your seed phrase. That is deliberate: a reset would mean someone else could do it too."
+      "There's no reset. If you forget it, restore with your seed phrase."
     );
     password.unmount();
 
@@ -620,7 +622,7 @@ describe("headless Vue contract", () => {
       { resultIcon: () => h("svg", { "data-test-icon": "check" }) }
     );
     expect(complete.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "“Test identity” is yours, and it's on this device only."
+      "“Test identity” is ready"
     );
     expect(complete.findAll('[data-ghostid-part="setup-summary-row"]')).toHaveLength(3);
     expect(complete.get('[data-ghostid-part="address-preview"]').text()).toBe(
@@ -631,7 +633,7 @@ describe("headless Vue contract", () => {
     expect(identityId.attributes("title")).toBe(fullIdentityId);
     expect(identityId.attributes("aria-label")).toBe(fullIdentityId);
     expect(complete.get('[data-field="keystore"] [data-ghostid-part="summary-value"]').text()).toBe(
-      "Encrypted · Argon2id + AES-256-GCM"
+      "Encrypted"
     );
     expect(complete.find('[data-test-icon="check"]').exists()).toBe(true);
     expect(complete.get('[data-ghostid-part="complete-button"]').text()).toBe("Open my identity");
@@ -641,7 +643,7 @@ describe("headless Vue contract", () => {
   it("renders optional link context, waiting presentation, and authenticated reveal state", () => {
     const share = mountScreen(ShareStart, { identityLabel: "Main Identity" });
     expect(share.get('[data-ghostid-part="screen-description"]').text()).toContain(
-      "holder of “Main Identity”"
+      "full copy of “Main Identity”"
     );
     share.unmount();
 
@@ -679,9 +681,7 @@ describe("headless Vue contract", () => {
         .get<HTMLElement>('[data-ghostid-part="transfer-progress-fill"]')
         .element.style.getPropertyValue("--ghostid-transfer-progress")
     ).toBe("0.38");
-    expect(connecting.get('[data-ghostid-part="waiting-status"]').text()).toContain(
-      "opening a private connection"
-    );
+    expect(connecting.get('[data-ghostid-part="waiting-status"]').text()).toBe("");
     expect(connecting.get('[data-ghostid-part="cancel-button"]').attributes("disabled")).toBe("");
     connecting.unmount();
 
@@ -699,7 +699,7 @@ describe("headless Vue contract", () => {
       awaitingApproval: true
     });
     expect(approval.get('[data-ghostid-part="confirm-button"]').text()).toBe(
-      "They match — waiting for approval"
+      "Waiting for approval"
     );
     expect(approval.get('[data-ghostid-part="confirm-button"]').attributes("disabled")).toBe("");
     approval.unmount();
@@ -728,7 +728,7 @@ describe("headless Vue contract", () => {
         identityAvatar: ({ initials }) => h("span", { "data-test-avatar": "" }, String(initials)),
         overviewIcon: () => h("svg", { "data-test-overview": "" }),
         managementActionsBefore: () =>
-          h("button", { "data-ghostid-part": "link-device-action" }, "Link device"),
+          h("button", { "data-ghostid-part": "link-device-action" }, "Link a device"),
         renameIcon: () => h("svg", { "data-test-rename": "" }),
         actionChevron: ({ action }) => h("svg", { "data-test-chevron": String(action) })
       }
@@ -736,9 +736,7 @@ describe("headless Vue contract", () => {
     expect(home.get('[data-ghostid-part="identity-status-value"]').text()).toContain(
       "auto-locks after 15 minutes"
     );
-    expect(home.get('[data-ghostid-part="public-data-title"]').text()).toBe(
-      "Readable without unlocking"
-    );
+    expect(home.get('[data-ghostid-part="public-data-title"]').text()).toBe("Details");
     expect(home.get('[data-ghostid-part="chain-name"]').text()).toBe("Kaspa address");
     expect(home.get('[data-ghostid-part="address"]').text()).toBe(
       "kaspa:qqd6e65yefepe9wk…80sample"
@@ -775,9 +773,7 @@ describe("headless Vue contract", () => {
 
     const rename = mountScreen(RenameIdentity, { modelValue: "Main Identity" });
     expect(rename.get('[data-ghostid-part="screen-title"]').text()).toBe("Rename this identity");
-    expect(rename.get('[data-ghostid-part="screen-description"]').text()).toBe(
-      "Changing the label doesn't touch the keystore, the seed, or the address. Nothing is decrypted to do this."
-    );
+    expect(rename.find('[data-ghostid-part="screen-description"]').exists()).toBe(false);
     expect(rename.get('[data-ghostid-part="save-button"]').text()).toBe("Save name");
     rename.unmount();
 
@@ -792,7 +788,7 @@ describe("headless Vue contract", () => {
     expect(password.find('[data-ghostid-part="current-password-group"]').exists()).toBe(true);
     expect(password.find('[data-ghostid-part="new-password-group"]').exists()).toBe(true);
     expect(password.get('[data-ghostid-part="screen-description"]').text()).toBe(
-      "This re-locks the same identity with a new password. Your seed phrase does not change — the paper you wrote stays valid forever."
+      "Your seed phrase stays the same."
     );
     const toggles = password.findAll('[data-ghostid-part="reveal-toggle"]');
     await toggles[0]!.trigger("click");
@@ -802,14 +798,14 @@ describe("headless Vue contract", () => {
       "password",
       "password"
     ]);
-    expect(password.get('[data-ghostid-part="save-button"]').text()).toBe(
-      "Re-encrypt with new password"
-    );
+    expect(password.get('[data-ghostid-part="save-button"]').text()).toBe("Change password");
     password.unmount();
 
     const gate = mountScreen(RevealSeed, { password: "", words: [] });
-    expect(gate.get('[data-ghostid-part="reveal-eyebrow"]').text()).toBe("Highest consequence");
-    expect(gate.get('[data-ghostid-part="reveal-warning"]').text()).toContain("screen-share");
+    expect(gate.get('[data-ghostid-part="reveal-eyebrow"]').text()).toBe("Seed phrase");
+    expect(gate.get('[data-ghostid-part="reveal-warning"]').text()).toContain(
+      "Make sure no one can see your screen"
+    );
     expect(gate.find('[data-ghostid-part="back-button"]').exists()).toBe(true);
     await gate.get('[data-ghostid-part="reveal-button"]').trigger("click");
     expect(gate.get('[data-ghostid-part="error-message"]').text()).toBe("Enter your password.");
@@ -825,8 +821,8 @@ describe("headless Vue contract", () => {
     expect(shown.get('[data-ghostid-part="reveal-countdown"]').text()).toBe(
       "Visible for 42 seconds"
     );
-    expect(shown.get('[data-ghostid-part="screen-title"]').text()).toContain("Main Identity");
-    expect(shown.get('[data-ghostid-part="reveal-note"]').text()).toContain("Copy it by hand");
+    expect(shown.get('[data-ghostid-part="screen-title"]').text()).toBe("Seed phrase");
+    expect(shown.find('[data-ghostid-part="reveal-note"]').exists()).toBe(false);
     shown.unmount();
 
     const autoLock = mountScreen(AutoLockSettings, { modelValue: null });
@@ -1015,7 +1011,7 @@ describe("headless Vue contract", () => {
     const host = mountScreen(GenerateSeed, { words: WORDS });
     expect(host.find('[data-ghostid-part="seed-word-value"]').exists()).toBe(false);
     expect(host.get('[data-ghostid-part="seed-cover-message"]').text()).toBe(
-      "Hidden until you ask. Anyone who reads these words controls this identity."
+      "Make sure no one can see your screen."
     );
     expect(host.get('[data-ghostid-part="reveal-label"]').text()).toBe("Reveal the words");
     const continueButton = host.get('[data-ghostid-part="continue-button"]');
@@ -1168,7 +1164,7 @@ describe("headless Vue contract", () => {
     });
     expect(host.find('[data-ghostid-part="sas-confirmation"]').exists()).toBe(false);
     const confirm = host.get('[data-ghostid-part="confirm-button"]');
-    expect(confirm.text()).toBe("These match");
+    expect(confirm.text()).toBe("They match");
     expect(confirm.attributes("disabled")).toBeUndefined();
     await confirm.trigger("click");
     expect(host.getComponent(JoinCompareWords).emitted("confirm")).toEqual([[]]);
@@ -1399,7 +1395,7 @@ describe("headless Vue contract", () => {
     const host = mountScreen(CreateIdentityFlowHost, { controller });
 
     expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Write these 12 words down, in order, on paper."
+      "Write down these 12 words, in order"
     );
     expect(host.get('[data-ghostid-part="step-indicator"]').text()).toBe(
       "Step 1 of 5 · Your seed phrase"
@@ -1433,7 +1429,7 @@ describe("headless Vue contract", () => {
           wordsMatch: false,
           importAcknowledged: false
         },
-        "Sharing device · step 3 of 4 · Stop and check",
+        "Sharing device · step 3 of 4",
         "3"
       ],
       [
@@ -1444,7 +1440,7 @@ describe("headless Vue contract", () => {
           sasWords: ["alpha", "bravo", "cactus", "daring"],
           wordsMatch: false
         },
-        "New device · step 2 of 4 · Stop and check",
+        "New device · step 2 of 4",
         "2"
       ]
     ];
@@ -1523,7 +1519,7 @@ describe("headless Vue contract", () => {
       slots: { default: () => h(ShareIdentityFlowHost, { controller }) }
     });
     expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain(
-      "holder of “Test identity”"
+      "full copy of “Test identity”"
     );
 
     snapshot = {
@@ -1599,8 +1595,11 @@ describe("headless Vue contract", () => {
       );
       expect(short.get('[data-ghostid-part="strength-meter"]').attributes("value")).toBe("0.44");
       expect(short.get('[data-ghostid-part="strength-label"]').text()).toBe("Too short");
+      expect(short.get('[data-ghostid-part="continue-button"]').text()).toBe(
+        "Choose a stronger password"
+      );
       expect(short.get('[data-ghostid-part="password-guidance"]').text()).toBe(
-        "Needs at least 12 characters. Blocked until it is."
+        "At least 12 characters."
       );
     });
     short.unmount();
@@ -1627,6 +1626,9 @@ describe("headless Vue contract", () => {
     expect(
       normalized.get('[data-ghostid-part="continue-button"]').attributes("disabled")
     ).toBeUndefined();
+    expect(normalized.get('[data-ghostid-part="continue-button"]').text()).toBe(
+      "Encrypt and finish"
+    );
     normalized.unmount();
   });
 

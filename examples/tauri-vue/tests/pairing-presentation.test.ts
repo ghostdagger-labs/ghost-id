@@ -55,7 +55,7 @@ describe("pairing presentation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps a fast connecting transition visible while progress and messages advance", () => {
+  it("keeps a fast connecting transition visible while progress advances", () => {
     const source = new TestJoinController();
     const controller = withPairingPresentation(source as unknown as GhostIdFlowController<"join">);
 
@@ -63,8 +63,6 @@ describe("pairing presentation", () => {
     expect(controller.snapshot().state).toBe("connecting");
     expect(props(controller.snapshot())).toMatchObject({
       progress: 6,
-      progressLabel: "Connecting",
-      title: "Opening a direct channel…",
       cancelDisabled: false
     });
 
@@ -73,12 +71,12 @@ describe("pairing presentation", () => {
     expect(props(controller.snapshot()).cancelDisabled).toBe(true);
 
     vi.advanceTimersByTime(700);
-    expect(props(controller.snapshot()).title).toBe("Negotiating encrypted transport…");
+    expect(props(controller.snapshot()).progress).toBeGreaterThan(6);
+    expect(props(controller.snapshot()).title).toBeUndefined();
 
     vi.advanceTimersByTime(pairingStageDurationMs - 700);
     expect(props(controller.snapshot())).toMatchObject({
       progress: 100,
-      title: "Preparing the secure session…",
       cancelDisabled: true
     });
 

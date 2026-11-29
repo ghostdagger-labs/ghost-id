@@ -9,39 +9,12 @@ interface PresentedSnapshot {
   readonly props?: Readonly<Record<string, unknown>>;
 }
 
-interface StageDefinition {
-  readonly label: string;
-  readonly messages: readonly string[];
-}
-
-const stageDefinitions: Readonly<Partial<Record<PairingStage, StageDefinition>>> = Object.freeze({
-  connecting: Object.freeze({
-    label: "Connecting",
-    messages: Object.freeze([
-      "Opening a direct channel…",
-      "Negotiating encrypted transport…",
-      "Verifying the pairing keys…",
-      "Preparing the secure session…"
-    ])
-  }),
-  transferring: Object.freeze({
-    label: "Sending encrypted identity",
-    messages: Object.freeze([
-      "Sealing the keystore…",
-      "Sending encrypted bytes…",
-      "Waiting for device validation…",
-      "Confirming the import…"
-    ])
-  }),
-  receiving: Object.freeze({
-    label: "Receiving",
-    messages: Object.freeze([
-      "Receiving encrypted bytes…",
-      "Validating the locked keystore…",
-      "Saving the encrypted identity…",
-      "Confirming the import…"
-    ])
-  })
+// Keep the existing four-beat progress timing. Titles and labels resolve through
+// the provider's copy, so live pairing and gallery screens use the same wording.
+const stageBeats: Readonly<Partial<Record<PairingStage, number>>> = Object.freeze({
+  connecting: 4,
+  transferring: 4,
+  receiving: 4
 });
 
 const immediateStates = new Set(["cancelled", "denied", "error", "timeout"]);
@@ -121,8 +94,8 @@ class PairingPresentation<K extends PairingFlow> {
       return;
     }
 
-    const definition = state ? stageDefinitions[state as PairingStage] : undefined;
-    if (!state || !definition) {
+    const beats = state ? stageBeats[state as PairingStage] : undefined;
+    if (!state || !beats) {
       this.#publish(snapshot);
       return;
     }
@@ -143,11 +116,8 @@ class PairingPresentation<K extends PairingFlow> {
     const elapsed = Math.max(0, Date.now() - stage.startedAt);
     const operationFinished = (this.#latest as unknown as PresentedSnapshot).state !== stage.name;
     const minimumElapsed = elapsed >= pairingStageDurationMs;
-    const definition = stageDefinitions[stage.name]!;
-    const messageIndex = Math.min(
-      definition.messages.length - 1,
-      Math.floor((elapsed / pairingStageDurationMs) * definition.messages.length)
-    );
+    const beats = stageBeats[stage.name]!;
+    const beatIndex = Math.min(beats - 1, Math.floor((elapsed / pairingStageDurationMs) * beats));
     const progress =
       operationFinished && minimumElapsed
         ? 100
@@ -158,8 +128,6 @@ class PairingPresentation<K extends PairingFlow> {
       props: {
         ...current.props,
         progress,
-        progressLabel: definition.label,
-        title: definition.messages[messageIndex]!,
         cancelDisabled: operationFinished
       }
     } as unknown as PairingSnapshot<K>;
@@ -174,14 +142,12 @@ class PairingPresentation<K extends PairingFlow> {
       return;
     }
 
-    const nextMessageAt =
-      stage.startedAt +
-      (Math.min(messageIndex + 1, definition.messages.length) * pairingStageDurationMs) /
-        definition.messages.length;
+    const nextBeatAt =
+      stage.startedAt + (Math.min(beatIndex + 1, beats) * pairingStageDurationMs) / beats;
     const remainingMinimum = pairingStageDurationMs - elapsed;
     const nextDelay = this.#reducedMotion
       ? remainingMinimum > 0
-        ? Math.max(1, Math.min(nextMessageAt - Date.now(), remainingMinimum))
+        ? Math.max(1, Math.min(nextBeatAt - Date.now(), remainingMinimum))
         : 250
       : 40;
     this.#timer = setTimeout(() => this.#renderStage(), nextDelay);

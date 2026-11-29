@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("official Ghost theme", () => {
-  const css = ["theme.css", "foundation.css", "ghost.css"]
+  const css = ["theme.css", "foundation.css", "ghost.css", "v2.css"]
     .map((file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"))
     .join("\n");
 
@@ -23,21 +23,21 @@ describe("official Ghost theme", () => {
   it("carries the official semantic palette and layout tokens", () => {
     const base = variablesForSelector('[data-ghostid-theme="ghost"]');
     expect(base).toMatchObject({
-      "color-shell": "#e6e0d4",
+      "color-shell": "#ece9e3",
       "color-surface": "#ffffff",
-      "color-paper": "#f2eee6",
-      "color-field": "#faf8f4",
-      "color-text": "#12171a",
-      "color-text-secondary": "#39474e",
-      "color-accent": "#0e5a50",
-      "color-accent-subtle": "#e3eeeb",
+      "color-paper": "#f5f3ef",
+      "color-field": "#f9f8f5",
+      "color-text": "#14151f",
+      "color-text-secondary": "#4a4d5e",
+      "color-accent": "#1f5fbf",
+      "color-accent-subtle": "#e4edfa",
       "color-consequence": "#8a6323",
       "color-consequence-subtle": "#f4eada",
       "color-danger": "#a8302f",
       "color-danger-subtle": "#f8e9e7",
       "color-on-danger": "#ffffff",
-      "color-titlebar": "#efeae1",
-      "color-chrome": "#f7f4ee"
+      "color-titlebar": "#f1eee8",
+      "color-chrome": "#f5f3ef"
     });
     expect(css).toContain("--ghostid-shadow-surface:");
     expect(css).toContain("var(--ghostid-shadow-control)");
@@ -205,7 +205,7 @@ describe("official Ghost theme", () => {
     expect(css).toContain(":has(> [data-ghostid-screen])");
     expect(css).toContain("align-self: safe center");
     expect(css).toContain("inline-size: min(100%, var(--ghostid-screen-width))");
-    expect(css).toContain("--ghostid-color-border: rgb(18 23 26 / 14%)");
+    expect(css).toContain("--ghostid-color-border: rgb(20 21 31 / 12%)");
     expect(css).toContain("inline-size: min(100%, 600px)");
     expect(css).toContain("padding: 30px 26px 34px");
     expect(css).toContain("min-block-size: 164px");
@@ -220,11 +220,11 @@ describe("official Ghost theme", () => {
     expect(css).toContain('[data-ghostid-part="unlock-icon"] svg');
   });
 
-  it("provides the four Ghost accents without pre-release aliases", () => {
-    for (const accent of ["spruce", "teal", "indigo", "plum"]) {
+  it("provides the four v2 Ghost accents without the old palette", () => {
+    for (const accent of ["ocean", "kaspa", "emerald", "aqua"]) {
       expect(css).toContain(`[data-ghostid-accent="${accent}"]`);
     }
-    expect(css).not.toMatch(/data-ghostid-accent="(?:blue|violet|rust)"/u);
+    expect(css).not.toMatch(/data-ghostid-accent="(?:spruce|teal|indigo|plum|blue|violet|rust)"/u);
   });
 
   it("keeps text and action pairs at WCAG AA contrast in every official palette", () => {
@@ -234,7 +234,7 @@ describe("official Ghost theme", () => {
     const dark = { ...base, ...variablesForSelector(darkSelector) };
     const palettes = [base, dark];
 
-    for (const accent of ["spruce", "teal", "indigo", "plum"]) {
+    for (const accent of ["ocean", "kaspa", "emerald", "aqua"]) {
       palettes.push({
         ...base,
         ...variablesForSelector(`[data-ghostid-theme="ghost"][data-ghostid-accent="${accent}"]`)

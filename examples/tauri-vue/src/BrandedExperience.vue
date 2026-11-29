@@ -9,6 +9,7 @@ import {
   OrreryLinkIcon,
   orreryIconsKey
 } from "./orrery-icons.js";
+import GhostMark from "./GhostMark.vue";
 import { PrototypeIcon } from "./prototype-icons.js";
 
 defineOptions({ inheritAttrs: false });
@@ -29,12 +30,12 @@ const LinkIcon = computed(() => (orrery?.value ? OrreryLinkIcon : Smartphone));
         aria-live="polite"
       >
         <div data-ghostid-part="boot-mark" aria-hidden="true">
-          <OrreryMark v-if="orrery" /><template v-else>G</template>
+          <OrreryMark v-if="orrery" /><GhostMark v-else />
         </div>
-        <p role="status">Reading {{ config.terminology.identities }} stored on this device…</p>
+        <p role="status">Loading {{ config.terminology.identities }}…</p>
       </section>
     </template>
-    <template v-if="orrery" #mark><OrreryMark /></template>
+    <template #mark><OrreryMark v-if="orrery" /><GhostMark v-else /></template>
     <template #createIcon><CreateIcon /></template>
     <template #restoreIcon><ImportIcon /></template>
     <template #linkIcon><LinkIcon /></template>

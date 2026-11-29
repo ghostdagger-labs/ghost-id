@@ -18,6 +18,26 @@ describe("GhostID content contract", () => {
     expect(result.copy.strings.passwordLabel).toBe(DEFAULT_GHOSTID_COPY.strings.passwordLabel);
     expect(result.copy.actions.continue).toBe("Advance");
     expect(result.copy.strings.welcomeContinue).toBe("Advance");
+    expect(result.copy.strings.createPasswordContinue).toBe("Advance");
+    expect(result.copy.strings.createPasswordStrengthRequired).toBe("Advance");
+  });
+
+  it("preserves screen-specific password actions over a generic action in the same layer", () => {
+    const result = mergeGhostIdContent([
+      { copy: { actions: { continue: "Next" } } },
+      {
+        copy: {
+          actions: { continue: "Advance" },
+          strings: {
+            createPasswordContinue: "Save {identity}",
+            createPasswordStrengthRequired: "Improve password"
+          }
+        }
+      }
+    ]);
+    expect(result.copy.strings.createPasswordContinue).toBe("Save identity");
+    expect(result.copy.strings.createPasswordStrengthRequired).toBe("Improve password");
+    expect(result.copy.strings.welcomeContinue).toBe("Advance");
   });
 
   it("merges terminology and global template values before formatting", () => {

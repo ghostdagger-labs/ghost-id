@@ -10,7 +10,7 @@
     "Segoe UI",
     sans-serif;
   font-synthesis: none;
-  background: #e6e0d4;
+  background: #ece9e3;
 }
 
 html,
@@ -20,28 +20,28 @@ body,
   margin: 0;
 }
 
-button:not(:where([data-ghostid-theme="orrery"] *)),
-input:not(:where([data-ghostid-theme="orrery"] *)),
-select:not(:where([data-ghostid-theme="orrery"] *)) {
+button:not(:where([data-ghostid-theme] *)),
+input:not(:where([data-ghostid-theme] *)),
+select:not(:where([data-ghostid-theme] *)) {
   font: inherit;
 }
 
 .workbench-shell {
-  --wb-shell: #e6e0d4;
+  --wb-shell: #ece9e3;
   --wb-surface: #ffffff;
-  --wb-paper: #f2eee6;
-  --wb-field: #faf8f4;
-  --wb-ink: #12171a;
-  --wb-slate: #39474e;
-  --wb-line: rgb(18 23 26 / 14%);
-  --wb-line-soft: rgb(18 23 26 / 7%);
-  --wb-accent: #0e5a50;
-  --wb-accent-bg: #e3eeeb;
-  --wb-chrome: #f7f4ee;
+  --wb-paper: #f5f3ef;
+  --wb-field: #f9f8f5;
+  --wb-ink: #14151f;
+  --wb-slate: #4a4d5e;
+  --wb-line: rgb(20 21 31 / 12%);
+  --wb-line-soft: rgb(20 21 31 / 6%);
+  --wb-accent: #1f5fbf;
+  --wb-accent-bg: #e4edfa;
+  --wb-chrome: #f5f3ef;
   --wb-on-accent: #ffffff;
   --wb-danger: #a8302f;
   --wb-danger-bg: #f8e9e7;
-  --wb-shadow: 0 24px 60px -20px rgb(18 23 26 / 38%);
+  --wb-shadow: 0 24px 60px -20px rgb(20 21 31 / 35%);
   min-block-size: 100vh;
   display: grid;
   grid-template-columns: 262px minmax(0, 1fr);
@@ -52,46 +52,51 @@ select:not(:where([data-ghostid-theme="orrery"] *)) {
 
 .workbench-shell[data-shell-theme="dark"] {
   color-scheme: dark;
-  --wb-shell: #0a0d0f;
-  --wb-surface: #14191c;
-  --wb-paper: #1b2226;
-  --wb-field: #1a2024;
-  --wb-ink: #efeae0;
-  --wb-slate: #a4b4ba;
-  --wb-line: rgb(239 234 224 / 16%);
-  --wb-line-soft: rgb(239 234 224 / 8%);
-  --wb-accent: #3aa695;
-  --wb-accent-bg: #12302c;
-  --wb-chrome: #101517;
-  --wb-on-accent: #08100f;
+  --wb-shell: #07080d;
+  --wb-surface: #14161f;
+  --wb-paper: #191b26;
+  --wb-field: #191b26;
+  --wb-ink: #eeecf5;
+  --wb-slate: #a3a6ba;
+  --wb-line: rgb(238 236 245 / 14%);
+  --wb-line-soft: rgb(238 236 245 / 7%);
+  --wb-accent: #7fb0ff;
+  --wb-accent-bg: #16243d;
+  --wb-chrome: #0c0d14;
+  --wb-on-accent: #0a1426;
   --wb-danger: #e4837c;
   --wb-danger-bg: #33191a;
   --wb-shadow: 0 24px 60px -20px rgb(0 0 0 / 70%);
 }
 
-.workbench-shell[data-shell-accent="teal"] {
-  --wb-accent: #0a6e75;
-  --wb-accent-bg: #e0eef0;
+.workbench-shell[data-shell-accent="kaspa"] {
+  --wb-accent: #13796d;
+  --wb-accent-bg: #e1f2ef;
 }
-.workbench-shell[data-shell-accent="indigo"] {
-  --wb-accent: #264b7a;
-  --wb-accent-bg: #e5eaf2;
+.workbench-shell[data-shell-theme="dark"][data-shell-accent="kaspa"] {
+  --wb-accent: #70c7ba;
+  --wb-accent-bg: #13302c;
+  --wb-on-accent: #0a1a18;
 }
-.workbench-shell[data-shell-accent="plum"] {
-  --wb-accent: #6f3559;
-  --wb-accent-bg: #f1e7ee;
+
+.workbench-shell[data-shell-accent="emerald"] {
+  --wb-accent: #157a47;
+  --wb-accent-bg: #e2f2e8;
 }
-.workbench-shell[data-shell-theme="dark"][data-shell-accent="teal"] {
-  --wb-accent: #3ea7ae;
-  --wb-accent-bg: #0f2e31;
+.workbench-shell[data-shell-theme="dark"][data-shell-accent="emerald"] {
+  --wb-accent: #5bd08f;
+  --wb-accent-bg: #12301f;
+  --wb-on-accent: #07170e;
 }
-.workbench-shell[data-shell-theme="dark"][data-shell-accent="indigo"] {
-  --wb-accent: #5e8fc4;
-  --wb-accent-bg: #16232f;
+
+.workbench-shell[data-shell-accent="aqua"] {
+  --wb-accent: #0b6e80;
+  --wb-accent-bg: #e0f1f4;
 }
-.workbench-shell[data-shell-theme="dark"][data-shell-accent="plum"] {
-  --wb-accent: #b57ba0;
-  --wb-accent-bg: #2a1824;
+.workbench-shell[data-shell-theme="dark"][data-shell-accent="aqua"] {
+  --wb-accent: #5fd3e6;
+  --wb-accent-bg: #0f2d33;
+  --wb-on-accent: #061a1e;
 }
 
 .workbench-controls {
@@ -132,6 +137,19 @@ select:not(:where([data-ghostid-theme="orrery"] *)) {
   font-size: 14px;
   line-height: 1;
   letter-spacing: -0.01em;
+}
+
+.workbench-brand__mark .ghostid-brand-mark {
+  inline-size: 55%;
+  block-size: 65%;
+}
+
+.segmented--accents {
+  flex-wrap: wrap;
+}
+
+.segmented--accents label {
+  flex-basis: 28%;
 }
 
 .workbench-brand__tag {
@@ -796,6 +814,10 @@ select:not(:where([data-ghostid-theme="orrery"] *)) {
   animation: wb-pulse 1.6s ease-in-out infinite;
 }
 
+[data-ghostid-theme="ghost"] [data-ghostid-part="boot"] p {
+  animation-name: ghost-loading-pulse;
+}
+
 [data-ghostid-part="boot-mark"] {
   inline-size: 44px;
   block-size: 44px;
@@ -914,6 +936,16 @@ select:not(:where([data-ghostid-theme="orrery"] *)) {
   }
 }
 
+@keyframes ghost-loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 900px) {
   .workbench-shell {
     grid-template-columns: 230px minmax(0, 1fr);
@@ -944,6 +976,10 @@ select:not(:where([data-ghostid-theme="orrery"] *)) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-ghostid-theme="ghost"] [data-ghostid-part="boot"] p {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

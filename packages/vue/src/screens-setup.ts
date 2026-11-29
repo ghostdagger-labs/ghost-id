@@ -1244,7 +1244,10 @@ export const CreatePassword = defineComponent({
                     if (canSubmit.value) emit("continue", props.password);
                   }
                 },
-                () => config.copy.actions.continue
+                () =>
+                  (!assessment.value.valid && !assessmentPending.value
+                    ? config.copy.strings.createPasswordStrengthRequired
+                    : config.copy.strings.createPasswordContinue) ?? config.copy.actions.continue
               )
             ]
         }
@@ -1702,11 +1705,13 @@ export const EnterPassword = defineComponent({
                     ]
                   )
                 ]),
-                h(
-                  "p",
-                  { "data-ghostid-part": "unlock-assurance" },
-                  config.copy.strings.unlockAssurance
-                )
+                config.copy.strings.unlockAssurance
+                  ? h(
+                      "p",
+                      { "data-ghostid-part": "unlock-assurance" },
+                      config.copy.strings.unlockAssurance
+                    )
+                  : undefined
               ]
             ),
           actions: () =>
@@ -1849,11 +1854,13 @@ export const SetupComplete = defineComponent({
                   ])
                 ])
               : undefined,
-            h(
-              "p",
-              { "data-ghostid-part": "setup-reminder" },
-              config.copy.strings.setupCompleteReminder
-            ),
+            config.copy.strings.setupCompleteReminder
+              ? h(
+                  "p",
+                  { "data-ghostid-part": "setup-reminder" },
+                  config.copy.strings.setupCompleteReminder
+                )
+              : undefined,
             slots.default?.({ identity: props.identity })
           ],
           actions: () =>

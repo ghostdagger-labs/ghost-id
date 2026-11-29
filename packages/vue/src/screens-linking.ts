@@ -133,9 +133,9 @@ function createWaitingScreen(
       );
       return () => {
         const title =
-          props.title ?? formatGhostIdCopy(config.copy.strings[titleKey], config.terminology);
+          props.title ?? formatGhostIdCopy(config.copy.strings[titleKey] ?? "", config.terminology);
         const description = formatGhostIdCopy(
-          config.copy.strings[descriptionKey],
+          config.copy.strings[descriptionKey] ?? "",
           config.terminology
         );
         const progress =
@@ -183,7 +183,7 @@ function createWaitingScreen(
                           props.progressLabel ??
                           (progressLabelKey
                             ? formatGhostIdCopy(
-                                config.copy.strings[progressLabelKey],
+                                config.copy.strings[progressLabelKey] ?? "",
                                 config.terminology
                               )
                             : title)
@@ -203,7 +203,7 @@ function createWaitingScreen(
                         props.progressLabel ??
                         (progressLabelKey
                           ? formatGhostIdCopy(
-                              config.copy.strings[progressLabelKey],
+                              config.copy.strings[progressLabelKey] ?? "",
                               config.terminology
                             )
                           : title)
@@ -332,10 +332,14 @@ function createResultScreen(name: string, part: string, kind: "share" | "join"):
             part,
             title:
               props.title ??
-              formatGhostIdCopy(config.copy.strings[titleKey], config.terminology, values),
+              formatGhostIdCopy(config.copy.strings[titleKey] ?? "", config.terminology, values),
             description:
               props.message ||
-              formatGhostIdCopy(config.copy.strings[descriptionKey], config.terminology, values),
+              formatGhostIdCopy(
+                config.copy.strings[descriptionKey] ?? "",
+                config.terminology,
+                values
+              ),
             state: success ? "success" : terminalState === "cancelled" ? "idle" : "error",
             error: props.error
           },
@@ -657,7 +661,7 @@ function SasConfirmation(
   terminology: GhostIdTerminology
 ): VNodeChild[] {
   return [
-    h("p", { "data-ghostid-part": "sas-prompt" }, props.prompt),
+    props.prompt ? h("p", { "data-ghostid-part": "sas-prompt" }, props.prompt) : undefined,
     h(
       "ol",
       {

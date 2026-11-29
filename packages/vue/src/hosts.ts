@@ -810,7 +810,7 @@ function createFlowHost(
         if (progress && viewProps.totalSteps === undefined) viewProps.totalSteps = progress[1];
         if (progress && viewProps.stepLabel === undefined)
           viewProps.stepLabel = formatGhostIdCopy(
-            config.copy.strings[progress[2]],
+            config.copy.strings[progress[2]] ?? "",
             config.terminology,
             { step: progress[0], total: progress[1] }
           );

@@ -2,3 +2,4 @@
 
 @import "./foundation.css" layer(ghostid.base);
 @import "./ghost.css" layer(ghostid.theme);
+@import "./v2.css" layer(ghostid.theme);

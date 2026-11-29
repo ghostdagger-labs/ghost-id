@@ -5,6 +5,5 @@ dist/
 node_modules/
 target/
 examples/tauri-vue/src-tauri/gen/
-docs/design/UI/support.js
-docs/design/Website/*.html
+docs/design/
 packages/kaspa/vendor/

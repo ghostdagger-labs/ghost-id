@@ -7,9 +7,9 @@ describe("Kaspa presentation preset", () => {
     const neutral = mergeGhostIdContent();
     const kaspa = mergeGhostIdContent([kaspaContent.content]);
 
-    expect(neutral.copy.strings.welcomeDescription).toContain("the configured network");
+    expect(neutral.values.chainName).toBe("the configured network");
     expect(neutral.copy.strings.setupAddressLabel).toBe("Address");
-    expect(kaspa.copy.strings.welcomeDescription).toContain("on Kaspa");
+    expect(kaspa.values.chainName).toBe("Kaspa");
     expect(kaspa.copy.strings.setupAddressLabel).toBe("Kaspa address");
   });
 });

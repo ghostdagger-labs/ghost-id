@@ -56,6 +56,7 @@ import {
   type LiveSettings
 } from "./live.js";
 import LivePanel, { type LiveIntent, type LiveIntentName } from "./LivePanel.vue";
+import GhostMark from "./GhostMark.vue";
 import { PrototypeIcon } from "./prototype-icons.js";
 import { workbenchQrAdapter } from "./qr.js";
 import {
@@ -88,7 +89,7 @@ const galleryRail: readonly GalleryRailGroup[] = Object.freeze([
     items: [
       { screen: "Boot", label: "Boot" },
       { screen: "Welcome", label: "Welcome" },
-      { screen: "ChooseAction", label: "Three ways in" }
+      { screen: "ChooseAction", label: "Get started" }
     ]
   },
   {
@@ -105,7 +106,7 @@ const galleryRail: readonly GalleryRailGroup[] = Object.freeze([
   {
     title: "Restore · Login",
     items: [
-      { screen: "RestoreSeed", label: "Type a seed phrase" },
+      { screen: "RestoreSeed", label: "Enter a seed phrase" },
       { screen: "EnterPassword", label: "Unlock last used" },
       { screen: "SelectIdentity", label: "Choose an identity" }
     ]
@@ -113,7 +114,7 @@ const galleryRail: readonly GalleryRailGroup[] = Object.freeze([
   {
     title: "Link · sharing device",
     items: [
-      { screen: "ShareStart", label: "Cost of linking" },
+      { screen: "ShareStart", label: "Link another device" },
       { screen: "ShareCode", label: "Show code" },
       { screen: "AwaitingDevice", label: "Awaiting device" },
       { screen: "ReviewDevice", label: "Review + approve" },
@@ -155,22 +156,22 @@ const galleryRail: readonly GalleryRailGroup[] = Object.freeze([
 const prototypeAutoLockOptions: readonly AutoLockOption[] = Object.freeze([
   Object.freeze({
     label: "After 5 minutes",
-    description: "Tightest. Good on a shared or portable machine.",
+    description: "Most secure",
     policy: Object.freeze({ mode: "duration", durationMs: 300_000, resetOnActivity: true })
   }),
   Object.freeze({
     label: "After 15 minutes",
-    description: "A balance most people are happy with.",
+    description: "Recommended",
     policy: Object.freeze({ mode: "duration", durationMs: 900_000, resetOnActivity: true })
   }),
   Object.freeze({
     label: "After 30 minutes",
-    description: "Fewer interruptions during long sessions.",
+    description: "Fewer interruptions",
     policy: Object.freeze({ mode: "duration", durationMs: 1_800_000, resetOnActivity: true })
   }),
   Object.freeze({
     label: "Never, until I quit",
-    description: "Only sensible on a machine nobody else touches.",
+    description: "Only on a private machine",
     policy: Object.freeze({ mode: "never" })
   })
 ]);
@@ -195,7 +196,7 @@ const KeyRound = computed(() => (useOrrery.value ? OrreryCreateIcon : GhostKeyRo
 const Keyboard = computed(() => (useOrrery.value ? OrreryImportIcon : GhostKeyboard));
 const Smartphone = computed(() => (useOrrery.value ? OrreryLinkIcon : GhostSmartphone));
 const theme = ref<"light" | "dark">(initialSettings.theme);
-const accent = ref<"spruce" | "teal" | "indigo" | "plum">(initialSettings.accent);
+const accent = ref<WorkbenchSettings["accent"]>(initialSettings.accent);
 const network = ref<"kaspa:mainnet" | "kaspa:testnet-10">(initialSettings.network);
 const wordCount = ref<12 | 24>(initialSettings.wordCount);
 const autoLock = ref<"5" | "15" | "30" | "never">(initialSettings.autoLock);
@@ -252,19 +253,19 @@ const galleryProgress = Object.freeze({
   BackupPrompt: { step: 2, totalSteps: 5, stepLabel: "Step 2 of 5 · Backup check" },
   VerifySeed: { step: 3, totalSteps: 5, stepLabel: "Step 3 of 5 · Verify" },
   NameIdentity: { step: 4, totalSteps: 5, stepLabel: "Step 4 of 5 · Name it" },
-  CreatePassword: { step: 5, totalSteps: 5, stepLabel: "Step 5 of 5 · Password" },
+  CreatePassword: { step: 5, totalSteps: 5, stepLabel: "Step 5 of 5 · Lock it" },
   ShareStart: { step: 1, totalSteps: 4, stepLabel: "Sharing device · step 1 of 4" },
   ShareCode: { step: 2, totalSteps: 4, stepLabel: "Sharing device · step 2 of 4" },
   ReviewDevice: {
     step: 3,
     totalSteps: 4,
-    stepLabel: "Sharing device · step 3 of 4 · Stop and check"
+    stepLabel: "Sharing device · step 3 of 4"
   },
   JoinEnterKey: { step: 1, totalSteps: 4, stepLabel: "New device · step 1 of 4" },
   JoinCompareWords: {
     step: 2,
     totalSteps: 4,
-    stepLabel: "New device · step 2 of 4 · Stop and check"
+    stepLabel: "New device · step 2 of 4"
   },
   JoinUnlock: { step: 4, totalSteps: 4, stepLabel: "New device · step 4 of 4" }
 } satisfies Readonly<
@@ -310,6 +311,7 @@ const rawGalleryProps = computed<Record<string, unknown>>(() => {
     case "VerifySeed":
       return {
         ...common,
+        placementWords: [...fixtureWords.value].reverse(),
         modelValue: phraseInput.value.slice(0, wordCount.value),
         wordCount: wordCount.value,
         verify: (words: readonly string[]) => words.join(" ") === fixtureWords.value.join(" "),
@@ -342,6 +344,8 @@ const rawGalleryProps = computed<Record<string, unknown>>(() => {
       };
     case "SetupComplete":
       return { ...common, identity: identityFixture };
+    case "ShareStart":
+      return { ...common, identityLabel: identityFixture.label };
     case "ShareCode":
       return { ...common, value: linkValue.value, remainingSeconds: 272 };
     case "AwaitingDevice":
@@ -359,23 +363,17 @@ const rawGalleryProps = computed<Record<string, unknown>>(() => {
     case "Transferring":
       return {
         ...common,
-        progress: 64,
-        progressLabel: "Sending encrypted identity",
-        title: "Sending encrypted bytes…"
+        progress: 64
       };
     case "JoinConnecting":
       return {
         ...common,
-        progress: 64,
-        progressLabel: "Connecting",
-        title: "Verifying the pairing keys…"
+        progress: 64
       };
     case "JoinReceiving":
       return {
         ...common,
-        progress: 64,
-        progressLabel: "Receiving",
-        title: "Validating the locked keystore…"
+        progress: 64
       };
     case "ShareResult": {
       const success = visualState.value !== "error";
@@ -738,7 +736,7 @@ onBeforeUnmount(() => {
     </section>
     <aside class="workbench-controls" aria-label="Workbench configuration">
       <header class="workbench-brand">
-        <span class="workbench-brand__mark" aria-hidden="true">G</span>
+        <span class="workbench-brand__mark" aria-hidden="true"><GhostMark /></span>
         <div class="workbench-brand__copy">
           <p>GhostID package workbench</p>
           <h1>Configure Ledger Desk</h1>
@@ -781,11 +779,11 @@ onBeforeUnmount(() => {
       </fieldset>
       <fieldset v-if="!useOrrery" class="segment-group">
         <legend>Accent</legend>
-        <div class="segmented segmented--four">
-          <label><input v-model="accent" type="radio" value="spruce" /><span>Spruce</span></label>
-          <label><input v-model="accent" type="radio" value="teal" /><span>Teal</span></label>
-          <label><input v-model="accent" type="radio" value="indigo" /><span>Indigo</span></label>
-          <label><input v-model="accent" type="radio" value="plum" /><span>Plum</span></label>
+        <div class="segmented segmented--accents">
+          <label><input v-model="accent" type="radio" value="ocean" /><span>Ocean</span></label>
+          <label><input v-model="accent" type="radio" value="kaspa" /><span>Kaspa</span></label>
+          <label><input v-model="accent" type="radio" value="emerald" /><span>Emerald</span></label>
+          <label><input v-model="accent" type="radio" value="aqua" /><span>Aqua</span></label>
         </div>
       </fieldset>
       <fieldset class="segment-group">
@@ -1038,7 +1036,7 @@ onBeforeUnmount(() => {
         class="preview-frame"
         :data-ghostid-theme="themeName"
         :data-ghostid-color-scheme="theme"
-        :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+        :data-ghostid-accent="useOrrery ? undefined : accent"
       >
         <div class="preview-viewport">
           <GhostIdProvider
@@ -1049,7 +1047,7 @@ onBeforeUnmount(() => {
             :theme="selectedTheme"
             :content="kaspaContent"
             :color-scheme="theme"
-            :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+            :data-ghostid-accent="useOrrery ? undefined : accent"
             :dispose-on-unmount="false"
             :flow-factories="liveFlowFactories"
           >
@@ -1068,10 +1066,10 @@ onBeforeUnmount(() => {
             :theme="selectedTheme"
             :content="kaspaContent"
             :color-scheme="theme"
-            :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+            :data-ghostid-accent="useOrrery ? undefined : accent"
           >
             <Welcome v-if="screenName === 'Welcome'" v-bind="galleryProps">
-              <template v-if="useOrrery" #mark><OrreryMark /></template>
+              <template #mark><OrreryMark v-if="useOrrery" /><GhostMark v-else /></template>
               <template #actions>
                 <button
                   type="button"
@@ -1087,11 +1085,7 @@ onBeforeUnmount(() => {
                   data-intent="quiet"
                   @click="screenName = 'JoinEnterKey'"
                 >
-                  {{
-                    useOrrery
-                      ? `Link an existing ${presentation.terminology.identity}`
-                      : "I already have an identity on another device"
-                  }}
+                  {{ presentation.copy.strings.welcomeExistingLink }}
                 </button>
               </template>
             </Welcome>
@@ -1193,7 +1187,7 @@ onBeforeUnmount(() => {
           class="device-preview"
           :data-ghostid-theme="themeName"
           :data-ghostid-color-scheme="theme"
-          :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+          :data-ghostid-accent="useOrrery ? undefined : accent"
         >
           <header>{{ device === "primary" ? "Device A · sharing" : "Device B · joining" }}</header>
           <div class="preview-frame preview-frame--device">
@@ -1206,7 +1200,7 @@ onBeforeUnmount(() => {
                 :theme="selectedTheme"
                 :content="kaspaContent"
                 :color-scheme="theme"
-                :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+                :data-ghostid-accent="useOrrery ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="liveFlowFactories"
               >
@@ -1225,7 +1219,7 @@ onBeforeUnmount(() => {
                 :theme="selectedTheme"
                 :content="kaspaContent"
                 :color-scheme="theme"
-                :data-ghostid-accent="useOrrery || accent === 'spruce' ? undefined : accent"
+                :data-ghostid-accent="useOrrery ? undefined : accent"
                 :dispose-on-unmount="false"
                 :flow-factories="companionFlowFactories"
               >

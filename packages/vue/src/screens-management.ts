@@ -884,11 +884,13 @@ export const RevealSeed = defineComponent({
                     },
                     h(SeedWords, { words: props.words, revealed: seedRevealed.value })
                   ),
-                  h(
-                    "p",
-                    { role: "note", "data-ghostid-part": "reveal-note" },
-                    config.copy.strings.revealShownNote
-                  )
+                  config.copy.strings.revealShownNote
+                    ? h(
+                        "p",
+                        { role: "note", "data-ghostid-part": "reveal-note" },
+                        config.copy.strings.revealShownNote
+                      )
+                    : undefined
                 ]
               : [
                   h(

@@ -26,7 +26,7 @@ const open = ref(true);
     :theme="ghostTheme"
     :content="kaspaContent"
     color-scheme="light"
-    data-ghostid-accent="spruce"
+    data-ghostid-accent="ocean"
   >
     <GhostIdExperience v-if="open" @complete="open = false" @cancel="open = false" />
   </GhostIdProvider>
@@ -35,11 +35,22 @@ const open = ref(true);
 
 The provider emits `data-ghostid-theme="ghost"` and
 `data-ghostid-color-scheme="light|dark"`. The optional
-`data-ghostid-accent` values are `spruce`, `teal`, `indigo`, and `plum`.
+`data-ghostid-accent` values are `ocean` (the default), `kaspa`, `emerald`, and `aqua`.
+Ocean follows the Prototype v2 palette: `#1F5FBF` in light mode and `#7FB0FF` in dark mode.
+The other accents use the supplied v2 design palette. Unrecognized accent values fall back to Ocean.
+
+| Accent  | Light     | Dark      |
+| ------- | --------- | --------- |
+| Ocean   | `#1F5FBF` | `#7FB0FF` |
+| Kaspa   | `#13796D` | `#70C7BA` |
+| Emerald | `#157A47` | `#5BD08F` |
+| Aqua    | `#0B6E80` | `#5FD3E6` |
 
 The stylesheet contains a framework-neutral `ghostid.base` cascade layer for stock GhostID
 geometry, responsive behavior, and component states, followed by a `ghostid.theme` layer for
-Ghost fonts and tokens. Unlayered application CSS therefore overrides both layers normally.
+Ghost fonts, tokens, and Ghost-scoped v2 presentation. Unlayered application CSS therefore overrides both layers normally.
+
+Scope application font resets outside `[data-ghostid-theme]` unless you intend to replace the theme's typography. An unlayered `button { font: inherit }` overrides the monospace seed words and the sizes and weights of themed controls.
 
 ## Customize it
 

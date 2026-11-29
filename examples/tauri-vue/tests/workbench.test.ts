@@ -16,7 +16,7 @@ import {
   VALID_MNEMONIC
 } from "../src/gallery.js";
 import { ENDPOINT_PRESETS, LiveRuntimeCoordinator, type LiveClient } from "../src/live.js";
-import { parseWorkbenchLocation } from "../src/windowing.js";
+import { buildExperienceUrl, parseWorkbenchLocation } from "../src/windowing.js";
 import App from "../src/App.vue";
 
 const createLiveClientMock = vi.hoisted(() => vi.fn());
@@ -104,6 +104,22 @@ beforeEach(() => {
 });
 
 describe("Tauri workbench", () => {
+  it("defaults to Ocean and round-trips the v2 accent choices", () => {
+    expect(parseWorkbenchLocation("").settings.accent).toBe("ocean");
+    for (const accent of ["ocean", "kaspa", "emerald", "aqua"] as const) {
+      const { settings } = parseWorkbenchLocation(`?accent=${accent}`);
+      expect(settings.accent).toBe(accent);
+      const url = buildExperienceUrl(settings, "http://localhost/");
+      expect(parseWorkbenchLocation(url.search).settings.accent).toBe(accent);
+    }
+  });
+
+  it("uses Ocean for old and unrecognized accent URLs", () => {
+    for (const accent of ["spruce", "teal", "indigo", "plum", "unknown"]) {
+      expect(parseWorkbenchLocation(`?accent=${accent}`).settings.accent).toBe("ocean");
+    }
+  });
+
   it("switches Orrery presentation without replacing a live client, provider, or active flow", async () => {
     const client = testClient();
     client.dispose = vi.fn();
@@ -337,11 +353,9 @@ describe("Tauri workbench", () => {
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
 
-    expect(host.get('[data-ghostid-part="continue-button"]').text()).toBe(
-      "I understand — get started"
-    );
+    expect(host.get('[data-ghostid-part="continue-button"]').text()).toBe("Get started");
     expect(host.get('[data-ghostid-part="link-existing-button"]').text()).toBe(
-      "I already have an identity on another device"
+      "Link an existing identity"
     );
 
     await host.get('[data-ghostid-part="link-existing-button"]').trigger("click");
@@ -350,13 +364,11 @@ describe("Tauri workbench", () => {
   });
 
   it("uses the correct plural for identity terminology", async () => {
-    setSurface("gallery", { screenName: "NameIdentity", terminology: "identity" });
+    setSurface("gallery", { screenName: "EnterPassword", terminology: "identity" });
     const host = mount(App, { attachTo: document.body });
     await flushPromises();
 
-    expect(host.get('[data-ghostid-part="screen-description"]').text()).toContain(
-      "tell your identities apart"
-    );
+    expect(host.get('[data-ghostid-part="all-identities-button"]').text()).toBe("All identities");
     expect(host.text()).not.toContain("identitys");
     host.unmount();
   });
@@ -370,9 +382,9 @@ describe("Tauri workbench", () => {
     for (const [name, label] of [
       ["ShareStart", "Sharing device · step 1 of 4"],
       ["ShareCode", "Sharing device · step 2 of 4"],
-      ["ReviewDevice", "Sharing device · step 3 of 4 · Stop and check"],
+      ["ReviewDevice", "Sharing device · step 3 of 4"],
       ["JoinEnterKey", "New device · step 1 of 4"],
-      ["JoinCompareWords", "New device · step 2 of 4 · Stop and check"],
+      ["JoinCompareWords", "New device · step 2 of 4"],
       ["JoinUnlock", "New device · step 4 of 4"]
     ] as const) {
       await screen.setValue(name);
@@ -406,17 +418,19 @@ describe("Tauri workbench", () => {
 
     await screen.setValue("Transferring");
     expect(host.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("64");
-    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Sending encrypted bytes…");
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
+      "Sending your encrypted identity"
+    );
     expect(host.get('[data-ghostid-part="transfer-progress-label"]').text()).toBe(
       "Sending encrypted identity"
     );
 
     await screen.setValue("JoinConnecting");
     expect(host.get('[data-ghostid-part="transfer-progress"]').attributes("value")).toBe("64");
-    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Verifying the pairing keys…"
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Connecting securely");
+    expect(host.get('[data-ghostid-part="transfer-progress-label"]').text()).toBe(
+      "Connecting securely"
     );
-    expect(host.get('[data-ghostid-part="transfer-progress-label"]').text()).toBe("Connecting");
     host.unmount();
   });
 
@@ -430,18 +444,12 @@ describe("Tauri workbench", () => {
       expect.arrayContaining(["Boot", "CorruptKeystore", "LinkTimeout"])
     );
     await screen.setValue("Boot");
-    expect(host.get('[data-ghostid-part="boot"]').text()).toContain(
-      "Reading identities stored on this device"
-    );
+    expect(host.get('[data-ghostid-part="boot"]').text()).toContain("Loading identities");
     await screen.setValue("CorruptKeystore");
-    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "This identity file couldn't be read."
-    );
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Can't read this identity");
     expect(host.find('svg[data-workbench-icon="warning"]').exists()).toBe(true);
     await screen.setValue("LinkTimeout");
-    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "The link timed out before the devices met."
-    );
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Link timed out");
     expect(host.get('[data-ghostid-part="retry-button"]').text()).toBe("New code");
     expect(host.find('svg[data-workbench-icon="timer"]').exists()).toBe(true);
     host.unmount();

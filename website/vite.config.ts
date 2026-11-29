@@ -5,7 +5,7 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
 
 const websiteDirectory = dirname(fileURLToPath(import.meta.url));
-const prototypeDirectory = resolve(websiteDirectory, "../docs/design/UI");
+const prototypeDirectory = resolve(websiteDirectory, "../docs/design/v1/UI");
 const prototypeFiles = {
   "/prototype/": {
     contentType: "text/html; charset=utf-8",

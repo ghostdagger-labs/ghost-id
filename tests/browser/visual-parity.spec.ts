@@ -54,7 +54,7 @@ async function configureGallery(
   page: Page,
   screen: string,
   options: {
-    readonly accent?: "spruce" | "teal" | "indigo" | "plum";
+    readonly accent?: "ocean" | "kaspa" | "emerald" | "aqua";
     readonly seedReveal?: "Grid" | "Sheet" | "One word";
     readonly state?: "normal" | "busy" | "error" | "success";
     readonly theme?: "Light" | "Dark";
@@ -69,7 +69,7 @@ async function configureGallery(
     screenName: screen,
     visualState: options.state ?? "normal",
     theme: (options.theme ?? "Light").toLowerCase(),
-    accent: options.accent ?? "spruce",
+    accent: options.accent ?? "ocean",
     preview: (options.window ?? "Desktop").toLowerCase()
   });
   if (options.seedReveal) {
@@ -98,20 +98,27 @@ test.describe("GhostID prototype visual parity", () => {
   });
 
   for (const preview of ["Desktop", "Mobile"] as const) {
-    test(`matches every ${preview.toLowerCase()} gallery screen`, async ({ page }) => {
-      test.setTimeout(300_000);
-      await page.setViewportSize(
-        preview === "Desktop" ? { width: 980, height: 660 } : { width: 438, height: 788 }
-      );
-      await page.goto("/");
+    for (const theme of ["Light", "Dark"] as const) {
+      test(`matches every ${preview.toLowerCase()} ${theme.toLowerCase()} gallery screen`, async ({
+        page
+      }) => {
+        test.setTimeout(300_000);
+        await page.setViewportSize(
+          preview === "Desktop" ? { width: 980, height: 660 } : { width: 438, height: 788 }
+        );
+        await page.goto("/");
 
-      for (const screen of galleryScreens) {
-        await configureGallery(page, screen, { window: preview });
-        await expect
-          .soft(page.locator(".preview-frame"), `${screen} ${preview}`)
-          .toHaveScreenshot(`${preview.toLowerCase()}-${screen}.png`, screenshotOptions);
-      }
-    });
+        for (const screen of galleryScreens) {
+          await configureGallery(page, screen, { window: preview, theme });
+          await expect
+            .soft(page.locator(".preview-frame"), `${screen} ${preview} ${theme}`)
+            .toHaveScreenshot(
+              `${preview.toLowerCase()}-${theme === "Dark" ? "dark-" : ""}${screen}.png`,
+              screenshotOptions
+            );
+        }
+      });
+    }
   }
 
   test("keeps mobile identity chevrons centered in the card row", async ({ page }) => {
@@ -184,11 +191,20 @@ test.describe("GhostID prototype visual parity", () => {
     }
 
     for (const variant of ["Type", "Place"] as const) {
-      await configureGallery(page, "VerifySeed", { verification: variant, wordCount: "12" });
-      await expect(page.locator(".preview-frame")).toHaveScreenshot(
-        `verify-${variant.toLowerCase()}.png`,
-        screenshotOptions
-      );
+      for (const wordCount of ["12", "24"] as const) {
+        await configureGallery(page, "VerifySeed", { verification: variant, wordCount });
+        await expect(
+          page.locator(
+            variant === "Place"
+              ? '[data-ghostid-part="word-tile"]'
+              : '[data-ghostid-part="seed-word-input"]'
+          )
+        ).toHaveCount(Number(wordCount));
+        await expect(page.locator(".preview-frame")).toHaveScreenshot(
+          `verify-${variant.toLowerCase()}${wordCount === "24" ? "-24" : ""}.png`,
+          screenshotOptions
+        );
+      }
     }
 
     for (const variant of ["Card", "Split", "Focus"] as const) {
@@ -197,6 +213,34 @@ test.describe("GhostID prototype visual parity", () => {
         `unlock-${variant.toLowerCase()}.png`,
         screenshotOptions
       );
+    }
+  });
+
+  test("matches partially filled seed placement in v2 layouts", async ({ page }) => {
+    for (const preview of ["Desktop", "Mobile"] as const) {
+      await page.setViewportSize(
+        preview === "Desktop" ? { width: 980, height: 660 } : { width: 438, height: 788 }
+      );
+      for (const theme of ["Light", "Dark"] as const) {
+        for (const wordCount of ["12", "24"] as const) {
+          await configureGallery(page, "VerifySeed", {
+            window: preview,
+            theme,
+            wordCount,
+            verification: "Place"
+          });
+          const tiles = page.locator('[data-ghostid-part="word-tile"]');
+          for (let index = 0; index < 10; index++) await tiles.nth(index).click();
+          await page.locator(".preview-viewport").evaluate((viewport) => {
+            viewport.scrollTop = 0;
+          });
+          await page.mouse.move(1, 1);
+          await expect(page.locator(".preview-frame")).toHaveScreenshot(
+            `verify-place-partial-${preview.toLowerCase()}-${theme.toLowerCase()}-${wordCount}.png`,
+            screenshotOptions
+          );
+        }
+      }
     }
   });
 
@@ -275,8 +319,8 @@ test.describe("GhostID prototype visual parity", () => {
     await page.goto("/");
 
     for (const theme of ["Light", "Dark"] as const) {
-      for (const accent of ["spruce", "teal", "indigo", "plum"] as const) {
-        await configureGallery(page, "JoinCompareWords", { theme, accent });
+      for (const accent of ["ocean", "kaspa", "emerald", "aqua"] as const) {
+        await configureGallery(page, "Welcome", { theme, accent });
         await expect(page.locator(".preview-frame")).toHaveScreenshot(
           `theme-${theme.toLowerCase()}-${accent}.png`,
           screenshotOptions

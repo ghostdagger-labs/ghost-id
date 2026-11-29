@@ -182,7 +182,7 @@ describe("provider-scoped copy", () => {
 
     expect(overridden.get('[data-ghostid-part="screen-title"]').text()).toBe("OVERRIDE account");
     expect(defaults.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Three ways in. All of them end the same way."
+      "How do you want to start?"
     );
     expect(defaults.get('[data-ghostid-part="screen-eyebrow"]').text()).toBe("Add an identity");
 

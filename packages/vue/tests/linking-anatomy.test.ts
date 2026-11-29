@@ -55,15 +55,13 @@ describe("linking screen anatomy", () => {
       "verification"
     ]);
     expect(notices.map((notice) => notice.get("strong").text())).toEqual([
-      "Only link devices you physically control.",
-      "The transfer is encrypted end to end",
-      "You’ll compare four words"
+      "Only link devices you own.",
+      "Encrypted end to end,",
+      "You'll match four words"
     ]);
-    expect(host.text()).toContain("never your seed or password");
-    expect(host.text()).toContain("That check is what stops an impostor in the middle");
-    expect(host.get('[data-ghostid-part="begin-share-button"]').text()).toBe(
-      "I understand — start linking"
-    );
+    expect(host.text()).toContain("device to device.");
+    expect(host.text()).toContain("before anything is sent.");
+    expect(host.get('[data-ghostid-part="begin-share-button"]').text()).toBe("Start linking");
     host.unmount();
   });
 
@@ -77,7 +75,7 @@ describe("linking screen anatomy", () => {
 
     expect(review.get('[data-ghostid-part="approval-heading"]').text()).toBe("You are approving");
     expect(review.get('[data-ghostid-part="sas-security-note"]').text()).toContain(
-      "someone may be sitting between your devices"
+      "If any word differs, deny."
     );
     expect(review.get('[data-ghostid-part="peer-receives"]').text()).toBe(
       "Main Identity — full copy"
@@ -85,15 +83,11 @@ describe("linking screen anatomy", () => {
     review.unmount();
 
     const join = mountScreen(JoinCompareWords, { words });
-    expect(join.get('[data-ghostid-part="sas-prompt"]').text()).toBe(
-      "Say them out loud in this order. All four must be identical on the other device before anyone approves."
-    );
+    expect(join.find('[data-ghostid-part="sas-prompt"]').exists()).toBe(false);
     expect(join.get('[data-ghostid-part="sas-security-note"]').text()).toContain(
-      "Someone may be sitting between your devices"
+      "Check they match your other device."
     );
-    expect(join.get('[data-ghostid-part="transfer-gate-note"]').text()).toBe(
-      "Nothing moves until the other device approves. You can stop here at no cost."
-    );
+    expect(join.find('[data-ghostid-part="transfer-gate-note"]').exists()).toBe(false);
     join.unmount();
   });
 
@@ -103,7 +97,7 @@ describe("linking screen anatomy", () => {
       deviceName: "Maria's iPhone"
     });
     expect(shared.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Maria's iPhone now holds this identity."
+      "Linked to Maria's iPhone"
     );
     expect(shared.get('[data-ghostid-part="result-detail"]').attributes("data-detail")).toBe(
       "risk"
@@ -112,23 +106,19 @@ describe("linking screen anatomy", () => {
     shared.unmount();
 
     const denied = mountScreen(JoinResult, { state: "denied" });
-    expect(denied.get('[data-ghostid-part="screen-title"]').text()).toContain(
-      "the words didn't match"
+    expect(denied.get('[data-ghostid-part="screen-description"]').text()).toContain(
+      "The words didn't match"
     );
-    expect(denied.get('[data-ghostid-part="result-detail"]').attributes("data-detail")).toBe(
-      "recovery"
-    );
+    expect(denied.find('[data-ghostid-part="result-detail"]').exists()).toBe(false);
     expect(denied.get('[data-ghostid-part="retry-button"]').text()).toBe("Start over");
-    expect(denied.get('[data-ghostid-part="restore-button"]').text()).toBe("Type my seed instead");
+    expect(denied.get('[data-ghostid-part="restore-button"]').text()).toBe("Use seed phrase");
     denied.unmount();
 
     const timedOut = mountScreen(ShareResult, { state: "timeout" });
     expect(
       timedOut.get('[data-ghostid-part="result-indicator"]').attributes("data-terminal-state")
     ).toBe("timeout");
-    expect(timedOut.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "The link timed out before the devices met."
-    );
+    expect(timedOut.get('[data-ghostid-part="screen-title"]').text()).toBe("Link timed out");
     expect(timedOut.find('[data-ghostid-part="complete-button"]').exists()).toBe(false);
     timedOut.unmount();
 
@@ -144,11 +134,9 @@ describe("linking screen anatomy", () => {
       modelValue: ""
     });
 
-    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe(
-      "Enter the password from your other device."
-    );
+    expect(host.get('[data-ghostid-part="screen-title"]').text()).toBe("Enter your password");
     expect(host.get('[data-ghostid-part="screen-description"]').text()).toBe(
-      "The file arrived still locked. It uses the password you already set for “Main Identity” — not a new one, and it was never sent over the wire."
+      "Use the password you set for “Main Identity”."
     );
     expect(host.get('[data-ghostid-part="unlock-button"]').text()).toBe("Unlock and finish");
     expect(host.find('[data-ghostid-part="cancel-button"]').exists()).toBe(true);

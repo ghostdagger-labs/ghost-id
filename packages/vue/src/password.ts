@@ -26,11 +26,11 @@ export type PasswordAssessor = (
 export async function defaultPasswordAssessor(password: string): Promise<PasswordAssessment> {
   const result = await assessCorePassword(password);
   let message: string;
-  if (result.valid) message = "Password meets the local strength policy.";
+  if (result.valid) message = "Strong enough.";
   else if (result.codePoints === 0) {
-    message = "12 characters minimum. A few unrelated words is the easiest strong choice.";
+    message = `At least ${MIN_PASSWORD_CODE_POINTS} characters.`;
   } else if (result.codePoints < MIN_PASSWORD_CODE_POINTS) {
-    message = `Needs at least ${MIN_PASSWORD_CODE_POINTS} characters. Blocked until it is.`;
+    message = `At least ${MIN_PASSWORD_CODE_POINTS} characters.`;
   } else if (result.bytes > MAX_PASSWORD_BYTES) {
     message = `Use no more than ${MAX_PASSWORD_BYTES} UTF-8 bytes.`;
   } else {

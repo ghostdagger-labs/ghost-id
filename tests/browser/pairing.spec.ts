@@ -238,7 +238,7 @@ test.describe("@pairing @forced-turn live browser pairing", () => {
 
     await joining.locator('[data-ghostid-part="confirm-button"]').click();
     await expect(joining.locator('[data-ghostid-part="confirm-button"]')).toContainText(
-      "waiting for approval"
+      "Waiting for approval"
     );
     await sharing.locator('[data-ghostid-part="sas-confirmation"] input').check();
     await sharing.locator('[data-ghostid-part="approve-button"]').click();

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="icon" type="image/svg+xml" href="assets/ghostid-app-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--gid-sans:'Source Sans 3',ui-sans-serif,system-ui,sans-serif;
+--gid-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+--gid-bg:#F5F3EF;--gid-surface:#FFFFFF;--gid-field:#F9F8F5;
+--gid-ink:#14151F;--gid-slate:#4A4D5E;--gid-line:rgba(20,21,31,.12);--gid-line-soft:rgba(20,21,31,.06);
+--gid-accent:#1F5FBF;--gid-accent-bg:#E4EDFA;--gid-on-accent:#FFFFFF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--gid-bg);color:var(--gid-ink);font-family:var(--gid-sans);-webkit-font-smoothing:antialiased}
+a{color:var(--gid-accent);text-decoration:none}a:hover{color:var(--gid-ink)}
+</style>
+</helmet>
+
+<div style="min-height:100vh">
+  <header style="border-bottom:1px solid var(--gid-line-soft)">
+    <div style="max-width:1120px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px">
+      <a href="GhostID Home.dc.html" style="display:flex;align-items:center;gap:9px;color:var(--gid-ink)">
+        <svg viewBox="12 8 40 48" width="24.2" height="29" style="flex:none;display:block;color:var(--gid-accent)" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+        <span style="font:700 17px/1 var(--gid-sans);letter-spacing:-.015em">GhostID</span>
+        <span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate);padding:5px 8px;border:1px solid var(--gid-line);border-radius:6px">Brand</span>
+      </a>
+      <a href="GhostID Home.dc.html" style="margin-left:auto;padding:9px 12px;font:500 14px/1 var(--gid-sans);color:var(--gid-slate)">Home</a>
+    </div>
+  </header>
+
+  <main style="max-width:1120px;margin:0 auto;padding:44px 24px 72px;display:flex;flex-direction:column;gap:56px">
+
+    <section data-screen-label="Mark" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:center">
+      <div style="height:380px;border-radius:24px;border:1px solid var(--gid-line);background:var(--gid-surface);display:flex;align-items:center;justify-content:center">
+        <svg viewBox="12 8 40 48" width="180" height="216" style="display:block;color:var(--gid-accent)" aria-label="GhostID mark"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;max-width:440px">
+        <div style="font:600 12px/1 var(--gid-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--gid-accent)">The mark</div>
+        <h1 style="margin:0;font:700 clamp(34px,4.4vw,48px)/1.05 var(--gid-sans);letter-spacing:-.03em">Hem</h1>
+        <p style="margin:0;font:400 17px/1.5 var(--gid-sans);color:var(--gid-slate)">A dome, a scalloped hem and two upright eyes. One solid shape, so it holds up from a 512px app icon down to a 16px favicon.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px">
+          <a href="assets/ghostid-mark.svg" download style="height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;background:var(--gid-accent);color:var(--gid-on-accent);font:600 14px/1 var(--gid-sans)">
+            <svg viewBox="0 0 24 24" width="15" height="15" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>Mark SVG
+          </a>
+          <a href="assets/ghostid-mark-white.svg" download style="height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;border:1px solid var(--gid-line);background:var(--gid-surface);color:var(--gid-ink);font:600 14px/1 var(--gid-sans)">
+            <svg viewBox="0 0 24 24" width="15" height="15" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>White SVG
+          </a>
+          <a href="assets/ghostid-app-icon.svg" download style="height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:10px;border:1px solid var(--gid-line);background:var(--gid-surface);color:var(--gid-ink);font:600 14px/1 var(--gid-sans)">
+            <svg viewBox="0 0 24 24" width="15" height="15" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>App icon SVG
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen-label="Lockups" style="display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font:700 24px/1.2 var(--gid-sans);letter-spacing:-.015em">Lockup</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+        <div style="height:170px;border-radius:18px;border:1px solid var(--gid-line);background:var(--gid-surface);display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gid-ink)">
+          <svg viewBox="12 8 40 48" width="38.3" height="46" style="display:block;color:var(--gid-accent)" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          <span style="font:700 36px/1 var(--gid-sans);letter-spacing:-.025em">GhostID</span>
+        </div>
+        <div style="height:170px;border-radius:18px;background:var(--gid-accent);display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gid-on-accent)">
+          <svg viewBox="12 8 40 48" width="38.3" height="46" style="display:block" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          <span style="font:700 36px/1 var(--gid-sans);letter-spacing:-.025em">GhostID</span>
+        </div>
+        <div style="height:170px;border-radius:18px;background:#0F1018;display:flex;align-items:center;justify-content:center;gap:12px;color:#ECEAF6">
+          <svg viewBox="12 8 40 48" width="38.3" height="46" style="display:block;color:#7FB0FF" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          <span style="font:700 36px/1 var(--gid-sans);letter-spacing:-.025em">GhostID</span>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen-label="App icon" style="display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font:700 24px/1.2 var(--gid-sans);letter-spacing:-.015em">App icon</h2>
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px;padding:28px;border-radius:18px;border:1px solid var(--gid-line);background:var(--gid-surface)">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div style="width:128px;height:128px;border-radius:28px;background:var(--gid-accent);display:flex;align-items:center;justify-content:center;color:var(--gid-on-accent)">
+            <svg viewBox="12 8 40 48" width="70" height="84" style="display:block" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          </div>
+          <span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">128</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div style="width:64px;height:64px;border-radius:14px;background:var(--gid-accent);display:flex;align-items:center;justify-content:center;color:var(--gid-on-accent)">
+            <svg viewBox="12 8 40 48" width="35" height="42" style="display:block" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          </div>
+          <span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">64</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:7px;background:var(--gid-accent);display:flex;align-items:center;justify-content:center;color:var(--gid-on-accent)">
+            <svg viewBox="12 8 40 48" width="17.5" height="21" style="display:block" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          </div>
+          <span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">32</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div style="width:16px;height:16px;border-radius:4px;background:var(--gid-accent);display:flex;align-items:center;justify-content:center;color:var(--gid-on-accent)">
+            <svg viewBox="12 8 40 48" width="9.2" height="11" style="display:block" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+          </div>
+          <span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">16</span>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen-label="Usage" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+      <div style="display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:18px;border:1px solid var(--gid-line);background:var(--gid-surface)">
+        <h2 style="margin:0;font:700 20px/1.2 var(--gid-sans)">Clear space</h2>
+        <div style="align-self:center;padding:22px;border:1.5px dashed var(--gid-accent);border-radius:6px;margin:6px 0">
+          <svg viewBox="12 8 40 48" width="70" height="84" style="display:block;color:var(--gid-accent)" aria-hidden="true"><path d="M14 50 V28 A18 18 0 0 1 50 28 V50 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 q-4.5 6.75 -9 0 Z M23 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z M35 29 a3 3 0 0 1 6 0 v7 a3 3 0 0 1 -6 0 Z" style="fill:currentColor;fill-rule:evenodd"></path></svg>
+        </div>
+        <p style="margin:0;font:400 15px/1.5 var(--gid-sans);color:var(--gid-slate)">Keep at least one eye-height of space on every side. Minimum size: 16px.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:18px;border:1px solid var(--gid-line);background:var(--gid-surface)">
+        <h2 style="margin:0;font:700 20px/1.2 var(--gid-sans)">Colour</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="height:64px;border-radius:12px;background:#1F5FBF"></div><span style="font:600 13px/1.3 var(--gid-sans)">Ocean</span><span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">#1F5FBF</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="height:64px;border-radius:12px;background:#7FB0FF"></div><span style="font:600 13px/1.3 var(--gid-sans)">Ocean on dark</span><span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">#7FB0FF</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="height:64px;border-radius:12px;background:#14151F"></div><span style="font:600 13px/1.3 var(--gid-sans)">Ink</span><span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">#14151F</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><div style="height:64px;border-radius:12px;background:#F5F3EF;border:1px solid var(--gid-line)"></div><span style="font:600 13px/1.3 var(--gid-sans)">Paper</span><span style="font:500 12px/1 var(--gid-mono);color:var(--gid-slate)">#F5F3EF</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+</x-dc>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import GhostMark from "./GhostMark.vue";
 import {
   useGhostId,
   AutoLockSettings,
@@ -56,15 +57,9 @@ export const GalleryBoot = defineComponent({
           h(
             "div",
             { "data-ghostid-part": "boot-mark", "aria-hidden": "true" },
-            orrery?.value ? h(OrreryMark) : "G"
+            orrery?.value ? h(OrreryMark) : h(GhostMark)
           ),
-          h(
-            "p",
-            { role: "status" },
-            orrery?.value
-              ? `Reading ${config.terminology.identities} stored on this device…`
-              : "Reading identities stored on this device…"
-          )
+          h("p", { role: "status" }, `Loading ${config.terminology.identities}…`)
         ]
       );
   }
@@ -83,10 +78,10 @@ export const GalleryCorruptKeystore = defineComponent({
           part: "keystore-malformed",
           title: orrery?.value
             ? `This ${config.terminology.identity} file could not be read.`
-            : "This identity file couldn't be read.",
+            : `Can't read this ${config.terminology.identity}`,
           description: orrery?.value
             ? "The saved file is damaged or incomplete. Use your recovery phrase to restore access."
-            : "The stored header is structurally malformed, so GhostID rejected it before trying your password. Browser storage for this app may have been damaged or partially cleared. Nothing here can repair the file.",
+            : "The stored file is damaged.",
           state: "error"
         },
         {
@@ -113,11 +108,11 @@ export const GalleryCorruptKeystore = defineComponent({
             h("p", { role: "note", "data-ghostid-part": "keystore-recovery" }, [
               h(
                 "strong",
-                orrery?.value ? "Use your recovery phrase." : "Your identity is not lost"
+                orrery?.value ? "Use your recovery phrase." : "Your identity isn't lost."
               ),
               orrery?.value
                 ? " Import the words from your written copy. Keep your screen private while you do this."
-                : " — it lives in your seed phrase, not in this file. Restore it here and you'll be back exactly where you were."
+                : " Restore it with your seed phrase."
             ]),
             h(
               "code",
@@ -162,11 +157,6 @@ export const GalleryLinkTimeout = defineComponent({
         { success: false, state: "timeout" },
         {
           resultIcon: (scope: unknown) => slots.resultIcon?.(scope as never),
-          default: () =>
-            h("p", { role: "note", "data-ghostid-part": "timeout-guidance" }, [
-              h("strong", "Most common cause:"),
-              " both devices weren't online at once. Have the other device ready on the “Link a device” screen, then generate a new code."
-            ]),
           actions: () => [
             h(
               GhostIdButton,

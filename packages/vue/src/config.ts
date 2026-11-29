@@ -35,22 +35,22 @@ export function resolveGhostIdUiConfig(
         },
         {
           label: "After 5 minutes",
-          description: "Tightest. Good on a shared or portable machine.",
+          description: "Most secure",
           policy: { mode: "duration", durationMs: 300_000, resetOnActivity: true }
         },
         {
           label: "After 15 minutes",
-          description: "A balance most people are happy with.",
+          description: "Recommended",
           policy: { mode: "duration", durationMs: 900_000, resetOnActivity: true }
         },
         {
           label: "After 30 minutes",
-          description: "Fewer interruptions during long sessions.",
+          description: "Fewer interruptions",
           policy: { mode: "duration", durationMs: 1_800_000, resetOnActivity: true }
         },
         {
           label: "Never, until I quit",
-          description: "Only sensible on a machine nobody else touches.",
+          description: "Only on a private machine",
           policy: { mode: "never" }
         }
       ]

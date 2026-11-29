@@ -14,7 +14,7 @@ export interface WorkbenchSettings {
   readonly terminology: "theme" | "identity" | "wallet" | "profile";
   readonly themeName: "ghost" | "orrery";
   readonly theme: "light" | "dark";
-  readonly accent: "spruce" | "teal" | "indigo" | "plum";
+  readonly accent: "ocean" | "kaspa" | "emerald" | "aqua";
   readonly network: "kaspa:mainnet" | "kaspa:testnet-10";
   readonly wordCount: 12 | 24;
   readonly autoLock: "5" | "15" | "30" | "never";
@@ -35,7 +35,7 @@ export const DEFAULT_WORKBENCH_SETTINGS: WorkbenchSettings = Object.freeze({
   terminology: "theme",
   themeName: "ghost",
   theme: "light",
-  accent: "spruce",
+  accent: "ocean",
   network: "kaspa:testnet-10",
   wordCount: 12,
   autoLock: "15",
@@ -102,7 +102,7 @@ export function parseWorkbenchLocation(search: string): {
       themeName: readChoice(params, "themeName", ["ghost", "orrery"] as const) ?? "ghost",
       theme: readChoice(params, "theme", ["light", "dark"] as const) ?? "light",
       accent:
-        readChoice(params, "accent", ["spruce", "teal", "indigo", "plum"] as const) ?? "spruce",
+        readChoice(params, "accent", ["ocean", "kaspa", "emerald", "aqua"] as const) ?? "ocean",
       network:
         readChoice(params, "network", ["kaspa:mainnet", "kaspa:testnet-10"] as const) ??
         "kaspa:testnet-10",

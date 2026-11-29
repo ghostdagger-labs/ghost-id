@@ -231,7 +231,19 @@ export const SeedPlacement = defineComponent({
                   onClick: () => remove(position)
                 },
                 slots.slot?.({ word, position }) ??
-                  `${String(position + 1).padStart(2, "0")} ${word ?? config.copy.strings.seedEmptySlot}`
+                  h("span", { "data-ghostid-part": "placement-label" }, [
+                    h(
+                      "span",
+                      { "data-ghostid-part": "placement-number" },
+                      String(position + 1).padStart(2, "0")
+                    ),
+                    " ",
+                    h(
+                      "span",
+                      { "data-ghostid-part": "placement-word" },
+                      word ?? config.copy.strings.seedEmptySlot
+                    )
+                  ])
               )
             ]);
           })
