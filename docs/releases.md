@@ -1,18 +1,26 @@
 # Public SDK releases
 
-The current public beta is **0.1.0-beta.2**, published on 2026-11-27 (America/Boise) as seven MIT-licensed `@ghostdagger/ghostid-*` packages through GitHub Actions trusted publishing. The public source is [ghostdagger-labs/ghost-id](https://github.com/ghostdagger-labs/ghost-id). The release tag `sdk-v0.1.0-beta.2` identifies commit `135f7c7591558e7e23bf819f834da622e47a7a33`. `beta` and `candidate` point to beta.2; `latest` remains beta.1.
+The current public beta release is **0.1.0-beta.3**, published on 2026-11-28 (America/Boise) through GitHub Actions trusted publishing. Five UI-related packages advance to beta.3; the unchanged core and signaling protocol remain at beta.2. The public source is [ghostdagger-labs/ghost-id](https://github.com/ghostdagger-labs/ghost-id). The release tag `sdk-v0.1.0-beta.3` identifies commit `19d5b4c533cd5398c142062ae3f4157fd7e5677d`. Each package's `beta` and `candidate` tags point to its version below; `latest` remains beta.1 for all seven packages.
 
-| Package                                   | Publication order |
-| ----------------------------------------- | ----------------- |
-| `@ghostdagger/ghostid-signaling-protocol` | 1                 |
-| `@ghostdagger/ghostid-core`               | 2                 |
-| `@ghostdagger/ghostid-ui-contract`        | 3                 |
-| `@ghostdagger/ghostid-kaspa`              | 4                 |
-| `@ghostdagger/ghostid-vue`                | 5                 |
-| `@ghostdagger/ghostid-theme-ghost`        | 6                 |
-| `@ghostdagger/ghostid-theme-orrery`       | 7                 |
+| Package                                   | Current beta   | Publication order |
+| ----------------------------------------- | -------------- | ----------------- |
+| `@ghostdagger/ghostid-signaling-protocol` | `0.1.0-beta.2` | 1                 |
+| `@ghostdagger/ghostid-core`               | `0.1.0-beta.2` | 2                 |
+| `@ghostdagger/ghostid-ui-contract`        | `0.1.0-beta.3` | 3                 |
+| `@ghostdagger/ghostid-kaspa`              | `0.1.0-beta.3` | 4                 |
+| `@ghostdagger/ghostid-vue`                | `0.1.0-beta.3` | 5                 |
+| `@ghostdagger/ghostid-theme-ghost`        | `0.1.0-beta.3` | 6                 |
+| `@ghostdagger/ghostid-theme-orrery`       | `0.1.0-beta.3` | 7                 |
 
 The root, signaling service, example and website remain private package manifests. MIT applies to first-party code; vendored Kaspa and font licenses retain their own notices. The own-code LICENSE is copied into every public package and checked against the root. `PROVENANCE.md` and font notices remain in the archives.
+
+## Beta.3 Prototype v2 release
+
+The [beta.3 GitHub prerelease](https://github.com/ghostdagger-labs/ghost-id/releases/tag/sdk-v0.1.0-beta.3) contains the seven verified archives, `release.json`, and `SHA256SUMS`. [Release run 46227602425](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46227602425) passed all pre-publication gates, published the five updated packages through OIDC, and verified their public archive hashes. Its first fresh npm consumer then encountered stale registry metadata for Orrery, so promotion stopped. [Recovery run 46230091328](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46230091328) reverified the original run, source, archives, published versions and saved tags, passed fresh npm/pnpm registry consumers, and promoted and read back `beta` without repeating any upload. [Main CI 46227576052](https://github.com/ghostdagger-labs/ghost-id/actions/runs/46227576052) passed at the tagged source commit. Core and signaling protocol were verified as dependencies and were not republished.
+
+This release updates the shared copy, Ghost typography, controls, and palette to Prototype v2. Ocean is the default accent; Kaspa, Emerald, and Aqua are the other supported choices. Previous accent values fall back to Ocean. Public component APIs, content overrides, and identity-flow behavior remain compatible. Orrery retains its styling, explicit copy overrides, and documented exact-palette contrast limitations.
+
+Independent registry downloads matched the CI archives. Sigstore verification checked each new provenance signature, certificate identity, and transparency-log proof against the release tag, workflow, run, source commit, and archive digest. The home page's existing `@beta` install command was also tested in a fresh anonymous consumer: it resolves core to beta.2 and the updated Kaspa, Vue, Ghost, and transitive UI contract to beta.3. Its `v0.1 beta` label remains accurate; no version-specific home-page edit is needed.
 
 ## Beta.2 trusted-publication record
 
@@ -55,8 +63,8 @@ bun run test:integration
 bun run test:tauri:rust
 GHOSTID_VERIFY_NATIVE_TAURI=1 bun run verify:packages
 bun run test:tauri:smoke
-bun run release:prepare --release 0.1.0-beta.2 --packages all
-bun run release:dry-run --release 0.1.0-beta.2
+bun run release:prepare --release 0.1.0-beta.3 --packages ui-contract,kaspa,vue,theme-ghost,theme-orrery
+bun run release:dry-run --release 0.1.0-beta.3
 ```
 
 Visual baseline jobs run on macOS 15 because the reviewed workbench snapshots are Chromium/macOS baselines. Functional browser coverage still includes Chromium, Firefox and WebKit; forced-TURN runs on Linux. Do not rename macOS screenshots to Linux names or automatically accept new snapshots to make CI green.
@@ -69,9 +77,9 @@ Visual baseline jobs run on macOS 15 because the reviewed workbench snapshots ar
 
 `.github/workflows/sdk-packages.yml` is manual-only. Pushes and tags never publish automatically; `publish` defaults to false. Its reusable `package-artifacts.yml` runs all existing gates, including forced-TURN, browser/website, native Tauri acceptance, npm/pnpm consumers and the publication dry run. It uploads seven tarballs, `release.json` and `SHA256SUMS` as `ghostid-npm-tarballs-COMMIT_SHA`.
 
-For verification only, dispatch from the reviewed branch with `publish: false`, `release: 0.1.0-beta.2`, and `packages: all`. Substitute the intended release identifier for future versions. The workflow must first be present on the default branch for manual dispatch.
+For verification only, dispatch from the reviewed branch with `publish: false`, `release: 0.1.0-beta.3`, and `packages: ui-contract,kaspa,vue,theme-ghost,theme-orrery`. Substitute the intended release identifier and changed package selection for future versions. The workflow must first be present on the default branch for manual dispatch.
 
-After review and the one-time bootstrap below, create `sdk-vRELEASE` at the exact clean commit, select that tag, and dispatch with `publish: true`. The Ubuntu publishing job downloads the verified artifacts without installing workspace dependencies or rebuilding. It validates repository, public-source status, tag, commit, selected package set, metadata and checksums. Only that job receives `id-token: write` in the `npm-release` environment.
+After review and the one-time bootstrap below, create `sdk-vRELEASE` at the exact clean commit, select that tag, and dispatch with `publish: true`. The Ubuntu publishing job downloads the verified artifacts without installing workspace dependencies or rebuilding. It validates repository, public-source status, tag, commit, selected package set, metadata and checksums. Only publication and explicit recovery jobs receive `id-token: write` in the `npm-release` environment.
 
 It publishes selected packages in dependency order under `candidate`, waits for anonymous install metadata and matching downloaded archives, runs fresh npm/pnpm registry consumers, then promotes each selected package to its version's channel. It reads back tags through npm's JSON endpoint with bounded propagation retries, preserving any pre-existing `latest` during prereleases. `previous-tags.json` is saved even when a publishing step fails. No long-lived npm write token belongs in GitHub.
 
@@ -131,6 +139,8 @@ Use the calling workflow filename above, not `package-artifacts.yml`. npm 11.21.
 ## Partial releases and recovery
 
 Publication and tag promotion are not atomic across seven packages. On any failure, inspect all versions, archive integrity and tags before proceeding. Do not blindly rerun, auto-skip existing versions, delete releases, or move an existing release tag. Corrected artifacts need new versions; recovery of unchanged artifacts requires separately verifying their identity. The explicit selection mechanism is for a reviewed version plan, not an automatic partial-failure workaround.
+
+For a beta where every selected version was uploaded but promotion stopped, the same workflow supports an explicit `recover_run` input. Dispatch from `main` with the original release identifier, exact package selection, `publish: true`, and original failed run ID. Recovery requires that run's successful verification jobs, unchanged tagged source, original archives and `previous-tags.json`, and matching public downloads. It refuses a different candidate, changed latest tag, or beta downgrade. Fresh anonymous npm/pnpm consumers must pass before OIDC tag promotion; recovery contains no package-upload step. Registry consumers use bounded retries to tolerate metadata propagation. Do not use this path for missing or altered published archives.
 
 After registry checks and promotion pass, create the GitHub release with the original tarballs, `release.json`, `SHA256SUMS`, and release notes. Mark beta releases as prereleases and retain the Orrery exact-palette contrast caveat. Keep public installation examples on an explicit beta/version until a stable release is intended.
 
