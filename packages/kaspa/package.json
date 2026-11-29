@@ -1,6 +1,6 @@
 {
   "name": "@ghostdagger/ghostid-kaspa",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Official-WASM-backed Kaspa adapter for GhostID",
   "license": "MIT",
   "type": "module",

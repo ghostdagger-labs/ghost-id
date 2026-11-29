@@ -1,6 +1,6 @@
 {
   "name": "@ghostdagger/ghostid-vue",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Headless Vue bindings and accessible flow components for GhostID",
   "type": "module",
   "sideEffects": false,

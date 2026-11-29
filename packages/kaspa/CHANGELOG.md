@@ -1,5 +1,12 @@
 # @ghostdagger/ghostid-kaspa
 
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- Updated dependencies [2b966ce]
+  - @ghostdagger/ghostid-ui-contract@0.1.0-beta.3
+
 ## 0.1.0-beta.2
 
 ### Patch Changes
