@@ -21,6 +21,7 @@ const copyStatus = ref("");
 const theme = ref(initialColorScheme());
 const themeLabel = computed(() => `Switch to ${theme.value === "dark" ? "light" : "dark"} mode`);
 const demoRevealed = ref(false);
+const activeSeedNode = ref<number | null>(null);
 const demoWords = ref<HTMLElement>();
 const headerElement = ref<HTMLElement>();
 const prototypeUrl = `${import.meta.env.BASE_URL}prototype/`;
@@ -154,14 +155,19 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="hero-visual">
-            <SeedLattice />
+            <SeedLattice :node-count="seedChips.length" @active-node="activeSeedNode = $event" />
             <div class="seed-card" aria-label="Example seed phrase">
               <div class="seed-card__header">
                 <span>Seed phrase</span
                 ><span class="seed-card__status"><i aria-hidden="true"></i>On this device</span>
               </div>
               <div class="seed-grid">
-                <div v-for="chip in seedChips" :key="chip.number" class="seed-chip">
+                <div
+                  v-for="(chip, index) in seedChips"
+                  :key="chip.number"
+                  class="seed-chip"
+                  :class="{ 'seed-chip--active': activeSeedNode === index }"
+                >
                   <span>{{ chip.number }}</span
                   ><strong>{{ chip.word }}</strong>
                 </div>
